@@ -85,13 +85,13 @@ def test_bounded_disk_matches_full_frame_at_tangencies(size, count, radius, dtyp
                     + (-coord[None, :, None] - positions[:, 1, None, None]) ** 2
                 ) <= radius**2
                 actual = np.full((count, size, size), 2, dtype=np.int32)
-                renderer._draw_disk(actual, positions, radius, 1)
+                actual[renderer._disk_pixels(positions, radius)] = 1
                 np.testing.assert_array_equal(actual, np.where(expected, 1, 2))
 
 
 @pytest.mark.parametrize("size,count", [(64, 1), (540, 1), (256, 128)])
 @pytest.mark.parametrize("radius", [0.06, 0.35, 4.0])
-def test_rgb_only_cast_keeps_owned_exact_pixels(size, count, radius):
+def test_rgb_only_keeps_owned_exact_pixels(size, count, radius):
     from embodiedforge.backends.render import RasterRenderer
     from embodiedforge.core import SceneSpec, SceneUpdate, StateSnapshot
 

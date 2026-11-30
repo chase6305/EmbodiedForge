@@ -50,6 +50,9 @@ jobs:
           ruff check src tests benchmarks examples
           ruff format --check src tests benchmarks examples
       - name: Run tests
+        env:
+          # The external H1 model is optional for this job.
+          EF_H1_MODEL: ${{ runner.temp }}/embodiedforge-unconfigured-h1.xml
         run: python -m pytest -q
       - name: Build distributions and verify source archive
         run: |

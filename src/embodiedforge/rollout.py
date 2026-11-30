@@ -71,13 +71,22 @@ def run_episode_batch(
     class ActivePolicy:
         def act(self, batch):
             active = ~done[batch["env_id"]]
-            if active.any():
-                predicted = np.asarray(
-                    policy.act({k: v[active] for k, v in batch.items()})
-                )
+            active_count = int(np.count_nonzero(active))
+            if active_count:
+                # The executor already provided independent rows for inference.
+                # Forward them when every replanning row is still active.
+                policy_input = batch
+                if active_count != len(active) or not all(
+                    type(value) is np.ndarray
+                    and value.flags.c_contiguous
+                    and value.dtype.kind in "biufc"
+                    for value in batch.values()
+                ):
+                    policy_input = {key: value[active] for key, value in batch.items()}
+                predicted = np.asarray(policy.act(policy_input))
                 if (
                     predicted.ndim != 3
-                    or predicted.shape[0] != int(active.sum())
+                    or predicted.shape[0] != active_count
                     or predicted.shape[2] != spec.action_dim
                 ):
                     raise ValueError("policy must return [active_rows,H,action_dim]")
@@ -89,7 +98,7 @@ def run_episode_batch(
                 np.clip(0.0, spec.action_low, spec.action_high),
                 dtype=np.float32,
             )
-            if active.any():
+            if active_count:
                 chunks[active] = predicted
             return chunks
 
