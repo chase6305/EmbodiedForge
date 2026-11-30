@@ -194,7 +194,7 @@ embodiedforge evaluate --checkpoint runs/hold-train/checkpoint.pt --steps 110
 
 CPU 调试光栅器直接生成 float32 深度并复用有效性掩码，避免 float64 中间深度数组；深度与 `depth_valid` 均由调用者独立拥有，修改任意输出不影响其他通道或后续帧。可用 `benchmarks/raster.py --channels depth` 或 `--channels rgb depth` 分别测量；专项耗时和分配追踪不代表整体采集吞吐或进程 RSS。
 
-仅请求 `depth` 时，内部直接使用前景掩码并将其作为独立的 `depth_valid` 输出，减少整帧标签临时数组；仅请求 `rgb` 时，直接构建调色板所需的本机整数索引，避免额外的整帧类型转换。请求 ID 通道时，一个输出可以直接拥有内部标签图；同时请求两种 ID 时，另一个仍独立复制。混合通道保留 int32 实例与语义 ID，公开输出的类型、像素和所有权不变。分配峰值收益随请求通道而变化，完整环境步进还包含物理、传感器检查、缓存和观测复制；这些收益不能直接视为训练吞吐提升。
+RGB 直接在最终的 uint8 图像中填充背景和圆盘颜色。各通道复用同一组圆盘像素索引。未请求 ID 通道时，深度直接使用布尔前景掩码作为 `depth_valid` 输出。请求 ID 通道时，实例和语义 ID 使用 int32 标签图，同时请求两种 ID 时独立分配两个输出。可用 `benchmarks/raster.py` 测量独立绘制，用 `benchmarks/rollout.py` 测量包含物理、传感器校验和观测复制的完整 rollout。
 
 传感器管线对普通连续 float32 深度数组使用最小值/最大值归约检查有限性与非负性，小数组和数组子类保留原来的检查路径。有效性比较复用自有的临时布尔数组，不写入渲染器输入；较大批次分块处理，中等切片批次避免迭代器复制缓冲区。NaN（包括 signaling NaN）、无穷值和负次正规数仍被拒绝，整个批次验证通过后才更新图像、时间戳与标定缓存。`benchmarks/sensor_validation.py --layout` 支持 `contiguous`、`fortran`、`reversed`、`mixed` 和 `strided`，单独测量校验耗时与临时分配，不含渲染或缓存复制。
 

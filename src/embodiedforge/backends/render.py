@@ -56,16 +56,16 @@ class RasterRenderer(NullRenderer):
             [[20, 24, 32], [70, 155, 255], [65, 210, 120]], dtype=np.uint8
         )
 
-    def _draw_disk(self, labels: Array, positions: Array, radius: float, entity: int):
+    def _disk_pixels(
+        self, positions: Array, radius: float
+    ) -> Array | tuple[Array, Array, Array]:
         size = self.config.image_size
         width = min(size, int(np.ceil(2 * min(radius, 3) * size / 3)) + 3)
         if len(positions) * size**2 < 65536 or width * 2 >= size:
-            mask = (
+            return (
                 (self.x[None] - positions[:, 0, None, None]) ** 2
                 + (self.y[None] - positions[:, 1, None, None]) ** 2
             ) <= radius**2
-            labels[mask] = entity
-            return
         # Bound the work to each disk's pixel rectangle. Expand by a pixel on
         # either side before the original distance test, including tangent
         # pixels despite rounding in the rectangle bounds. Large disks and
@@ -85,43 +85,45 @@ class RasterRenderer(NullRenderer):
             + (-coord[ys][:, :, None] - positions[:, 1, None, None]) ** 2
         ) <= radius**2
         row, y, x = np.nonzero(mask)
-        labels[row, ys[row, y], xs[row, x]] = entity
+        return row, ys[row, y], xs[row, x]
 
     def render(self, ids: Array) -> RenderBatch:
         s = self.config.image_size
-        depth_only = self.config.channels == ("depth",)
-        # Depth only needs foreground membership. RGB needs native indices for
-        # palette lookup; allocate those directly instead of converting a frame.
-        label_dtype = (
-            bool
-            if depth_only
-            else (np.intp if self.config.channels == ("rgb",) else np.int32)
-        )
-        labels = np.zeros((len(ids), 1, s, s), dtype=label_dtype)
+        channels = self.config.channels
+        shape = (len(ids), 1, s, s)
+        segmentation = "instance_id" in channels or "semantic_id" in channels
+        labels = None
+        if segmentation or "depth" in channels:
+            labels = np.zeros(shape, dtype=np.int32 if segmentation else bool)
+        rgb = rgb_pixels = None
+        if "rgb" in channels:
+            rgb = np.empty((*shape, 3), dtype=np.uint8)
+            # Assign each three-byte RGB pixel as one element in either mask
+            # path. The returned image still owns its uint8 storage.
+            rgb_pixels = rgb.view("V3").reshape(shape)[:, 0]
+            colors = np.ascontiguousarray(self.palette).view("V3").ravel()
+            if len(ids):
+                # Broadcast one contiguous background row across all frames.
+                rows = rgb.reshape(-1, 3 * s)
+                rows[0].reshape(s, 3)[:] = self.palette[0]
+                rows[1:] = rows[0]
         for entity, positions, radius in (
             (2, self.entities["target"], 0.10),
             (1, self.entities["agent"], self.scene.radius),
         ):
-            self._draw_disk(labels[:, 0], positions[ids], radius, entity)
-        # Labels are constructed here and always in [0, 2]. take copies the
-        # three-byte palette entries faster than general advanced indexing.
-        # The private boolean label buffer can become the owned validity output.
-        depth_valid = (
-            (labels if depth_only else labels != 0)
-            if "depth" in self.config.channels
-            else None
-        )
-        values = {
-            "rgb": lambda: np.take(self.palette, labels, axis=0, mode="clip"),
-            "depth": lambda: np.multiply(depth_valid, 2, dtype=np.float32),
-            # The private labels can become one owned ID output. If both IDs
-            # are requested, the second buffer must remain independent.
-            "instance_id": lambda: labels,
-            "semantic_id": lambda: (
-                labels.copy() if "instance_id" in self.config.channels else labels
-            ),
-        }
-        images = {channel: values[channel]() for channel in self.config.channels}
+            pixels = self._disk_pixels(positions[ids], radius)
+            if labels is not None:
+                labels[:, 0][pixels] = entity
+            if rgb_pixels is not None:
+                rgb_pixels[pixels] = colors[entity]
+            del pixels
+        values = {"rgb": rgb, "instance_id": labels, "semantic_id": labels}
+        if "instance_id" in channels and "semantic_id" in channels:
+            values["semantic_id"] = labels.copy()
+        if "depth" in channels:
+            depth_valid = labels != 0 if segmentation else labels
+            values["depth"] = np.multiply(depth_valid, 2, dtype=np.float32)
+        images = {channel: values[channel] for channel in channels}
         if "depth" in images:
             images["depth_valid"] = depth_valid
         return RenderBatch(
