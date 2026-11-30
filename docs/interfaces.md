@@ -228,6 +228,8 @@ with VectorEnv(Config(task="hold", num_envs=4)) as env:
 
 动作执行器复用固定的环境索引，内部检测得到的重置行直接清空缓存，调用者的 `reset` 仍校验唯一性和范围；返回的动作仍由调用者独立拥有。可用 `python benchmarks/action_executor.py --metadata --output /tmp/executor.json` 测量连续 episode/step 身份追踪、周期重规划和动作复制；去掉 `--metadata` 则只检查环境行顺序。该专项不含物理或神经网络推理，分配追踪也不代表进程 RSS。
 
+`run_episode_batch` 只对仍在进行的环境调用策略。当本次重规划的环境都未结束，且观测是连续的普通数值数组时，策略直接使用动作执行器已复制的观测。
+
 基准增加 `--metadata --repeat-every 16` 可每 16 步重复一次身份，下一次消费时会触发重规划；`--repeat-every 1` 表示每步重复，默认 0 不重复。结果中的 `timed_policy_calls` 仅统计计时循环内的策略调用。重复观测较多时的收益不能代表连续帧场景。
 
 每次 `run_rollout` 都先全量 reset，开启新 episode，不用于续接已有轨迹。传入的 writer 不应存在之前运行的未完成记录。env、policy、writer 的关闭由调用者负责；推理、回调或记录异常直接向上传播，运行器不重试副作用。

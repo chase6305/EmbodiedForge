@@ -404,20 +404,30 @@ def test_reset_callback_failure_prevents_inference_and_stepping():
         assert env.observe()["step_id"].tolist() == [0]
 
 
-def test_episode_batch_freezes_early_finishes_and_excludes_them_from_inference():
+@pytest.mark.parametrize("channels", [(), ("rgb", "depth")])
+def test_episode_batch_freezes_early_finishes_and_excludes_them_from_inference(
+    channels,
+):
     class OneStepPolicy:
         def __init__(self):
             self.calls = []
 
         def act(self, observation):
             self.calls.append(observation["env_id"].tolist())
+            if "rgb" in observation:
+                images = observation["rgb"]
+                assert images.flags.owndata and images.any()
+                images.fill(0)
             return np.zeros((len(observation["env_id"]), 1, 2), dtype=np.float32)
 
     initial_hashes = []
     for _ in range(2):
         policy = OneStepPolicy()
         resets = []
-        with VectorEnv(Config(num_envs=2), task=StaggeredTask()) as env:
+        config = Config(
+            num_envs=2, render="raster" if channels else "null", channels=channels
+        )
+        with VectorEnv(config, task=StaggeredTask()) as env:
             batch = run_episode_batch(
                 env,
                 policy,
@@ -426,8 +436,11 @@ def test_episode_batch_freezes_early_finishes_and_excludes_them_from_inference()
             assert batch.lengths.tolist() == [2, 3]
             assert batch.returns.tolist() == [2.0, 3.0]
             assert batch.success.tolist() == [True, True]
-            assert env.observe()["episode_id"].tolist() == [0, 0]
-            assert env.observe()["step_id"].tolist() == [2, 3]
+            final = env.observe()
+            assert final["episode_id"].tolist() == [0, 0]
+            assert final["step_id"].tolist() == [2, 3]
+            if channels:
+                assert final["rgb"].any()
         assert policy.calls == [[0, 1], [0, 1], [1]]
         assert resets == [[0, 1]]
         initial_hashes.append(batch.initial_observation_sha256)
