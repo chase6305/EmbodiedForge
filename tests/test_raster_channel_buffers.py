@@ -9,11 +9,13 @@ from embodiedforge.backends.render import RasterRenderer
 from embodiedforge.core import Config, SceneSpec, SceneUpdate, StateSnapshot
 
 
-def render_case(size, dtype, layout, channels, empty):
+def render_case(size, dtype, layout, channels, empty, *, radius=0.35):
     count = 4
     coord = (np.arange(size) + 0.5) * 3 / size - 1.5
     position = np.array([[0, 0], [5, 5], [-1.5, 1.5], [0.1, -0.1]], dtype=dtype)
-    position[3, 0] = np.nextafter(dtype(coord[size // 2]) + dtype(0.35), dtype(np.inf))
+    position[3, 0] = np.nextafter(
+        dtype(coord[size // 2]) + dtype(radius), dtype(np.inf)
+    )
     target = np.array([[0, 0], [-5, -5], [1.5, -1.5], [0.1, -0.1]], dtype=dtype)
     if layout == "fortran":
         position, target = np.asfortranarray(position), np.asfortranarray(target)
@@ -30,7 +32,7 @@ def render_case(size, dtype, layout, channels, empty):
     )
     renderer = RasterRenderer()
     renderer.build(
-        SceneSpec(radius=0.35),
+        SceneSpec(radius=radius),
         Config(num_envs=count, image_size=size, channels=channels),
     )
     renderer.sync(SceneUpdate(state, dict(agent=position, target=target)))
@@ -38,11 +40,11 @@ def render_case(size, dtype, layout, channels, empty):
     ids.flags.writeable = False
     x, y = np.meshgrid(coord, -coord)
     labels = np.zeros((len(ids), size, size), np.int32)
-    for entity, centers, radius in ((2, target, 0.1), (1, position, 0.35)):
+    for entity, centers, disk_radius in ((2, target, 0.1), (1, position, radius)):
         selected = centers[ids]
         mask = (x[None] - selected[:, 0, None, None]) ** 2 + (
             y[None] - selected[:, 1, None, None]
-        ) ** 2 <= radius**2
+        ) ** 2 <= disk_radius**2
         labels[mask] = entity
     labels = labels[:, None]
     palette = np.array([[20, 24, 32], [70, 155, 255], [65, 210, 120]], np.uint8)
@@ -85,6 +87,14 @@ def test_selective_channels_match_dense_geometry(size, dtype, layout, channels, 
 
 
 CHANNELS = ("rgb", "depth", "instance_id", "semantic_id")
+
+
+@pytest.mark.parametrize("channels", [("depth",), ("rgb", "depth")])
+def test_direct_depth_matches_dense_geometry(channels, monkeypatch):
+    monkeypatch.setattr("embodiedforge.backends.render._DIRECT_DEPTH_MIN_PIXELS", 0)
+    render_case(257, np.float64, "strided", channels, False, radius=0.1)
+
+
 COMBINATIONS = [
     combination
     for count in range(1, 5)

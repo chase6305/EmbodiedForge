@@ -11,6 +11,9 @@ from embodiedforge.core import (
     SceneUpdate,
 )
 
+_TARGET_RADIUS = 0.10
+_DIRECT_DEPTH_MIN_PIXELS = 4 * 1024 * 1024
+
 
 class NullRenderer:
     """No image output; useful when only state observations are requested."""
@@ -56,11 +59,15 @@ class RasterRenderer(NullRenderer):
             [[20, 24, 32], [70, 155, 255], [65, 210, 120]], dtype=np.uint8
         )
 
+    def _disk_width(self, radius: float) -> int:
+        size = self.config.image_size
+        return min(size, int(np.ceil(2 * min(radius, 3) * size / 3)) + 3)
+
     def _disk_pixels(
         self, positions: Array, radius: float
     ) -> Array | tuple[Array, Array, Array]:
         size = self.config.image_size
-        width = min(size, int(np.ceil(2 * min(radius, 3) * size / 3)) + 3)
+        width = self._disk_width(radius)
         if len(positions) * size**2 < 65536 or width * 2 >= size:
             return (
                 (self.x[None] - positions[:, 0, None, None]) ** 2
@@ -92,9 +99,19 @@ class RasterRenderer(NullRenderer):
         channels = self.config.channels
         shape = (len(ids), 1, s, s)
         segmentation = "instance_id" in channels or "semantic_id" in channels
+        wants_depth = "depth" in channels
+        # Write large depth images at disk pixels when each disk rectangle
+        # occupies at most one eighth of the image width.
+        paint_depth = (
+            wants_depth
+            and not segmentation
+            and len(ids) * s**2 >= _DIRECT_DEPTH_MIN_PIXELS
+            and self._disk_width(max(_TARGET_RADIUS, self.scene.radius)) * 8 <= s
+        )
         labels = None
-        if segmentation or "depth" in channels:
+        if segmentation or wants_depth:
             labels = np.zeros(shape, dtype=np.int32 if segmentation else bool)
+        depth = np.zeros(shape, dtype=np.float32) if paint_depth else None
         rgb = rgb_pixels = None
         if "rgb" in channels:
             rgb = np.empty((*shape, 3), dtype=np.uint8)
@@ -108,21 +125,27 @@ class RasterRenderer(NullRenderer):
                 rows[0].reshape(s, 3)[:] = self.palette[0]
                 rows[1:] = rows[0]
         for entity, positions, radius in (
-            (2, self.entities["target"], 0.10),
+            (2, self.entities["target"], _TARGET_RADIUS),
             (1, self.entities["agent"], self.scene.radius),
         ):
             pixels = self._disk_pixels(positions[ids], radius)
             if labels is not None:
                 labels[:, 0][pixels] = entity
+            if depth is not None:
+                depth[:, 0][pixels] = 2
             if rgb_pixels is not None:
                 rgb_pixels[pixels] = colors[entity]
             del pixels
         values = {"rgb": rgb, "instance_id": labels, "semantic_id": labels}
         if "instance_id" in channels and "semantic_id" in channels:
             values["semantic_id"] = labels.copy()
-        if "depth" in channels:
+        if wants_depth:
             depth_valid = labels != 0 if segmentation else labels
-            values["depth"] = np.multiply(depth_valid, 2, dtype=np.float32)
+            values["depth"] = (
+                depth
+                if depth is not None
+                else np.multiply(depth_valid, 2, dtype=np.float32)
+            )
         images = {channel: values[channel] for channel in channels}
         if "depth" in images:
             images["depth_valid"] = depth_valid
