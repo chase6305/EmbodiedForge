@@ -140,6 +140,11 @@ def main(argv=None):
     )
     evaluate.add_argument("--checkpoint", required=True, type=Path)
     evaluate.add_argument(
+        "--failure-details",
+        action="store_true",
+        help="Record simulated and reference pelvis height and tilt at hard termination",
+    )
+    evaluate.add_argument(
         "--library", type=Path, help="Evaluate a separate compact G1 motion library"
     )
     evaluate.add_argument("--num-envs", type=positive_int)
@@ -219,6 +224,7 @@ def main(argv=None):
                         if k
                         not in (
                             "failed",
+                            "failure_details",
                             "per_clip",
                             "recovery_windows",
                             "reference_steps",

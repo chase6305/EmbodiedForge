@@ -555,3 +555,72 @@ def test_actor_fingerprint_includes_layout_and_buffers_but_ignores_archive_order
     assert (
         actor_state_sha256(actor | {"dec.weight": weight.view(torch.int32)}) != digest
     )
+
+
+def test_failure_recorder_uses_pre_reset_state_and_ignores_idle_rows():
+    from types import SimpleNamespace
+
+    torch = pytest.importorskip("torch")
+    from embodiedforge.workflows.uni_supermimic_diagnostics import FailureRecorder
+
+    def decode(state):
+        pos = torch.zeros(len(state), 3)
+        rot = torch.zeros(len(state), 3, 3)
+        pos[:, 2], rot[:, 2, 2] = state[:, 0], state[:, 1]
+        return pos, rot
+
+    class Env:
+        device, num_envs = "cpu", 2
+
+        def reset_to_frames(self, frames, env_ids=None):
+            return frames, env_ids
+
+        def step(self, action):
+            return SimpleNamespace(info={"transition": action})
+
+    env = Env()
+    motion = SimpleNamespace(
+        names=["a", "b", "c"],
+        clip_id=torch.arange(3).repeat_interleave(4),
+        clip_start=torch.tensor([0, 4, 8]),
+        ref_state=lambda f: decode(torch.stack((f.float(), torch.ones_like(f)), 1)),
+    )
+    env.supermimic_mdp = SimpleNamespace(
+        motion=motion,
+        codec=SimpleNamespace(unflatten=decode),
+        cfg=SimpleNamespace(term_height=0.25, term_tilt=0.8),
+    )
+    recorder = FailureRecorder(env, "transition")
+    recorder.reset_to_frames(torch.tensor([0, 4]))
+    first = {
+        "f": torch.tensor([1, 5]),
+        "s1": torch.tensor([[1.5, 1.0], [6.0, 1.0]]),
+        "done": torch.tensor([True, True]),
+        "term": torch.tensor([True, False]),
+    }
+    assert recorder.step(first).info["transition"] is first
+    assert recorder.failures["a"]["frame"] == 2
+    assert (
+        recorder.failures["a"]["height_exceeded"]
+        and not recorder.failures["a"]["tilt_exceeded"]
+    )
+    recorder.reset_to_frames(torch.tensor([8]), env_ids=torch.tensor([1]))
+    second = {
+        "f": torch.tensor([5, 9]),
+        "s1": torch.tensor([[0.0, -1.0], [10.0, -0.5]]),
+        "done": torch.tensor([True, True]),
+        "term": torch.tensor([True, True]),
+    }
+    recorder.step(second)
+    details = recorder.result()
+    assert details["height_threshold_m"] == 0.25 and details["up_z_threshold"] == 0.8
+    assert set(details["per_clip"]) == {"a", "c"}
+    assert details["per_clip"]["c"] == {
+        "frame": 2,
+        "reference_height_m": 10.0,
+        "simulated_height_m": 10.0,
+        "reference_up_z": 1.0,
+        "simulated_up_z": -0.5,
+        "height_exceeded": False,
+        "tilt_exceeded": True,
+    }

@@ -270,7 +270,18 @@ def evaluate_checkpoint(options):
             env_action_dim=env.action_manager.total_action_dim,
             algo_name="supermimic",
         ):
-            evaluated = evaluate(env, state)
+            if options.get("failure_details"):
+                from unisupermimic.contracts import TRANSITION_KEY
+
+                from embodiedforge.workflows.uni_supermimic_diagnostics import (
+                    FailureRecorder,
+                )
+
+                recorder = FailureRecorder(env, TRANSITION_KEY)
+                evaluated = evaluate(recorder, state)
+                evaluated["failure_details"] = recorder.result()
+            else:
+                evaluated = evaluate(env, state)
             reference_steps = dict(
                 zip(
                     motion.motion.names,
