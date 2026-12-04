@@ -32,7 +32,59 @@ def evaluation_directory(checkpoint, snapshot, library, output):
     return output
 
 
-def export_policy(checkpoint, snapshot, output):
+def _average_policy(checkpoint, state, average_from):
+    """Average deployed parameters from numbered checkpoints in this training directory."""
+    if not 0 <= average_from < state["iteration"]:
+        raise ValueError("Average start must precede the final checkpoint iteration")
+    paths = []
+    for path in checkpoint.parent.glob("ckpt_*.pt"):
+        suffix = path.stem.removeprefix("ckpt_")
+        if (
+            suffix.isascii()
+            and suffix.isdigit()
+            and average_from <= int(suffix) < state["iteration"]
+        ):
+            paths.append((int(suffix), path))
+    if not paths:
+        raise ValueError(
+            "No earlier numbered checkpoints in the requested averaging interval"
+        )
+    latest = state["models"]["policy"]
+    # Every trainable tensor of the pinned MLP and Joint Attention actors is a
+    # weight or bias. Keep the latest observation/goal moments and position buffers.
+    params = {
+        k: t.clone() for k, t in latest.items() if k.endswith((".weight", ".bias"))
+    }
+    if not params:
+        raise ValueError("No deployed actor parameters to average")
+    sources = []
+    seen = set()
+    for count, (step, path) in enumerate(sorted(paths), start=2):
+        if step in seen:
+            raise ValueError(f"Duplicate numbered checkpoint iteration: {step}")
+        seen.add(step)
+        digest, _, info = snapshot_file_hashes(path)
+        other = load_checkpoint(path)
+        if other["iteration"] != step or any(
+            state[k] != other[k] for k in ("algorithm", "format", "task", "config")
+        ):
+            raise ValueError(f"Incompatible checkpoint for averaging: {path}")
+        actor = other["models"]["policy"]
+        if actor.keys() != latest.keys() or any(
+            t.shape != latest[k].shape or t.dtype != latest[k].dtype
+            for k, t in actor.items()
+        ):
+            raise ValueError(f"Deployed actor tensor layout differs: {path}")
+        for key, tensor in params.items():
+            tensor.lerp_(actor[key], 1 / count)
+        sources.append(
+            (path, info, {"iteration": step, "sha256": digest, "file": path.name})
+        )
+        del other, actor
+    return latest | params, sources
+
+
+def export_policy(checkpoint, snapshot, output, *, average_from=None):
     import torch
     from unisupermimic import ALGORITHM, CHECKPOINT_FORMAT
 
@@ -46,16 +98,23 @@ def export_policy(checkpoint, snapshot, output):
         k: state[k] for k in ("algorithm", "format", "task", "config", "iteration")
     }
     # The SDK stores its deployed EMA and input normalizers under this key.
-    policy["models"] = {"policy": state["models"]["policy"]}
+    actor, sources = state["models"]["policy"], []
+    if average_from is not None:
+        actor, sources = _average_policy(checkpoint, state, average_from)
+    policy["models"] = {"policy": actor}
     target = output / "policy.pt"
     with TemporaryDirectory(dir=output) as temporary:
         path = Path(temporary) / target.name
         torch.save(policy, path)
+        if any(
+            file_identity(p.stat()) != file_identity(info) for p, info, _ in sources
+        ):
+            raise ValueError("Earlier checkpoint changed during export")
         if file_identity(checkpoint.stat()) != file_identity(source_info):
             raise ValueError("Source checkpoint changed during export")
         write_json(output / "run_config.json", snapshot)
         path.replace(target)
-    return {
+    result = {
         "policy": target.name,
         "iteration": policy["iteration"],
         "source_sha256": source_hash,
@@ -63,3 +122,12 @@ def export_policy(checkpoint, snapshot, output):
         "source_bytes": source_info.st_size,
         "policy_bytes": target.stat().st_size,
     }
+    if sources:
+        result["averaged_checkpoints"] = [record for _, _, record in sources] + [
+            {
+                "iteration": state["iteration"],
+                "sha256": source_hash,
+                "file": checkpoint.name,
+            }
+        ]
+    return result

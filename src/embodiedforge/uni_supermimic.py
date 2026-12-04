@@ -67,9 +67,28 @@ def main(argv=None):
     pack = commands.add_parser("pack", parents=[common], help="Pack 50 Hz G1 NPZ clips")
     pack.add_argument("--motions", required=True, type=Path)
     pack.add_argument(
+        "--include",
+        metavar="GLOB",
+        action="append",
+        default=[],
+        help="Select NPZ filenames matching any specified pattern (repeatable)",
+    )
+    pack.add_argument(
+        "--exclude",
+        metavar="GLOB",
+        action="append",
+        default=[],
+        help="Exclude matching NPZ filenames before augmentation (repeatable)",
+    )
+    pack.add_argument(
         "--recovery-windows",
         action="store_true",
         help="Include contiguous training windows around low or tilted pelvis poses",
+    )
+    pack.add_argument(
+        "--mirror",
+        action="store_true",
+        help="Include a sagittally reflected copy of each G1 training clip",
     )
     train = commands.add_parser(
         "train", parents=[common], help="Train or resume the G1 learner"
@@ -135,6 +154,12 @@ def main(argv=None):
         "export", parents=[common], help="Save the deployed G1 policy for inference"
     )
     export.add_argument("--checkpoint", required=True, type=Path)
+    export.add_argument(
+        "--average-from",
+        type=positive_int,
+        metavar="ITERATION",
+        help="Average deployed weights with earlier numbered checkpoints in the same run, starting at this iteration",
+    )
     compare = commands.add_parser(
         "compare", help="Compare two completed evaluations clip by clip"
     )

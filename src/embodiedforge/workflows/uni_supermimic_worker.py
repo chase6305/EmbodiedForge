@@ -319,6 +319,9 @@ def main(config):
             output,
             G1_JOINT_NAMES,
             recovery_windows=options.get("recovery_windows", False),
+            mirror=options.get("mirror", False),
+            include=options.get("include", ()),
+            exclude=options.get("exclude", ()),
         )
     elif options["action"] == "train":
         result = train(options)
@@ -330,6 +333,7 @@ def main(config):
             checkpoint,
             checkpoint_config(checkpoint, options["robot_xml_sha256"]),
             output,
+            average_from=options.get("average_from"),
         )
     else:
         result = evaluate_checkpoint(options)

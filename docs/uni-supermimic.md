@@ -140,3 +140,29 @@ CUDA_VISIBLE_DEVICES="" taskset -c 5 ./supermimic uni eval --backend mujoco --se
 ```
 
 用只含原始完整动作的库做评测，可避免将额外生成的短片段计入完整跟踪数。按参与者留出验证时，先划分源 NPZ，再分别打包训练库和评测库。
+
+### 镜像训练与参与者划分
+
+`pack --mirror` 为每条 G1 参考动作生成一份关于世界 XZ 平面反射的 `__mirror` 片段。它交换左右肢体，同步变换骨盆位置、朝向、线速度、角速度以及 29 个关节的位置和速度。镜像使动作库帧数增加一倍。与 `--recovery-windows` 联用时，也会提取镜像动作的低姿态窗口。
+
+可以直接用文件名划分训练库和评测库。`--include` 接受多个候选模式，`--exclude` 排除其中匹配的文件，两步都在镜像和窗口增强之前进行。每个模式单独传一次参数，打包记录中的 `selected_sources` 列出实际选中的文件。
+
+```bash
+./supermimic uni pack --motions /path/to/g1-npz --exclude '*_subject4.npz' \
+    --mirror --output runs/train-without-subject4
+./supermimic uni pack --motions /path/to/g1-npz --include '*_subject4.npz' \
+    --output runs/test-subject4
+```
+
+### 导出多个训练时刻的平均策略
+
+对指定检查点和同一训练目录内较早保存的编号检查点，可用 `export --average-from N` 逐参数取等权平均。范围从第 N 次更新（含）到指定检查点。目录中至少需要一份符合范围的较早存档。每项取该时刻实际部署的策略，输入归一化统计及固定缓冲区取最后一个检查点。输出记录列出参与平均的文件、迭代和 SHA-256。平均策略的参数量与单个模型相同。
+
+```bash
+./supermimic uni export --checkpoint runs/compact-continued/ckpt_008000.pt \
+    --average-from 6000 --output runs/compact-mean
+./supermimic uni eval --checkpoint runs/compact-mean/policy.pt \
+    --library runs/uni-library/library.pt --num-envs 40 --seed 0 --output runs/eval-compact-mean
+```
+
+权重平均依赖同一次训练的参数对应关系。分别从头训练的不同种子应保存在各自的目录。续训示例只会读取新目录内实际保留下来的编号检查点。

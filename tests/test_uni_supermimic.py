@@ -371,3 +371,162 @@ def test_export_keeps_exact_deployed_weights_and_contract(
         and result["policy_bytes"] < result["source_bytes"]
     )
     assert json.loads((output / "run_config.json").read_text())["run"]["seed"] == 1
+
+
+def test_mirror_packs_polar_axial_and_joint_channels_and_recovery(tmp_path):
+    torch = pytest.importorskip("torch")
+    from embodiedforge.workflows.uni_supermimic_pack import mirror_rows
+
+    path = tmp_path / "walk.npz"
+    names, _ = clip(path)
+    joints = [
+        "right_hip_roll_joint",
+        "waist_yaw_joint",
+        "left_elbow_joint",
+        "left_hip_roll_joint",
+        "right_elbow_joint",
+        *names[5:],
+    ]
+    with np.load(path) as source:
+        data = dict(source)
+    data["joint_names"] = joints[::-1]
+    for key in (
+        "body_pos_w",
+        "body_quat_w",
+        "body_lin_vel_w",
+        "body_ang_vel_w",
+        "joint_pos",
+        "joint_vel",
+    ):
+        data[key] = np.repeat(data[key][:1], 20, axis=0).astype(np.float32)
+    data["body_pos_w"][:, 1] = [3, 5, 0.3]
+    data["body_quat_w"][:, 1] = [0.5, -0.5, 0.5, 0.5]
+    data["body_lin_vel_w"][:, 1] = [7, 8, -9]
+    data["body_ang_vel_w"][:, 1] = [10, -11, 12]
+    np.savez(path, **data)
+    result = pack_library(
+        tmp_path, tmp_path, joints, mirror=True, recovery_windows=True
+    )
+    pack = torch.load(tmp_path / result["library"], weights_only=True)
+    assert result["mirrored_clips"] == 1
+    assert pack["names"] == [
+        "walk",
+        "walk__recovery_0_20",
+        "walk__mirror",
+        "walk__mirror__recovery_0_20",
+    ]
+    src, copy = pack["ref"][:20].numpy(), pack["ref"][40:60].numpy()
+    np.testing.assert_allclose(
+        copy[0, :7], [3, -5, 0.3, 0.5, 0.5, 0.5, -0.5], atol=0.0001
+    )
+    np.testing.assert_array_equal(copy[0, 36:42], [7, -8, -9, -10, -11, -12])
+    for start in (7, 42):
+        np.testing.assert_array_equal(
+            copy[0, start : start + 5],
+            src[0, start + np.array([3, 1, 4, 0, 2])] * [-1, -1, 1, -1, 1],
+        )
+    np.testing.assert_array_equal(mirror_rows(copy, joints), src)
+    assert torch.equal(torch.from_numpy(copy), pack["ref"][60:])
+    (tmp_path / result["library"]).unlink()
+    (tmp_path / "walk__mirror.npz").write_bytes(path.read_bytes())
+    with pytest.raises(ValueError, match="collides"):
+        pack_library(tmp_path, tmp_path, joints, mirror=True)
+    assert not (tmp_path / result["library"]).exists()
+
+
+def test_export_averages_deployed_parameters_and_keeps_latest_moments(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    torch = pytest.importorskip("torch")
+    from embodiedforge.workflows.uni_supermimic_policy import (
+        export_policy,
+        load_checkpoint,
+    )
+
+    monkeypatch.setitem(
+        sys.modules,
+        "unisupermimic",
+        SimpleNamespace(ALGORITHM="supermimic", CHECKPOINT_FORMAT=2),
+    )
+
+    def save(step, value, *, config=32):
+        actor = {
+            key: torch.tensor([float(x)])
+            for key, x in (
+                ("dec.0.weight", value),
+                ("dec.0.bias", -value),
+                ("obs_norm.mean", step),
+                ("goal_norm.count", 100 * step),
+            )
+        }
+        path = tmp_path / f"ckpt_{step:06d}.pt"
+        torch.save(
+            dict(
+                algorithm="supermimic",
+                format=2,
+                iteration=step,
+                task={"obs_dim": 3},
+                config={"z_dim": config},
+                models={
+                    "policy": actor,
+                    "policy_live": {"dec.0.weight": torch.tensor([-999.0])},
+                },
+            ),
+            path,
+        )
+        return path
+
+    save(1, 900)
+    save(2, 4)
+    save(3, 8)
+    final = save(4, 0)
+    out = tmp_path / "averaged"
+    out.mkdir()
+    result = export_policy(final, {}, out, average_from=2)
+    actor = load_checkpoint(out / result["policy"])["models"]["policy"]
+    assert actor["dec.0.weight"].item() == 4 and actor["dec.0.bias"].item() == -4
+    assert actor["obs_norm.mean"].item() == 4 and actor["goal_norm.count"].item() == 400
+    assert [row["iteration"] for row in result["averaged_checkpoints"]] == [2, 3, 4]
+    assert all(len(row["sha256"]) == 64 for row in result["averaged_checkpoints"])
+    assert load_checkpoint(final)["models"]["policy"]["dec.0.weight"].item() == 0
+    bad = tmp_path / "bad"
+    bad.mkdir()
+    save(3, 8, config=16)
+    with pytest.raises(ValueError, match="Incompatible"):
+        export_policy(final, {}, bad, average_from=3)
+    with pytest.raises(ValueError, match="precede"):
+        export_policy(final, {}, bad, average_from=4)
+    assert list(bad.iterdir()) == []
+
+
+def test_pack_filters_sources_before_augmentation(tmp_path):
+    torch = pytest.importorskip("torch")
+    names = []
+    for name in (
+        "dance_subject1",
+        "walk_subject1",
+        "dance_subject2",
+        "walk_subject2",
+        "run_subject3",
+    ):
+        names, _ = clip(tmp_path / (name + ".npz"))
+    result = pack_library(
+        tmp_path,
+        tmp_path,
+        names,
+        include=["dance*.npz", "walk*.npz"],
+        exclude=["*_subject2.npz"],
+        mirror=True,
+    )
+    assert result["selected_sources"] == ["dance_subject1.npz", "walk_subject1.npz"]
+    payload = torch.load(tmp_path / result["library"], weights_only=True)
+    assert payload["names"] == [
+        "dance_subject1",
+        "dance_subject1__mirror",
+        "walk_subject1",
+        "walk_subject1__mirror",
+    ]
+    with pytest.raises(ValueError, match="No NPZ clips"):
+        pack_library(tmp_path, tmp_path, names, exclude=["*.npz"])

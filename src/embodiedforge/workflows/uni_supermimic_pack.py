@@ -1,6 +1,7 @@
 """Convert named 50 Hz G1 NPZ clips into the Motphys 71-column compact format."""
 
 import tempfile
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 import numpy as np
@@ -86,12 +87,68 @@ def recovery_intervals(rows):
     return intervals
 
 
-def pack_library(motions, output, joints, *, recovery_windows=False):
+def mirror_rows(rows, joints):
+    """Reflect a G1 reference in the world XZ plane, swapping left and right."""
+    partners = [
+        name.replace("left_", "right_", 1)
+        if name.startswith("left_")
+        else name.replace("right_", "left_", 1)
+        for name in joints
+    ]
+    order = [joints.index(name) for name in partners]
+    signs = np.array(
+        [-1 if name.endswith(("_roll_joint", "_yaw_joint")) else 1 for name in joints],
+        dtype=rows.dtype,
+    )
+    mirrored = rows.copy()
+    # Polar position/velocity reflect Y. The quaternion vector part and angular
+    # velocity are axial vectors, so their X and Z components change sign.
+    mirrored[:, [1, 4, 6, 37, 39, 41]] *= -1
+    for start in (7, 42):
+        mirrored[:, start : start + len(joints)] = (
+            rows[:, start : start + len(joints)][:, order] * signs
+        )
+    return mirrored
+
+
+def _training_segments(path, joints, mirror, recovery_windows):
+    rows = reference_rows(path, joints)
+    for reflected in (False, True) if mirror else (False,):
+        name = path.stem
+        if reflected:
+            name += "__mirror"
+            rows = mirror_rows(rows, joints)
+        yield name, rows, None
+        if recovery_windows:
+            for begin, end in recovery_intervals(rows):
+                label = f"{name}__recovery_{begin}_{end}"
+                yield (
+                    label,
+                    rows[begin:end],
+                    dict(source=name, name=label, start=begin, end=end),
+                )
+
+
+def pack_library(
+    motions,
+    output,
+    joints,
+    *,
+    recovery_windows=False,
+    mirror=False,
+    include=(),
+    exclude=(),
+):
     import torch
 
-    paths = sorted(motions.glob("*.npz"))
+    paths = sorted(
+        path
+        for path in motions.glob("*.npz")
+        if (not include or any(fnmatchcase(path.name, pattern) for pattern in include))
+        and not any(fnmatchcase(path.name, pattern) for pattern in exclude)
+    )
     if not paths:
-        raise ValueError(f"No NPZ clips in {motions}")
+        raise ValueError(f"No NPZ clips matched in {motions}")
     names, starts, lengths = [], [], []
     windows = []
     source_names = {path.stem for path in paths}
@@ -100,33 +157,21 @@ def pack_library(motions, output, joints, *, recovery_windows=False):
         raw = Path(temporary) / "reference.bin"
         with raw.open("wb") as stream:
             for path in paths:
-                rows = reference_rows(path, joints)
-                rows.tofile(stream)
-                names.append(path.stem)
-                starts.append(total)
-                lengths.append(len(rows))
-                total += len(rows)
-                if recovery_windows:
-                    for begin, end in recovery_intervals(rows):
-                        name = f"{path.stem}__recovery_{begin}_{end}"
-                        if name in source_names:
-                            raise ValueError(
-                                f"Recovery window name collides with source clip: {name}"
-                            )
-                        rows[begin:end].tofile(stream)
-                        names.append(name)
-                        starts.append(total)
-                        lengths.append(end - begin)
-                        total += end - begin
-                        windows.append(
-                            {
-                                "source": path.stem,
-                                "name": name,
-                                "start": begin,
-                                "end": end,
-                            }
+                for name, rows, window in _training_segments(
+                    path, joints, mirror, recovery_windows
+                ):
+                    if name != path.stem and name in source_names:
+                        raise ValueError(
+                            f"Generated name collides with source clip: {name}"
                         )
-                del rows
+                    rows.tofile(stream)
+                    names.append(name)
+                    starts.append(total)
+                    lengths.append(len(rows))
+                    total += len(rows)
+                    if window is not None:
+                        windows.append(window)
+                    del rows
         reference = torch.from_file(
             str(raw), size=total * 71, dtype=torch.float16
         ).reshape(total, 71)
@@ -141,6 +186,10 @@ def pack_library(motions, output, joints, *, recovery_windows=False):
         "fps": 50,
         "dtype": "float16",
     }
+    if include or exclude:
+        result["selected_sources"] = [path.name for path in paths]
+    if mirror:
+        result.update(source_clips=len(paths), mirrored_clips=len(paths))
     if recovery_windows:
         result.update(source_clips=len(paths), recovery_windows=windows)
     return result
