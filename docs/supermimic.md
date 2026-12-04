@@ -2,6 +2,8 @@
 
 `embodiedforge supermimic` CLI 支持来源目录和离线预检，**该 CLI 尚未执行策略推理、训练或行为评测**。预检完成只表示前置条件与声明的元数据通过检查；`evaluation_ready` 和 `inference_executed` 始终为 `false`。它不会下载模型、导入复现项目、反序列化 checkpoint 或读取动作数组。
 
+Motphys 的 UniLab 实现使用 `./supermimic uni`，支持接入平台已有的 G1 NPZ、世界模型训练、续训和逐动作评测。见[Uni-SuperMimic 使用说明](uni-supermimic.md)。
+
 ## 来源与固定版本
 
 2026-10-23 检查的来源如下。目录记录是该日期的快照，不会自动判断上游是否发布了新版。

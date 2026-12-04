@@ -13,7 +13,8 @@ from embodiedforge.runtime.hashing import file_identity as _file_identity
 from embodiedforge.runtime.hashing import snapshot_file_hashes as _file_hashes
 
 
-def source_identity(root, expected, files=()):
+def source_identity(root, expected, files=(), *, generated_files=()):
+    """Verify tracked sources and separately fingerprint named SDK-generated assets."""
     if root is None:
         raise ValueError("A local checkout path is required")
     root = root.expanduser().resolve(strict=True)
@@ -37,7 +38,13 @@ def source_identity(root, expected, files=()):
     revision = git("rev-parse", "HEAD")
     if revision != expected:
         raise ValueError(f"Expected revision {expected}, found {revision}")
-    if git("status", "--porcelain", "--untracked-files=no"):
+    generated = tuple(dict.fromkeys(map(os.fspath, generated_files)))
+    status_args = ["status", "--porcelain", "--untracked-files=no"]
+    if generated:
+        status_args.extend(
+            ["--", ".", *(f":(exclude,top,literal){name}" for name in generated)]
+        )
+    if git(*status_args):
         raise ValueError("Tracked source changes prevent a reproducible preflight")
     # Git status trusts assume-unchanged and skip-worktree flags. Verify present
     # flagged files directly against committed blobs, including sparse checkouts.
@@ -52,7 +59,9 @@ def source_identity(root, expected, files=()):
             ):
                 hidden.append(relative)
 
-    paths = list(dict.fromkeys([*(os.fspath(path) for path in files), *hidden]))
+    paths = list(
+        dict.fromkeys([*(os.fspath(path) for path in files), *hidden, *generated])
+    )
     # Bound argument bytes as well as path count, and use literal pathspecs so
     # brackets, newlines and leading dashes retain their filename meaning.
     objects = {}
@@ -109,14 +118,15 @@ def source_identity(root, expected, files=()):
             opened
         ) != _file_identity(after):
             raise ValueError(f"Source changed during inspection: {relative}")
-        if committed != object_id:
+        if committed is None or (relative not in generated and committed != object_id):
             raise ValueError(f"Source file differs from pinned commit: {relative}")
         hashes[relative] = actual
-    if git("rev-parse", "HEAD") != revision or git(
-        "status", "--porcelain", "--untracked-files=no"
-    ):
+    if git("rev-parse", "HEAD") != revision or git(*status_args):
         raise ValueError("Source changed during inspection")
-    return {"root": str(root), "revision": revision, "files": hashes}
+    result = {"root": str(root), "revision": revision, "files": hashes}
+    if generated:
+        result["generated_files"] = {name: hashes.pop(name) for name in generated}
+    return result
 
 
 def matches_version(value, constraint):

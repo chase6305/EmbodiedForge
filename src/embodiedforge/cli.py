@@ -16,6 +16,7 @@ _WORKFLOWS = {
     "gmr": "gmr",
     "sonic": "sonic",
     "supermimic": "supermimic",
+    "uni-supermimic": "uni_supermimic",
     "morphmimic": "morphmimic",
     "rlinf": "rlinf",
     "weave": "weave",

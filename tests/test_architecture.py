@@ -158,6 +158,7 @@ def test_runtime_consumers_do_not_import_command_entry_points():
         "embodiedforge.sonic",
         "embodiedforge.supermimic",
         "embodiedforge.supermimic_run",
+        "embodiedforge.uni_supermimic",
         "embodiedforge.morphmimic",
         "embodiedforge.motion",
         "embodiedforge.go1_live",
