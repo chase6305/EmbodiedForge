@@ -45,3 +45,31 @@ git -C "$sdk" checkout 25065f6e9b877fac683ecb1498e579c79edd119b
 - `--iterations` 指累计迭代目标。与 `--hours` 同时给出时，先满足的结束条件生效。续训读取源运行的 `run_config.json`、模型和优化器，并在新目录写入结果。默认 MLP 续训时回放缓冲区会重新填充。请保留源运行记录及其中引用的动作库路径。
 - `eval` 使用模型旁边的 `run_config.json` 恢复动作集和策略契约。可用 `--num-envs` 减少同时评测的环境数，仍会覆盖全部片段。每次命令需要新的 `--output` 目录。`run.json` 记录子进程最终状态，`command.log` 记录 SDK 输出，`result.json` 保存结果。训练还生成上游兼容的检查点和 `train_log.csv`。
 - 验证安装可用 `./supermimic uni train --profile smoke --library runs/uni-library/library.pt --output runs/uni-smoke`。该配置默认使用 MuJoCo、8 个环境和 4 次迭代。模型的跟踪能力以逐动作评测为准。
+
+## 策略结构与动作课程
+
+`--actor` 和 `--curriculum` 可以独立选择。默认组合是 `mlp / standard`。对照实验可以固定动作库、后端、种子、环境数和迭代目标，每次只换其中一个选项。
+
+| 选择 | 训练行为 |
+| --- | --- |
+| `--actor mlp` | 使用上游默认 MLP 策略。 |
+| `--actor joint` | 使用上游 Joint Attention 策略，以注意力融合参考帧和历史帧。标准配置使用 192 维 token、4 个头、384 维前馈层，保留当前动作库和基线学习率。 |
+| `--curriculum standard` | 使用上游默认的按起始时间段采样的训练流程。 |
+| `--curriculum coverage-frontier` | 部分环境从动作首帧跑考核。每轮给轮转动作留出名额，其余名额分给近期失败率最高的动作。练习环境可从失败位置前一秒到片段结尾的区间重新开始。 |
+
+以 40 条动作、512 个环境为例，coverage-frontier 在第 500 次更新后启用 20 个考核环境。每 125 次更新分配 6 个轮转名额和 14 个高失败率名额，同轮动作互异。7 轮分配可覆盖整库，环境在重置时采用新分配。只有一个考核环境时，按轮次交替进行覆盖和难例练习。想象轨迹从考核环境采样的比例在 1,000 次更新内升至 25%。检查点恢复策略和优化器，新建环境会重新收集失败统计并开始新一轮覆盖。该课程在启用考核时会切换部分环境的采样策略，采集阶段使用 eager 执行。世界模型、策略和优化器更新保留上游的图优化。
+
+轮转与难例混合分配是 EmbodiedForge 的扩展。考核环境、分片段失败率的指数移动平均、失败位置和练习起点采样沿用固定版本的上游实现。评测始终使用完整原始动作库，从零帧开始。
+
+```bash
+./supermimic uni train --actor joint --curriculum coverage-frontier \
+    --library runs/uni-library/library.pt --backend mjwarp --num-envs 512 \
+    --seed 0 --iterations 4000 --output runs/uni-joint-frontier
+```
+
+评测记录包含动作输入、机器人 MJCF 和环境契约的指纹。可在主环境中对两份成功评测做逐片段比较。输出会列出从失败变为完成的动作、从完成变为失败的动作，以及每条动作的归一化回报差值。两组汇总分数相近时，也能看到具体取舍。
+
+```bash
+./supermimic uni compare --baseline runs/eval-mlp --candidate runs/eval-joint \
+    --output runs/compare-joint
+```

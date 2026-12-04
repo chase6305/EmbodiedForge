@@ -129,3 +129,96 @@ def test_upstream_generated_mjcf_and_resume_identity(tmp_path):
     assert checkpoint_config(checkpoint, digest) == snapshot
     with pytest.raises(ValueError, match="MJCF"):
         checkpoint_config(checkpoint, "different")
+
+
+@pytest.mark.parametrize("rows,clips", [(1, 1), (1, 7), (2, 7), (6, 11), (7, 7)])
+def test_curriculum_covers_tied_and_easy_clips_without_duplicate_exam_rows(rows, clips):
+    torch = pytest.importorskip("torch")
+    from embodiedforge.workflows.uni_supermimic_curriculum import select_exam_clips
+
+    risk = torch.zeros(clips)
+    risk[-1] = 0.9
+    initial = risk.clone()
+    seen = set()
+    for refresh in range(2 * clips):
+        selected = select_exam_clips(risk, rows, refresh).tolist()
+        assert len(set(selected)) == rows
+        assert all(0 <= i < clips for i in selected)
+        if rows != 1 or refresh % 2:
+            assert clips - 1 in selected
+        seen.update(selected)
+    assert seen == set(range(clips))
+    assert torch.equal(initial, risk)
+
+
+def test_paired_comparison_preserves_opposing_clip_outcomes(tmp_path):
+    from embodiedforge.uni_supermimic import main
+    from embodiedforge.workflows.uni_supermimic_comparison import (
+        evaluation_protocol,
+        paired_comparison,
+    )
+
+    library = tmp_path / "motions.pt"
+    library.write_bytes(b"first")
+    snapshot = {
+        "config": {"env": {"commands": {"motion": {"motion_files": [str(library)]}}}},
+        "contract_snapshot": {"env.actions": {"scale": 1}, "algo.policy_type": "mlp"},
+    }
+    protocol = evaluation_protocol(snapshot, [library], "mujoco", "robot")
+    snapshot["contract_snapshot"]["algo.policy_type"] = "joint"
+    assert evaluation_protocol(snapshot, [library], "mujoco", "robot") == protocol
+
+    def publish(label, failed_clip):
+        root = tmp_path / label
+        root.mkdir()
+        manifest = {
+            "status": "complete",
+            "source": {"revision": "sdk"},
+            "run_contract": {"workflow": "uni-supermimic", "operation": "eval"},
+        }
+        result = {
+            "iteration": 4000,
+            "evaluation_protocol": protocol,
+            "per_clip": {
+                n: {
+                    "failed": n == failed_clip,
+                    "norm_return": 0.25 if n == failed_clip else 0.75,
+                }
+                for n in ("walk", "jump")
+            },
+            "n_failed": 1,
+            "norm_return_framew": 0.6,
+        }
+        (root / "run.json").write_text(json.dumps(manifest))
+        (root / "result.json").write_text(json.dumps(result))
+        return root
+
+    baseline, candidate = publish("baseline", "jump"), publish("candidate", "walk")
+    output = tmp_path / "delta"
+    main(
+        [
+            "compare",
+            "--baseline",
+            str(baseline),
+            "--candidate",
+            str(candidate),
+            "--output",
+            str(output),
+        ]
+    )
+    comparison = json.loads((output / "result.json").read_text())
+    assert comparison["recovered"] == ["jump"] and comparison["regressed"] == ["walk"]
+    assert comparison["mean_return_delta"] == 0
+    assert comparison["per_clip"] == {"jump": 0.5, "walk": -0.5}
+
+    library.write_bytes(b"second")
+    new_id = evaluation_protocol(snapshot, [library], "mujoco", "robot")
+    assert new_id["motions_sha256"] != protocol["motions_sha256"]
+    result_path = candidate / "result.json"
+    result_path.write_text(
+        json.dumps(
+            json.loads(result_path.read_text()) | {"evaluation_protocol": new_id}
+        )
+    )
+    with pytest.raises(ValueError, match="must match"):
+        paired_comparison(baseline, candidate)

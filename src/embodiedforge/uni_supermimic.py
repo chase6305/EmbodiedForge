@@ -17,6 +17,42 @@ ROBOT_XML = "tasks/g1_super_mimic/src/unisupermimic_g1/assets/robots/g1/supermim
 WORKER = Path(__file__).parent / "workflows" / "uni_supermimic_worker.py"
 
 
+def run_sdk(options, output, record):
+    root = Path(options["root"])
+    record["source"] = source_identity(
+        root,
+        REVISION,
+        ["uv.lock", "pyproject.toml", "tasks/g1_super_mimic/pyproject.toml"],
+        generated_files=[ROBOT_XML],
+    )
+    env = child_environment(root / ".venv")
+    env.update(
+        OMP_NUM_THREADS="1",
+        OPENBLAS_NUM_THREADS="1",
+        MKL_NUM_THREADS="1",
+        NUMEXPR_NUM_THREADS="1",
+    )
+    env.setdefault("TORCHINDUCTOR_COMPILE_THREADS", "1")
+    options["robot_xml_sha256"] = record["source"]["generated_files"][ROBOT_XML]
+    sdk_package_path(output)
+    config = output / "options.json"
+    write_json(config, options)
+    run_process(
+        [
+            str(root / ".venv/bin/python"),
+            "-I",
+            "-X",
+            "faulthandler",
+            str(WORKER.resolve()),
+            str(config),
+        ],
+        cwd=root,
+        env=env,
+        log_path=output / "command.log",
+    )
+    return json.loads((output / "result.json").read_text())
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
@@ -47,6 +83,14 @@ def main(argv=None):
         type=positive_int,
         help="Keep this run's N newest numbered policies (default: 3 for timed runs, all otherwise)",
     )
+    train.add_argument(
+        "--actor", choices=("mlp", "joint"), help="Policy architecture (default: mlp)"
+    )
+    train.add_argument(
+        "--curriculum",
+        choices=("standard", "coverage-frontier"),
+        help="Training clip selection (default: standard)",
+    )
     train.add_argument("--profile", choices=("standard", "smoke"))
     train.add_argument("--backend", choices=("mjwarp", "mujoco", "motrix"))
     train.add_argument("--num-envs", type=positive_int)
@@ -66,13 +110,26 @@ def main(argv=None):
     evaluate.add_argument("--checkpoint", required=True, type=Path)
     evaluate.add_argument("--num-envs", type=positive_int)
     evaluate.add_argument("--backend", choices=("mjwarp", "mujoco", "motrix"))
+    compare = commands.add_parser(
+        "compare", help="Compare two completed evaluations clip by clip"
+    )
+    compare.add_argument("--baseline", type=Path, required=True)
+    compare.add_argument("--candidate", type=Path, required=True)
+    compare.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     if (
         args.action == "train"
         and args.resume
         and any(
             value is not None
-            for value in (args.profile, args.backend, args.num_envs, args.seed)
+            for value in (
+                args.profile,
+                args.actor,
+                args.curriculum,
+                args.backend,
+                args.num_envs,
+                args.seed,
+            )
         )
     ):
         parser.error(
@@ -82,42 +139,24 @@ def main(argv=None):
         k: str(v.expanduser().resolve()) if isinstance(v, Path) else v
         for k, v in vars(args).items()
     }
-    root, output = Path(options["root"]), Path(options["output"])
+    output = Path(options["output"])
     try:
         output.mkdir(parents=True, exist_ok=False)
         with managed_run(
             output, run_identity("uni-supermimic", args.action, "G1")
         ) as record:
-            record["source"] = source_identity(
-                root,
-                REVISION,
-                ["uv.lock", "pyproject.toml", "tasks/g1_super_mimic/pyproject.toml"],
-                generated_files=[ROBOT_XML],
-            )
-            env = child_environment(root / ".venv")
-            env.update(
-                OMP_NUM_THREADS="1",
-                OPENBLAS_NUM_THREADS="1",
-                MKL_NUM_THREADS="1",
-                NUMEXPR_NUM_THREADS="1",
-            )
-            env.setdefault("TORCHINDUCTOR_COMPILE_THREADS", "1")
-            options["robot_xml_sha256"] = record["source"]["generated_files"][ROBOT_XML]
-            sdk_package_path(output)
-            config = output / "options.json"
-            write_json(config, options)
-            run_process(
-                [
-                    str(root / ".venv/bin/python"),
-                    "-I",
-                    str(WORKER.resolve()),
-                    str(config),
-                ],
-                cwd=root,
-                env=env,
-                log_path=output / "command.log",
-            )
-            result = json.loads((output / "result.json").read_text())
+            if args.action == "compare":
+                from .workflows.uni_supermimic_comparison import paired_comparison
+
+                record.update(
+                    baseline=options["baseline"], candidate=options["candidate"]
+                )
+                result = paired_comparison(
+                    Path(options["baseline"]), Path(options["candidate"])
+                )
+                write_json(output / "result.json", result)
+            else:
+                result = run_sdk(options, output, record)
             record["result"] = "result.json"
             print(
                 json.dumps(
@@ -129,5 +168,5 @@ def main(argv=None):
                     indent=2,
                 )
             )
-    except (OSError, ValueError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Uni-SuperMimic: {error}\n")

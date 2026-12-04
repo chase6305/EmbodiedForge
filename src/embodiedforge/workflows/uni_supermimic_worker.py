@@ -64,6 +64,8 @@ def training_config(options):
             cfg.algo.num_envs = options["num_envs"]
         if options["seed"] is not None:
             cfg.algo.seed = options["seed"]
+        # UniLab seeds its independent environment generator from OS entropy when unset.
+        cfg.env.seed = cfg.algo.seed
         if options["library"]:
             path = Path(options["library"])
             if path.suffix != ".pt" or not path.is_file():
@@ -71,11 +73,31 @@ def training_config(options):
                     f"Expected an existing compact .pt motion library: {path}"
                 )
             cfg.env.commands.motion.motion_files = [options["library"]]
+        if options["actor"] == "joint":
+            # Keep the same motions, optimizer and learning rate as the MLP control.
+            # The upstream joint_attention Hydra recipe also changes the dataset and LR.
+            for key, value in {
+                "policy_type": "joint",
+                "joint_dim": 32 if smoke else 192,
+                "joint_heads": 4,
+                "joint_ff_dim": 64 if smoke else 384,
+            }.items():
+                OmegaConf.update(cfg.algo, key, value, force_add=True)
+        if options["curriculum"] == "coverage-frontier":
+            from unisupermimic_g1.scripts.train_supermimic import _motion_count
+
+            from embodiedforge.workflows.uni_supermimic_curriculum import (
+                configure_curriculum,
+            )
+
+            configure_curriculum(cfg, _motion_count(cfg), smoke=smoke)
     if options["hours"] and options["iterations"] is None:
         # The clock is the requested stop condition, including on resume.
         cfg.algo.iterations = sys.maxsize
     elif options["iterations"] is not None:
         cfg.algo.iterations = options["iterations"]
+    elif cfg.algo.iterations == sys.maxsize:
+        raise ValueError("Set --hours or --iterations when resuming a time-only run")
     if options["checkpoint_every"] is not None:
         cfg.algo.ckpt_every = options["checkpoint_every"]
     elif options["hours"]:
@@ -203,6 +225,8 @@ def evaluate_checkpoint(options):
     from unisupermimic_g1.sim2sim import policy_load_dim_guard
     from unisupermimic_g1.tasks.g1_super_mimic.evaluate import evaluate, make_eval_env
 
+    from embodiedforge.workflows.uni_supermimic_comparison import evaluation_protocol
+
     checkpoint = Path(options["checkpoint"])
     config = checkpoint_config(checkpoint, options["robot_xml_sha256"])
     backend = options["backend"] or config["run"]["sim_backend"]
@@ -210,6 +234,10 @@ def evaluate_checkpoint(options):
         checkpoint.parent, backend=backend, num_envs=options["num_envs"]
     )
     try:
+        motion = env.command_manager.get_term("motion")
+        protocol = evaluation_protocol(
+            config, motion.cfg.motion_files, backend, options["robot_xml_sha256"]
+        )
         state = torch.load(checkpoint, map_location="cpu", weights_only=True)
         with policy_load_dim_guard(
             env_obs_dim=env.supermimic_mdp.obs_dim,
@@ -218,6 +246,8 @@ def evaluate_checkpoint(options):
         ):
             return evaluate(env, state) | {
                 "backend": backend,
+                "evaluation_protocol": protocol,
+                "num_envs": env.num_envs,
                 "iteration": state["iteration"],
             }
     finally:
