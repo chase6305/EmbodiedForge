@@ -111,6 +111,10 @@ def paired_comparison(baseline_dir, candidate_dir):
         - baseline["norm_return_framew"],
         "per_clip": deltas,
     }
+    if "actor_state_sha256" in baseline and "actor_state_sha256" in candidate:
+        result["same_actor_state"] = (
+            baseline["actor_state_sha256"] == candidate["actor_state_sha256"]
+        )
     # Older records already contain step counts. A matched new evaluation can
     # supply the denominators for both sides without replaying the older policy.
     lengths = candidate.get("reference_steps") or baseline.get("reference_steps")

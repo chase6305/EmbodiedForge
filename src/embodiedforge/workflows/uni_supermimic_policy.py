@@ -1,5 +1,7 @@
 """Read the inference actor independently of training-only checkpoint tensors."""
 
+import hashlib
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import is_zipfile
@@ -16,6 +18,21 @@ def load_checkpoint(path):
     return torch.load(
         path, map_location="cpu", weights_only=True, mmap=is_zipfile(path)
     )
+
+
+def actor_state_sha256(actor):
+    """Fingerprint deployed weights and buffers independently of the torch file layout."""
+    import torch
+
+    digest = hashlib.sha256(b"uni-supermimic-actor-state-v1\0")
+    for name, tensor in sorted(actor.items()):
+        header = json.dumps(
+            [name, str(tensor.dtype), list(tensor.shape)], separators=(",", ":")
+        )
+        digest.update(header.encode("ascii") + b"\0")
+        raw = tensor.detach().cpu().contiguous().reshape(-1).view(torch.uint8)
+        digest.update(memoryview(raw.numpy()))
+    return digest.hexdigest()
 
 
 def evaluation_directory(checkpoint, snapshot, library, output):
@@ -106,6 +123,7 @@ def export_policy(checkpoint, snapshot, output, *, average_from=None):
     with TemporaryDirectory(dir=output) as temporary:
         path = Path(temporary) / target.name
         torch.save(policy, path)
+        actor_digest = actor_state_sha256(actor)
         if any(
             file_identity(p.stat()) != file_identity(info) for p, info, _ in sources
         ):
@@ -119,6 +137,7 @@ def export_policy(checkpoint, snapshot, output, *, average_from=None):
         "iteration": policy["iteration"],
         "source_sha256": source_hash,
         "policy_sha256": snapshot_file_hashes(target)[0],
+        "actor_state_sha256": actor_digest,
         "source_bytes": source_info.st_size,
         "policy_bytes": target.stat().st_size,
     }

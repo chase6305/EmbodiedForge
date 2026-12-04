@@ -218,6 +218,7 @@ def test_paired_comparison_preserves_opposing_clip_outcomes(tmp_path):
         result = {
             "iteration": 4000,
             "evaluation_protocol": protocol,
+            "actor_state_sha256": "f" * 64,
             "per_clip": {
                 n: {
                     "failed": n == failed_clip,
@@ -251,6 +252,7 @@ def test_paired_comparison_preserves_opposing_clip_outcomes(tmp_path):
     comparison = json.loads((output / "result.json").read_text())
     assert comparison["recovered"] == ["jump"] and comparison["regressed"] == ["walk"]
     assert comparison["mean_return_delta"] == 0
+    assert comparison["same_actor_state"] is True
     assert comparison["per_clip"] == {"jump": 0.5, "walk": -0.5}
     assert comparison["per_clip_step_delta"] == {"jump": 4, "walk": -8}
     assert comparison["tracking_delta"]["tracked_steps"] == -4
@@ -326,6 +328,7 @@ def test_export_keeps_exact_deployed_weights_and_contract(
 
     torch = pytest.importorskip("torch")
     from embodiedforge.workflows.uni_supermimic_policy import (
+        actor_state_sha256,
         export_policy,
         load_checkpoint,
     )
@@ -363,6 +366,9 @@ def test_export_keeps_exact_deployed_weights_and_contract(
         "models",
     }
     assert set(exported["models"]) == {"policy"}
+    assert result["actor_state_sha256"] == actor_state_sha256(
+        exported["models"]["policy"]
+    )
     assert torch.equal(
         exported["models"]["policy"]["w"], state["models"]["policy"]["w"]
     )
@@ -530,3 +536,22 @@ def test_pack_filters_sources_before_augmentation(tmp_path):
     ]
     with pytest.raises(ValueError, match="No NPZ clips"):
         pack_library(tmp_path, tmp_path, names, exclude=["*.npz"])
+
+
+def test_actor_fingerprint_includes_layout_and_buffers_but_ignores_archive_order():
+    torch = pytest.importorskip("torch")
+    from embodiedforge.workflows.uni_supermimic_policy import actor_state_sha256
+
+    weight = torch.arange(6, dtype=torch.float32).reshape(3, 2).T
+    actor = {"dec.weight": weight, "obs_norm.count": torch.tensor(34.0)}
+    digest = actor_state_sha256(actor)
+    reordered = {
+        "obs_norm.count": torch.tensor(34.0),
+        "dec.weight": weight.contiguous(),
+    }
+    assert actor_state_sha256(reordered) == digest
+    assert actor_state_sha256(actor | {"obs_norm.count": torch.tensor(35.0)}) != digest
+    assert actor_state_sha256(actor | {"dec.weight": weight.flatten()}) != digest
+    assert (
+        actor_state_sha256(actor | {"dec.weight": weight.view(torch.int32)}) != digest
+    )
