@@ -101,6 +101,8 @@ git -C "$sdk" checkout 25065f6e9b877fac683ecb1498e579c79edd119b
 
 本次实测了短墙钟预算到期存档、续训和检查点保留。五小时连续运行尚未实测。
 
+紧凑 MLP 的两个训练种子、CPU 推理、低姿态窗口和跨参与者评测结果见[策略压缩与跨参与者验证](experiments/uni-supermimic-g1-refinement-20261204.md)。
+
 ## 精简策略文件与异库评测
 
 `export` 从训练检查点提取实际用于评测的策略权重和输入归一化统计，写入 `policy.pt`，并附带原任务快照。SDK 可直接读取该文件做推理。继续训练请使用原运行的 `last.pt`。
@@ -115,7 +117,15 @@ git -C "$sdk" checkout 25065f6e9b877fac683ecb1498e579c79edd119b
 
 评测还记录每条参考动作的总步数。结果中 `tracking.frame_fraction` 是所有已跟踪步数占全部参考步数的比例，`tracking.mean_clip_fraction` 是逐动作完成比例的平均值。即使两次运行完整通过的条数相同，`compare` 也能报告具体动作提前或延后了多少步失败。50 步对应一秒。
 
-`eval --seed 0` 固定 Torch 和环境重置的随机种子，默认值为 0。评测同时记录实际仿真环境数，`compare` 会检查种子和环境数。GPU 接触仿真重复运行时可能产生不同的跟踪步数和回报。评估小幅差异时可重复运行同一检查点，旧记录缺少种子或环境数时可以重新评测。
+`eval --seed 0` 固定 Torch 和环境重置的随机种子，默认值为 0。评测同时记录实际仿真环境数，`compare` 会检查种子和环境数。GPU 接触仿真重复运行时可能产生不同的跟踪步数和回报。评估小幅差异时可重复运行同一检查点，比较失败时，报错会列出不一致的协议字段。旧记录缺少种子或环境数时可以重新评测。
+
+核对导出的一致性时，可让源检查点和导出的策略在单线程 CPU 上运行相同的小型评测库。下例的 CPU 编号需位于本机允许的 affinity 范围内。
+
+```bash
+CUDA_VISIBLE_DEVICES="" taskset -c 5 ./supermimic uni eval --backend mujoco --seed 0 \
+    --checkpoint runs/uni-policy/policy.pt --library runs/audit-library/library.pt \
+    --output runs/uni-policy-audit
+```
 
 ### 低姿态和大倾角动作的训练样本
 
