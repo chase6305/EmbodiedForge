@@ -75,13 +75,17 @@ def tracking_progress(per_clip, reference_steps):
 def paired_comparison(baseline_dir, candidate_dir):
     revision, baseline = _evaluation(baseline_dir)
     other_revision, candidate = _evaluation(candidate_dir)
-    if (
-        revision != other_revision
-        or baseline["evaluation_protocol"] != candidate["evaluation_protocol"]
-    ):
-        raise ValueError(
-            "The SDK revision, backend, motion library, model and task must match"
+    if revision != other_revision:
+        raise ValueError(f"SDK revisions must match: {revision} != {other_revision}")
+    first, second = baseline["evaluation_protocol"], candidate["evaluation_protocol"]
+    if first != second:
+        missing = object()
+        changed = sorted(
+            key
+            for key in first.keys() | second.keys()
+            if first.get(key, missing) != second.get(key, missing)
         )
+        raise ValueError(f"Evaluation protocols must match. Check {', '.join(changed)}")
     left, right = baseline["per_clip"], candidate["per_clip"]
     if not left or left.keys() != right.keys():
         raise ValueError("Paired comparison needs identical, nonempty clip sets")

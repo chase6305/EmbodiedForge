@@ -259,13 +259,14 @@ def test_paired_comparison_preserves_opposing_clip_outcomes(tmp_path):
     library.write_bytes(b"second")
     new_id = evaluation_protocol(snapshot, [library], "mujoco", "robot")
     assert new_id["motions_sha256"] != protocol["motions_sha256"]
+    new_id.update(eval_seed=0, num_envs=2)
     result_path = candidate / "result.json"
     result_path.write_text(
         json.dumps(
             json.loads(result_path.read_text()) | {"evaluation_protocol": new_id}
         )
     )
-    with pytest.raises(ValueError, match="must match"):
+    with pytest.raises(ValueError, match="eval_seed, motions_sha256, num_envs"):
         paired_comparison(baseline, candidate)
 
 
