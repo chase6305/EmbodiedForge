@@ -67,6 +67,45 @@ def test_bad_clip_does_not_publish_partial_library(tmp_path, issue):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["a.npz", "b.npz"]
 
 
+def test_recovery_pack_merges_nearby_events_and_preserves_exact_reference(tmp_path):
+    torch = pytest.importorskip("torch")
+    path = tmp_path / "dance.npz"
+    joints, _ = clip(path)
+    with np.load(path) as source:
+        data = dict(source)
+    for key in (
+        "joint_pos",
+        "joint_vel",
+        "body_pos_w",
+        "body_quat_w",
+        "body_lin_vel_w",
+        "body_ang_vel_w",
+    ):
+        data[key] = np.repeat(data[key][:1], 500, axis=0).astype(np.float32)
+    data["joint_pos"][:, 0] = np.arange(500)
+    pelvis = data["body_pos_w"][:, 1, 2]
+    pelvis[:] = 0.9
+    pelvis[20:35] = 0.25
+    pelvis[250:257] = 0.1  # Seven frames are too short to form an event.
+    pelvis[470:] = 0.25
+    data["body_quat_w"][90:110, 1] = [0, -1, 0, 0]
+    np.savez(path, **data)
+    result = pack_library(tmp_path, tmp_path, joints, recovery_windows=True)
+    assert [(x["start"], x["end"]) for x in result["recovery_windows"]] == [
+        (0, 210),
+        (420, 500),
+    ]
+    assert result["source_clips"] == 1 and result["clips"] == 3
+    payload = torch.load(tmp_path / result["library"], weights_only=True)
+    assert payload["names"] == [
+        "dance",
+        "dance__recovery_0_210",
+        "dance__recovery_420_500",
+    ]
+    assert torch.equal(payload["ref"][500:710], payload["ref"][:210])
+    assert torch.equal(payload["ref"][710:], payload["ref"][420:500])
+
+
 def test_offline_cli_isolation_and_missing_sdk_record(tmp_path):
     workspace = Path(__file__).resolve().parents[1]
     env = dict(os.environ, PYTHONPATH=str(workspace / "src"))
@@ -245,3 +284,83 @@ def test_rewind_tracks_only_completed_exams_and_clears_success():
     upper = rewind_window_end(table, starts, ends)
     assert upper.tolist() == [39, 101, 489, 601]
     assert torch.maximum(starts, upper - 89).tolist() == [0, 100, 400, 600]
+
+
+def test_eval_library_uses_separate_snapshot(tmp_path):
+    from embodiedforge.workflows.uni_supermimic_policy import evaluation_directory
+
+    key = "env.commands.motion.motion_files"
+    source = tmp_path / "run_config.json"
+    snapshot = {
+        "config": {"env": {"commands": {"motion": {"motion_files": ["train.pt"]}}}},
+        "contract_snapshot": {key: ["train.pt"], "env.ctrl_dt": 0.02},
+    }
+    source.write_text(json.dumps(snapshot))
+    checkpoint = tmp_path / "ckpt.pt"
+    output = tmp_path / "validation"
+    output.mkdir()
+    library = tmp_path / "heldout.pt"
+    library.touch()
+    assert evaluation_directory(checkpoint, snapshot, None, output) == tmp_path
+    assert evaluation_directory(checkpoint, snapshot, library, output) == output
+    effective = json.loads((output / "run_config.json").read_text())
+    assert effective["contract_snapshot"] == {key: [str(library)], "env.ctrl_dt": 0.02}
+    assert effective["config"]["env"]["commands"]["motion"]["motion_files"] == [
+        str(library)
+    ]
+    assert json.loads(source.read_text())["contract_snapshot"][key] == ["train.pt"]
+
+
+@pytest.mark.parametrize("legacy_storage", [False, True])
+def test_export_keeps_exact_deployed_weights_and_contract(
+    tmp_path, monkeypatch, legacy_storage
+):
+    from types import SimpleNamespace
+
+    torch = pytest.importorskip("torch")
+    from embodiedforge.workflows.uni_supermimic_policy import (
+        export_policy,
+        load_checkpoint,
+    )
+
+    monkeypatch.setitem(
+        sys.modules,
+        "unisupermimic",
+        SimpleNamespace(ALGORITHM="supermimic", CHECKPOINT_FORMAT=2),
+    )
+    state = {
+        "algorithm": "supermimic",
+        "format": 2,
+        "iteration": 10,
+        "task": {"action_dim": 29},
+        "config": {"z_dim": 32},
+        "models": {
+            "policy": {"w": torch.tensor([1.25])},
+            "policy_live": {"w": torch.tensor([-5.0])},
+            "critic": {"w": torch.ones(1024)},
+        },
+        "optimizers": {"step": 42},
+    }
+    initial = tmp_path / "last.pt"
+    torch.save(state, initial, _use_new_zipfile_serialization=not legacy_storage)
+    output = tmp_path / "export"
+    output.mkdir()
+    result = export_policy(initial, {"run": {"seed": 1}}, output)
+    exported = load_checkpoint(output / result["policy"])
+    assert set(exported) == {
+        "algorithm",
+        "format",
+        "iteration",
+        "task",
+        "config",
+        "models",
+    }
+    assert set(exported["models"]) == {"policy"}
+    assert torch.equal(
+        exported["models"]["policy"]["w"], state["models"]["policy"]["w"]
+    )
+    assert (
+        exported["task"] == state["task"]
+        and result["policy_bytes"] < result["source_bytes"]
+    )
+    assert json.loads((output / "run_config.json").read_text())["run"]["seed"] == 1

@@ -66,6 +66,11 @@ def main(argv=None):
     common.add_argument("--output", required=True, type=Path, help="New run directory")
     pack = commands.add_parser("pack", parents=[common], help="Pack 50 Hz G1 NPZ clips")
     pack.add_argument("--motions", required=True, type=Path)
+    pack.add_argument(
+        "--recovery-windows",
+        action="store_true",
+        help="Include contiguous training windows around low or tilted pelvis poses",
+    )
     train = commands.add_parser(
         "train", parents=[common], help="Train or resume the G1 learner"
     )
@@ -84,7 +89,14 @@ def main(argv=None):
         help="Keep this run's N newest numbered policies (default: 3 for timed runs, all otherwise)",
     )
     train.add_argument(
-        "--actor", choices=("mlp", "joint"), help="Policy architecture (default: mlp)"
+        "--actor",
+        choices=("mlp", "mlp-compact", "joint"),
+        help="Policy architecture (default: mlp)",
+    )
+    train.add_argument(
+        "--lr-decay-iters",
+        type=positive_int,
+        help="Number of updates in the SDK's cosine learning rate schedule",
     )
     train.add_argument(
         "--curriculum",
@@ -108,8 +120,15 @@ def main(argv=None):
         "eval", parents=[common], help="Evaluate all clips from frame zero"
     )
     evaluate.add_argument("--checkpoint", required=True, type=Path)
+    evaluate.add_argument(
+        "--library", type=Path, help="Evaluate a separate compact G1 motion library"
+    )
     evaluate.add_argument("--num-envs", type=positive_int)
     evaluate.add_argument("--backend", choices=("mjwarp", "mujoco", "motrix"))
+    export = commands.add_parser(
+        "export", parents=[common], help="Save the deployed G1 policy for inference"
+    )
+    export.add_argument("--checkpoint", required=True, type=Path)
     compare = commands.add_parser(
         "compare", help="Compare two completed evaluations clip by clip"
     )
@@ -125,6 +144,7 @@ def main(argv=None):
             for value in (
                 args.profile,
                 args.actor,
+                args.lr_decay_iters,
                 args.curriculum,
                 args.backend,
                 args.num_envs,
@@ -163,7 +183,7 @@ def main(argv=None):
                     {
                         k: v
                         for k, v in result.items()
-                        if k not in ("failed", "per_clip")
+                        if k not in ("failed", "per_clip", "recovery_windows")
                     },
                     indent=2,
                 )

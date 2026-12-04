@@ -53,6 +53,7 @@ git -C "$sdk" checkout 25065f6e9b877fac683ecb1498e579c79edd119b
 | 选择 | 训练行为 |
 | --- | --- |
 | `--actor mlp` | 使用上游默认 MLP 策略。 |
+| `--actor mlp-compact` | 将目标编码器与动作解码器的隐藏宽度从 2048/1024/512/256 减为 1024/512/256/128。潜变量仍为 32 维，世界模型和 critic 沿用原设置。 |
 | `--actor joint` | 使用上游 Joint Attention 策略，以注意力融合参考帧和历史帧。标准配置使用 192 维 token、4 个头、384 维前馈层，保留当前动作库和基线学习率。 |
 | `--curriculum standard` | 使用上游默认的按起始时间段采样的训练流程。 |
 | `--curriculum coverage-frontier` | 部分环境从动作首帧跑考核。每轮给轮转动作留出名额，其余名额分给近期失败率最高的动作。练习环境可从失败位置前一秒到片段结尾的区间重新开始。 |
@@ -60,7 +61,9 @@ git -C "$sdk" checkout 25065f6e9b877fac683ecb1498e579c79edd119b
 
 以 40 条动作、512 个环境为例，coverage-frontier 在第 500 次更新后启用 20 个考核环境。每 125 次更新分配 6 个轮转名额和 14 个高失败率名额，同轮动作互异。7 轮分配可覆盖整库，环境在重置时采用新分配。只有一个考核环境时，按轮次交替进行覆盖和难例练习。想象轨迹从考核环境采样的比例在 1,000 次更新内升至 25%。检查点恢复策略和优化器，新建环境会重新收集失败统计并开始新一轮覆盖。该课程在启用考核时会切换部分环境的采样策略，采集阶段使用 eager 执行。世界模型、策略和优化器更新保留上游的图优化。
 
-轮转与难例混合分配是 EmbodiedForge 的扩展。考核环境、分片段失败率的指数移动平均、失败位置和练习起点采样沿用固定版本的上游实现。评测始终使用完整原始动作库，从零帧开始。
+轮转与难例混合分配是 EmbodiedForge 的扩展。考核环境、分片段失败率的指数移动平均、失败位置和练习起点采样沿用固定版本的上游实现。评测从所选动作库中每条动作的零帧开始。
+
+新训练可用 `--lr-decay-iters N` 指定上游余弦学习率衰减周期。G1 默认周期为 12,000 次更新。初始学习率为 0.0004 时，第 4,000 次更新的学习率约为 0.000303。周期设为 6,000 时，同一步约为 0.000109。续训从原快照恢复周期。
 
 `exam-rewind` 面向动作中的局部失误。比如在一条四分钟的动作第 40 秒跌倒，这一方案在第 38.00–39.76 秒开始练习。练习中途的跌倒不会覆盖全片考核记录，同一步内多次考核失败取最早的失败帧。采样窗口在片头截断，考核、常规练习和缺少失败记录时的行为沿用覆盖课程。
 
@@ -97,3 +100,29 @@ git -C "$sdk" checkout 25065f6e9b877fac683ecb1498e579c79edd119b
 同一台机器以单线程、热文件缓存分别启动两个 CPU 进程。创建 40 条动作的 `MotionLib` 时，CSV 用时 4.73 秒，紧凑库用时 0.0096 秒。包含首次参考状态和目标查询的进程峰值 RSS 分别为 2.09 GiB 和 0.94 GiB。计时从机器人运动学初始化后开始，紧凑库按需计算刚体运动学。两条输入路线的预处理不同。另以同源 NPZ 验证打包结果，全部 31,320,940 个 fp16 数值、片段名称、起点和长度均与上游打包器一致。
 
 本次实测了短墙钟预算到期存档、续训和检查点保留。五小时连续运行尚未实测。
+
+## 精简策略文件与异库评测
+
+`export` 从训练检查点提取实际用于评测的策略权重和输入归一化统计，写入 `policy.pt`，并附带原任务快照。SDK 可直接读取该文件做推理。继续训练请使用原运行的 `last.pt`。
+
+```bash
+./supermimic uni export --checkpoint runs/uni-trained/ckpt_004000.pt --output runs/uni-policy
+./supermimic uni eval --checkpoint runs/uni-policy/policy.pt \
+    --library runs/heldout-library/library.pt --output runs/uni-heldout-eval
+```
+
+评测的 `--library` 只替换本次运行的动作输入。默认评测读取训练快照中的原库。比较不同策略时应使用同一评测库，`compare` 会校验其实际指纹。MLP 的单线程 CPU 推理耗时可在 SDK 环境中用 `python benchmarks/uni_supermimic_mlp_inference.py PATH_TO_CHECKPOINT [OTHER_CHECKPOINT ...]` 测量。
+
+### 低姿态和大倾角动作的训练样本
+
+`pack --recovery-windows` 保留每条完整动作，再为持续至少 8 帧的低姿态或大倾角事件追加连续片段。判定条件为骨盆高度低于 0.45 米，或骨盆竖轴与世界竖轴夹角超过 60°。在事件进入和退出处各取前 50 帧至后 100 帧，合并同一动作中相交的窗口。每个新增片段的来源和左闭右开帧区间均写入打包结果。
+
+```bash
+./supermimic uni pack --motions /path/to/train-npz --recovery-windows --output runs/recovery-training
+./supermimic uni train --library runs/recovery-training/library.pt --num-envs 512 \
+    --iterations 4000 --seed 0 --output runs/recovery-policy
+./supermimic uni eval --checkpoint runs/recovery-policy/last.pt \
+    --library runs/original-eval-library/library.pt --output runs/recovery-eval
+```
+
+用只含原始完整动作的库做评测，可避免将额外生成的短片段计入完整跟踪数。按参与者留出验证时，先划分源 NPZ，再分别打包训练库和评测库。

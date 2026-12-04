@@ -67,13 +67,34 @@ def reference_rows(path, joint_names):
         return rows
 
 
-def pack_library(motions, output, joints):
+def recovery_intervals(rows):
+    """Find merged lead-in / recovery intervals for sustained non-upright poses (50 Hz)."""
+    quat = rows[:, 3:7].astype(np.float32)
+    up_z = 1 - 2 * np.square(quat[:, 1:3]).sum(axis=1) / np.square(quat).sum(axis=1)
+    low_or_tilted = (rows[:, 2] < 0.45) | (up_z < 0.5)
+    edges = np.flatnonzero(np.diff(low_or_tilted.astype(np.int8), prepend=0, append=0))
+    intervals = []
+    for begin, end in edges.reshape(-1, 2):
+        if end - begin < 8:
+            continue
+        for frame in (int(begin), int(end) - 1):
+            left, right = max(0, frame - 50), min(len(rows), frame + 101)
+            if intervals and left <= intervals[-1][1]:
+                intervals[-1] = (intervals[-1][0], max(right, intervals[-1][1]))
+            else:
+                intervals.append((left, right))
+    return intervals
+
+
+def pack_library(motions, output, joints, *, recovery_windows=False):
     import torch
 
     paths = sorted(motions.glob("*.npz"))
     if not paths:
         raise ValueError(f"No NPZ clips in {motions}")
-    starts, lengths = [], []
+    names, starts, lengths = [], [], []
+    windows = []
+    source_names = {path.stem for path in paths}
     total = 0
     with tempfile.TemporaryDirectory(dir=output) as temporary:
         raw = Path(temporary) / "reference.bin"
@@ -81,23 +102,45 @@ def pack_library(motions, output, joints):
             for path in paths:
                 rows = reference_rows(path, joints)
                 rows.tofile(stream)
+                names.append(path.stem)
                 starts.append(total)
                 lengths.append(len(rows))
                 total += len(rows)
+                if recovery_windows:
+                    for begin, end in recovery_intervals(rows):
+                        name = f"{path.stem}__recovery_{begin}_{end}"
+                        if name in source_names:
+                            raise ValueError(
+                                f"Recovery window name collides with source clip: {name}"
+                            )
+                        rows[begin:end].tofile(stream)
+                        names.append(name)
+                        starts.append(total)
+                        lengths.append(end - begin)
+                        total += end - begin
+                        windows.append(
+                            {
+                                "source": path.stem,
+                                "name": name,
+                                "start": begin,
+                                "end": end,
+                            }
+                        )
                 del rows
         reference = torch.from_file(
             str(raw), size=total * 71, dtype=torch.float16
         ).reshape(total, 71)
-        payload = dict(
-            ref=reference, starts=starts, lengths=lengths, names=[p.stem for p in paths]
-        )
+        payload = dict(ref=reference, starts=starts, lengths=lengths, names=names)
         staging = Path(temporary) / "library.pt"
         torch.save(payload, staging)
         staging.replace(output / "library.pt")
-    return {
+    result = {
         "library": "library.pt",
-        "clips": len(paths),
+        "clips": len(names),
         "frames": total,
         "fps": 50,
         "dtype": "float16",
     }
+    if recovery_windows:
+        result.update(source_clips=len(paths), recovery_windows=windows)
+    return result

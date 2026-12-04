@@ -73,7 +73,12 @@ def training_config(options):
                     f"Expected an existing compact .pt motion library: {path}"
                 )
             cfg.env.commands.motion.motion_files = [options["library"]]
-        if options["actor"] == "joint":
+        if options.get("lr_decay_iters") is not None:
+            cfg.algo.lr_decay_iters = options["lr_decay_iters"]
+        if options["actor"] == "mlp-compact":
+            # Both halves of the upstream goal-conditioned MLP use these widths.
+            cfg.algo.policy_hidden = [32, 32] if smoke else [1024, 512, 256, 128]
+        elif options["actor"] == "joint":
             # Keep the same motions, optimizer and learning rate as the MLP control.
             # The upstream joint_attention Hydra recipe also changes the dataset and LR.
             for key, value in {
@@ -228,19 +233,24 @@ def evaluate_checkpoint(options):
     from unisupermimic_g1.tasks.g1_super_mimic.evaluate import evaluate, make_eval_env
 
     from embodiedforge.workflows.uni_supermimic_comparison import evaluation_protocol
+    from embodiedforge.workflows.uni_supermimic_policy import (
+        evaluation_directory,
+        load_checkpoint,
+    )
 
     checkpoint = Path(options["checkpoint"])
     config = checkpoint_config(checkpoint, options["robot_xml_sha256"])
     backend = options["backend"] or config["run"]["sim_backend"]
-    env = make_eval_env(
-        checkpoint.parent, backend=backend, num_envs=options["num_envs"]
+    directory = evaluation_directory(
+        checkpoint, config, options.get("library"), Path(options["output"])
     )
+    env = make_eval_env(directory, backend=backend, num_envs=options["num_envs"])
     try:
         motion = env.command_manager.get_term("motion")
         protocol = evaluation_protocol(
             config, motion.cfg.motion_files, backend, options["robot_xml_sha256"]
         )
-        state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+        state = load_checkpoint(checkpoint)
         with policy_load_dim_guard(
             env_obs_dim=env.supermimic_mdp.obs_dim,
             env_action_dim=env.action_manager.total_action_dim,
@@ -286,9 +296,23 @@ def main(config):
 
         from embodiedforge.workflows.uni_supermimic_pack import pack_library
 
-        result = pack_library(Path(options["motions"]), output, G1_JOINT_NAMES)
+        result = pack_library(
+            Path(options["motions"]),
+            output,
+            G1_JOINT_NAMES,
+            recovery_windows=options.get("recovery_windows", False),
+        )
     elif options["action"] == "train":
         result = train(options)
+    elif options["action"] == "export":
+        from embodiedforge.workflows.uni_supermimic_policy import export_policy
+
+        checkpoint = Path(options["checkpoint"])
+        result = export_policy(
+            checkpoint,
+            checkpoint_config(checkpoint, options["robot_xml_sha256"]),
+            output,
+        )
     else:
         result = evaluate_checkpoint(options)
     write_json(output / "result.json", result)
