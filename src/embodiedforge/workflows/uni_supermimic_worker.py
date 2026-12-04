@@ -1,0 +1,257 @@
+"""Worker invoked with the pinned Uni-SuperMimic interpreter and checkout as cwd."""
+
+import json
+import sys
+import time
+from collections import deque
+from pathlib import Path
+
+
+def training_config(options):
+    import unisupermimic_g1
+    from hydra import compose, initialize_config_dir
+    from omegaconf import OmegaConf
+
+    if options["resume"]:
+        parent = Path(options["resume"]).parent
+        cfg = OmegaConf.create(
+            json.loads((parent / "run_config.json").read_text())["config"]
+        )
+    else:
+        config_dir = Path(unisupermimic_g1.__file__).parent / "conf/supermimic"
+        smoke = options["profile"] == "smoke"
+        backend = options["backend"] or ("mujoco" if smoke else "mjwarp")
+        with initialize_config_dir(version_base="1.3", config_dir=str(config_dir)):
+            cfg = compose(
+                config_name="config", overrides=[f"task=g1_super_mimic/{backend}"]
+            )
+        if smoke:
+            cfg.algo.merge_with(
+                {
+                    "num_envs": 8,
+                    "iterations": 4,
+                    "buffer_steps": 64,
+                    "wm_hidden": [64, 64],
+                    "policy_hidden": [64, 64],
+                    "critic_hidden": [32, 32],
+                    "horizon": 3,
+                    "wm_batch": 16,
+                    "pi_batch": 16,
+                    "wm_batches": 1,
+                    "critic_epochs": 1,
+                    "critic_minibatches": 1,
+                    "amp": "none",
+                    "compile": False,
+                    "wm_graph": False,
+                    "policy_graph": False,
+                    "collect_graph": False,
+                    "optimizer_graph": False,
+                    "critic_update": "eager",
+                    "log_every": 1,
+                    "ckpt_every": 2,
+                }
+            )
+            cfg.env.commands.motion.compile = False
+        if options["num_envs"] is not None:
+            cfg.algo.num_envs = options["num_envs"]
+        if options["seed"] is not None:
+            cfg.algo.seed = options["seed"]
+        if options["library"]:
+            path = Path(options["library"])
+            if path.suffix != ".pt" or not path.is_file():
+                raise ValueError(
+                    f"Expected an existing compact .pt motion library: {path}"
+                )
+            cfg.env.commands.motion.motion_files = [options["library"]]
+    if options["hours"] and options["iterations"] is None:
+        # The clock is the requested stop condition, including on resume.
+        cfg.algo.iterations = sys.maxsize
+    elif options["iterations"] is not None:
+        cfg.algo.iterations = options["iterations"]
+    if options["checkpoint_every"] is not None:
+        cfg.algo.ckpt_every = options["checkpoint_every"]
+    elif options["hours"]:
+        cfg.algo.ckpt_every = min(250, cfg.algo.ckpt_every)
+    cfg.training.log_dir = options["output"]
+    return cfg
+
+
+def train(options):
+    import torch
+    from unilab.base.config_adapter import create_env
+    from unilab.base.process_device import configure_backend_process_device
+    from unilab.training import ensure_registries
+    from unilab.training.experiment import write_run_config_snapshot
+    from unilab.training.seed import apply_configured_training_seed
+    from unilab.training.tensor_runtime import resolve_recorded_collector_tensor_device
+    from unilab.utils.device import get_default_device
+    from unisupermimic import SuperMimicLearner, SuperMimicLogger
+    from unisupermimic_g1.scripts.train_supermimic import (
+        build_env_override,
+        build_learner_config,
+        build_run_config,
+    )
+    from unisupermimic_g1.sim2sim import extract_contract_snapshot
+
+    cfg = training_config(options)
+    output = Path(options["output"])
+    ensure_registries()
+    seed = apply_configured_training_seed(cfg, torch_runtime=True, cuda=True)
+    backend = cfg.training.sim_backend
+    device = get_default_device()
+    device = configure_backend_process_device(backend, device) or device
+    override = build_env_override(cfg, learner_device=str(device))
+    config, run = build_learner_config(cfg), build_run_config(cfg)
+    if config.gamma != cfg.env.commands.motion.gamma:
+        raise ValueError("The learner and motion command must use the same gamma")
+    write_run_config_snapshot(
+        output,
+        run_metadata={
+            "algo": "supermimic",
+            "task": cfg.training.task_name,
+            "sim_backend": backend,
+            "device": str(device),
+            "seed": seed.to_dict(),
+            "collector_tensor_device": resolve_recorded_collector_tensor_device(
+                backend, override
+            ),
+        },
+        full_cfg=cfg,
+        contract_snapshot=extract_contract_snapshot(cfg),
+    )
+
+    keep = options["keep_checkpoints"] or (3 if options["hours"] else None)
+    numbered = deque()
+
+    class BudgetReached(Exception):
+        pass
+
+    class Logger(SuperMimicLogger):
+        def on_checkpoint(self, path):
+            super().on_checkpoint(path)
+            if keep is not None:
+                numbered.append(path)
+                if len(numbered) > keep:
+                    numbered.popleft().unlink()
+            if (
+                deadline is not None
+                and time.monotonic() >= deadline
+                and learner.iteration < run.iterations
+            ):
+                raise BudgetReached
+
+    env = create_env(cfg, num_envs=cfg.algo.num_envs, env_cfg_override=override)
+    try:
+        torch.backends.cuda.matmul.allow_tf32 = config.amp == "none"
+        torch.backends.cudnn.allow_tf32 = True
+        learner = SuperMimicLearner(
+            env, config, output, device=str(device), seed=cfg.algo.seed
+        )
+        try:
+            if options["resume"]:
+                learner.load(options["resume"])
+            start = learner.iteration
+            if start >= run.iterations:
+                raise ValueError(
+                    f"Iteration target must exceed checkpoint iteration {start}"
+                )
+            sink = Logger(
+                env_name=type(env).__name__,
+                backend=backend,
+                num_envs=env.num_envs,
+                log_dir=output,
+                tensorboard=False,
+            )
+            deadline = (
+                None
+                if options["hours"] is None
+                else time.monotonic() + options["hours"] * 3600
+            )
+            try:
+                learner.train(run=run, sink=sink)
+                reason = "iterations"
+            except BudgetReached:
+                reason = "hours"
+            return {
+                "stop_reason": reason,
+                "start_iteration": start,
+                "iteration": learner.iteration,
+                "sim_steps": learner.sim_steps,
+                "device": str(device),
+                "checkpoint": "last.pt",
+            }
+        finally:
+            learner.close()
+    finally:
+        try:
+            env.close()
+        finally:
+            env.backend.close()
+
+
+def evaluate_checkpoint(options):
+    import torch
+    from unisupermimic_g1.sim2sim import policy_load_dim_guard
+    from unisupermimic_g1.tasks.g1_super_mimic.evaluate import evaluate, make_eval_env
+
+    checkpoint = Path(options["checkpoint"])
+    config = json.loads((checkpoint.parent / "run_config.json").read_text())
+    backend = options["backend"] or config["run"]["sim_backend"]
+    env = make_eval_env(
+        checkpoint.parent, backend=backend, num_envs=options["num_envs"]
+    )
+    try:
+        state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+        with policy_load_dim_guard(
+            env_obs_dim=env.supermimic_mdp.obs_dim,
+            env_action_dim=env.action_manager.total_action_dim,
+            algo_name="supermimic",
+        ):
+            return evaluate(env, state) | {
+                "backend": backend,
+                "iteration": state["iteration"],
+            }
+    finally:
+        with torch.inference_mode():
+            try:
+                env.close()
+            finally:
+                env.backend.close()
+
+
+def main(config):
+    import torch
+    import unisupermimic
+    import unisupermimic_g1
+
+    options = json.loads(config.read_text())
+    root = Path(options["root"])
+    for module, directory in (
+        (unisupermimic, root / "src"),
+        (unisupermimic_g1, root / "tasks/g1_super_mimic/src"),
+    ):
+        if not Path(module.__file__).resolve().is_relative_to(directory):
+            raise ValueError(
+                f"Install {module.__name__} editable from {root} with uv sync --locked"
+            )
+    output = Path(options["output"])
+    sys.path.insert(0, str(output / "python"))
+    from embodiedforge.runtime.artifacts import write_json
+
+    torch.set_num_threads(1)
+    torch.set_num_interop_threads(1)
+    if options["action"] == "pack":
+        from unisupermimic_g1.tasks.g1_super_mimic.robot import G1_JOINT_NAMES
+
+        from embodiedforge.workflows.uni_supermimic_pack import pack_library
+
+        result = pack_library(Path(options["motions"]), output, G1_JOINT_NAMES)
+    elif options["action"] == "train":
+        result = train(options)
+    else:
+        result = evaluate_checkpoint(options)
+    write_json(output / "result.json", result)
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

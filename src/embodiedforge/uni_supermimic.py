@@ -1,0 +1,130 @@
+"""Pack G1 motions, train and evaluate using Motphys' dedicated Uni-SuperMimic SDK."""
+
+import argparse
+import json
+import subprocess
+from pathlib import Path
+
+from .runtime.artifacts import write_json
+from .runtime.environment import child_environment
+from .runtime.process import run_process, sdk_package_path
+from .runtime.records import managed_run, run_identity
+from .supermimic_run import positive_float, positive_int
+from .workflows.supermimic_source import source_identity
+
+REVISION = "25065f6e9b877fac683ecb1498e579c79edd119b"
+WORKER = Path(__file__).parent / "workflows" / "uni_supermimic_worker.py"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument(
+        "--root",
+        type=Path,
+        default=Path(".cache/external/uni-supermimic"),
+        help="Pinned checkout containing the locked .venv",
+    )
+    common.add_argument("--output", required=True, type=Path, help="New run directory")
+    pack = commands.add_parser("pack", parents=[common], help="Pack 50 Hz G1 NPZ clips")
+    pack.add_argument("--motions", required=True, type=Path)
+    train = commands.add_parser(
+        "train", parents=[common], help="Train or resume the G1 learner"
+    )
+    train.add_argument(
+        "--iterations", type=positive_int, help="Cumulative iteration target"
+    )
+    train.add_argument(
+        "--hours",
+        type=positive_float,
+        help="Training budget, checked after each checkpoint",
+    )
+    train.add_argument("--checkpoint-every", type=positive_int)
+    train.add_argument(
+        "--keep-checkpoints",
+        type=positive_int,
+        help="Keep this run's N newest numbered policies (default: 3 for timed runs, all otherwise)",
+    )
+    train.add_argument("--profile", choices=("standard", "smoke"))
+    train.add_argument("--backend", choices=("mjwarp", "mujoco", "motrix"))
+    train.add_argument("--num-envs", type=positive_int)
+    train.add_argument("--seed", type=int)
+    inputs = train.add_mutually_exclusive_group()
+    inputs.add_argument(
+        "--library",
+        type=Path,
+        help="Compact .pt library (default: upstream LAFAN1 CSVs)",
+    )
+    inputs.add_argument(
+        "--resume", type=Path, help="Full last.pt with its run_config.json"
+    )
+    evaluate = commands.add_parser(
+        "eval", parents=[common], help="Evaluate all clips from frame zero"
+    )
+    evaluate.add_argument("--checkpoint", required=True, type=Path)
+    evaluate.add_argument("--num-envs", type=positive_int)
+    evaluate.add_argument("--backend", choices=("mjwarp", "mujoco", "motrix"))
+    args = parser.parse_args(argv)
+    if (
+        args.action == "train"
+        and args.resume
+        and any(
+            value is not None
+            for value in (args.profile, args.backend, args.num_envs, args.seed)
+        )
+    ):
+        parser.error(
+            "Resume restores the recorded training configuration. Set only the new run limits."
+        )
+    options = {
+        k: str(v.expanduser().resolve()) if isinstance(v, Path) else v
+        for k, v in vars(args).items()
+    }
+    root, output = Path(options["root"]), Path(options["output"])
+    try:
+        output.mkdir(parents=True, exist_ok=False)
+        with managed_run(
+            output, run_identity("uni-supermimic", args.action, "G1")
+        ) as record:
+            record["source"] = source_identity(
+                root,
+                REVISION,
+                ["uv.lock", "pyproject.toml", "tasks/g1_super_mimic/pyproject.toml"],
+            )
+            env = child_environment(root / ".venv")
+            env.update(
+                OMP_NUM_THREADS="1",
+                OPENBLAS_NUM_THREADS="1",
+                MKL_NUM_THREADS="1",
+                NUMEXPR_NUM_THREADS="1",
+            )
+            env.setdefault("TORCHINDUCTOR_COMPILE_THREADS", "1")
+            sdk_package_path(output)
+            config = output / "options.json"
+            write_json(config, options)
+            run_process(
+                [
+                    str(root / ".venv/bin/python"),
+                    "-I",
+                    str(WORKER.resolve()),
+                    str(config),
+                ],
+                cwd=root,
+                env=env,
+                log_path=output / "command.log",
+            )
+            result = json.loads((output / "result.json").read_text())
+            record["result"] = "result.json"
+            print(
+                json.dumps(
+                    {
+                        k: v
+                        for k, v in result.items()
+                        if k not in ("failed", "per_clip")
+                    },
+                    indent=2,
+                )
+            )
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        parser.exit(1, f"Uni-SuperMimic: {error}\n")

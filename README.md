@@ -47,6 +47,7 @@ python -m embodiedforge.visualization --physics numpy --port 8080
 | ACT 模仿学习 | LeRobot 数据导出、ACT 训练、闭环评估、实验比较与推理打包 | 依赖已安装的 LeRobot 包；模型/训练器未移植。独立 Python 3.12+ 环境，见 [ACT 指南](docs/act.md) |
 | GMR 动作重定向 | 无窗口 BVH → 机器人参考 NPZ 与交互回放 | 外部 GMR API；已用完整 Xsens 片段验证 G1 / H1-2，见[接入说明](docs/humanoid-motion.md) |
 | SONIC / X2 Ultra | CPU ONNX 在 headless MuJoCo 中跟踪动作 | 固定外部播放器、模型专用控制参数、逐片段报告，见[接入说明](docs/humanoid-motion.md)与[实测文章](docs/experiments/humanoid-integration-study-20260928.md) |
+| Uni-SuperMimic / G1 | Motphys 世界模型训练、按小时续训、逐动作评测 | `./supermimic uni {pack,train,eval}`，[独立 SDK 与用法](docs/uni-supermimic.md) |
 | SuperMimic / G1 | 来源预检，以及独立 SDK 中的 G1 训练、推理与评测 | `./supermimic play`、`eval`、`train`、`doctor` 自动选择本地环境与模型；[运行说明](docs/supermimic.md) |
 | MorphMimic / G1、X2、T2 | 固定作者实现，现有动作数据上的共享世界模型、策略与五点接口训练 | `./morphmimic prepare`、`train`、`export`、`eval`；[复现范围与指令](docs/morphmimic.md) |
 | Weave / G1 HOI | NPZ 动作库、外部 SDK 训练/续训、逐片段评估、策略导出 | 默认 headless；需独立 SDK、动作与资产，完整仿真尚未实测，见 [接入与命令](docs/weave-reference.md) |
