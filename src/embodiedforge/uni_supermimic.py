@@ -88,7 +88,7 @@ def main(argv=None):
     )
     train.add_argument(
         "--curriculum",
-        choices=("standard", "coverage-frontier"),
+        choices=("standard", "coverage-frontier", "exam-rewind"),
         help="Training clip selection (default: standard)",
     )
     train.add_argument("--profile", choices=("standard", "smoke"))

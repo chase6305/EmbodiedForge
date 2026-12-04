@@ -83,14 +83,16 @@ def training_config(options):
                 "joint_ff_dim": 64 if smoke else 384,
             }.items():
                 OmegaConf.update(cfg.algo, key, value, force_add=True)
-        if options["curriculum"] == "coverage-frontier":
+        if options["curriculum"] in ("coverage-frontier", "exam-rewind"):
             from unisupermimic_g1.scripts.train_supermimic import _motion_count
 
             from embodiedforge.workflows.uni_supermimic_curriculum import (
                 configure_curriculum,
             )
 
-            configure_curriculum(cfg, _motion_count(cfg), smoke=smoke)
+            configure_curriculum(
+                cfg, _motion_count(cfg), options["curriculum"], smoke=smoke
+            )
     if options["hours"] and options["iterations"] is None:
         # The clock is the requested stop condition, including on resume.
         cfg.algo.iterations = sys.maxsize

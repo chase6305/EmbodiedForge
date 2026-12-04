@@ -3,15 +3,18 @@
 import torch
 
 
-def configure_curriculum(cfg, clips, *, smoke):
+def configure_curriculum(cfg, clips, curriculum, *, smoke):
     envs = cfg.algo.num_envs
     if envs < 2:
         raise ValueError(
-            "coverage-frontier needs at least one exam and one practice environment"
+            f"{curriculum} needs at least one exam and one practice environment"
         )
     rows = min(max(1, envs // 8), (clips + 1) // 2)
+    command = (
+        "RewindCommandCfg" if curriculum == "exam-rewind" else "CoverageCommandCfg"
+    )
     cfg.env.commands.motion._target_ = (
-        "embodiedforge.workflows.uni_supermimic_command.CoverageCommandCfg"
+        f"embodiedforge.workflows.uni_supermimic_command.{command}"
     )
     cfg.algo.merge_with(
         {
@@ -46,3 +49,23 @@ def select_exam_clips(failure_rate, rows, refresh):
     remaining = failure_rate.index_fill(0, rotation, -torch.inf)
     hard = torch.argsort(remaining, descending=True, stable=True)[: rows - coverage]
     return torch.cat((rotation, hard))
+
+
+def update_exam_failures(table, clip_ids, frames, ended, terminated, frame_count):
+    """Remember the earliest simultaneous exam failure. A passing exam clears its clip."""
+    # Legal global frame indices are strictly below frame_count.
+    outcomes = torch.where(terminated, frames, frame_count)
+    latest = torch.full_like(table, frame_count + 1)
+    latest.scatter_reduce_(
+        0, clip_ids, torch.where(ended, outcomes, frame_count + 1), "amin"
+    )
+    table.copy_(
+        torch.where(
+            latest > frame_count, table, torch.where(latest == frame_count, -1, latest)
+        )
+    )
+
+
+def rewind_window_end(failures, starts, ends):
+    """Exclusive upper bound for a start at least 12 frames before the exam failure."""
+    return (failures - 12 + 1).clamp(min=starts + 1, max=ends)

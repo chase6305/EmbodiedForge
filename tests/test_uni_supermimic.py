@@ -222,3 +222,26 @@ def test_paired_comparison_preserves_opposing_clip_outcomes(tmp_path):
     )
     with pytest.raises(ValueError, match="must match"):
         paired_comparison(baseline, candidate)
+
+
+def test_rewind_tracks_only_completed_exams_and_clears_success():
+    torch = pytest.importorskip("torch")
+    from embodiedforge.workflows.uni_supermimic_curriculum import (
+        rewind_window_end,
+        update_exam_failures,
+    )
+
+    table = torch.tensor([-1, 210, 500, -1])
+    update_exam_failures(
+        table,
+        torch.tensor([0, 0, 1, 2, 3]),
+        torch.tensor([80, 50, 299, 530, 601]),
+        torch.tensor([True, True, True, False, True]),
+        torch.tensor([True, True, False, True, True]),
+        800,
+    )
+    assert table.tolist() == [50, -1, 500, 601]
+    starts, ends = torch.tensor([0, 100, 300, 600]), torch.tensor([99, 299, 599, 799])
+    upper = rewind_window_end(table, starts, ends)
+    assert upper.tolist() == [39, 101, 489, 601]
+    assert torch.maximum(starts, upper - 89).tolist() == [0, 100, 400, 600]
