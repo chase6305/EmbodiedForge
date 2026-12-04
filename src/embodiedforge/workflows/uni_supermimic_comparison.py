@@ -52,6 +52,26 @@ def _evaluation(directory):
     return manifest["source"]["revision"], result
 
 
+def tracking_progress(per_clip, reference_steps):
+    """Count tracked physics steps against the complete reference on each clip."""
+    if not per_clip or per_clip.keys() != reference_steps.keys():
+        raise ValueError("Reference lengths must cover the evaluated clips")
+    total = 0
+    fractions = []
+    for name, clip in per_clip.items():
+        length = reference_steps[name]
+        steps = clip["steps"]
+        if length < 1 or not 0 <= steps <= length:
+            raise ValueError(f"Invalid tracked steps on {name}: {steps} of {length}")
+        total += steps
+        fractions.append(steps / length)
+    return {
+        "tracked_steps": total,
+        "frame_fraction": total / sum(reference_steps.values()),
+        "mean_clip_fraction": sum(fractions) / len(fractions),
+    }
+
+
 def paired_comparison(baseline_dir, candidate_dir):
     revision, baseline = _evaluation(baseline_dir)
     other_revision, candidate = _evaluation(candidate_dir)
@@ -74,7 +94,7 @@ def paired_comparison(baseline_dir, candidate_dir):
         if b["failed"] and not a["failed"]:
             regressed.append(name)
         deltas[name] = b["norm_return"] - a["norm_return"]
-    return {
+    result = {
         "clips": len(left),
         "baseline_iteration": baseline["iteration"],
         "candidate_iteration": candidate["iteration"],
@@ -87,3 +107,19 @@ def paired_comparison(baseline_dir, candidate_dir):
         - baseline["norm_return_framew"],
         "per_clip": deltas,
     }
+    # Older records already contain step counts. A matched new evaluation can
+    # supply the denominators for both sides without replaying the older policy.
+    lengths = candidate.get("reference_steps") or baseline.get("reference_steps")
+    if lengths is not None:
+        if any(
+            r.get("reference_steps", lengths) != lengths for r in (baseline, candidate)
+        ):
+            raise ValueError(
+                "Reference clip lengths differ between matched evaluations"
+            )
+        a, b = tracking_progress(left, lengths), tracking_progress(right, lengths)
+        result["tracking_delta"] = {k: b[k] - a[k] for k in a}
+        result["per_clip_step_delta"] = {
+            n: right[n]["steps"] - left[n]["steps"] for n in sorted(left)
+        }
+    return result

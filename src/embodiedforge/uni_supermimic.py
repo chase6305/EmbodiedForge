@@ -183,7 +183,14 @@ def main(argv=None):
                     {
                         k: v
                         for k, v in result.items()
-                        if k not in ("failed", "per_clip", "recovery_windows")
+                        if k
+                        not in (
+                            "failed",
+                            "per_clip",
+                            "recovery_windows",
+                            "reference_steps",
+                            "per_clip_step_delta",
+                        )
                     },
                     indent=2,
                 )

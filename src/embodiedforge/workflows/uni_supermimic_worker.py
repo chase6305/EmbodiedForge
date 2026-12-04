@@ -232,7 +232,10 @@ def evaluate_checkpoint(options):
     from unisupermimic_g1.sim2sim import policy_load_dim_guard
     from unisupermimic_g1.tasks.g1_super_mimic.evaluate import evaluate, make_eval_env
 
-    from embodiedforge.workflows.uni_supermimic_comparison import evaluation_protocol
+    from embodiedforge.workflows.uni_supermimic_comparison import (
+        evaluation_protocol,
+        tracking_progress,
+    )
     from embodiedforge.workflows.uni_supermimic_policy import (
         evaluation_directory,
         load_checkpoint,
@@ -256,11 +259,21 @@ def evaluate_checkpoint(options):
             env_action_dim=env.action_manager.total_action_dim,
             algo_name="supermimic",
         ):
-            return evaluate(env, state) | {
+            evaluated = evaluate(env, state)
+            reference_steps = dict(
+                zip(
+                    motion.motion.names,
+                    (motion.motion.clip_len - 1).tolist(),
+                    strict=True,
+                )
+            )
+            return evaluated | {
                 "backend": backend,
                 "evaluation_protocol": protocol,
                 "num_envs": env.num_envs,
                 "iteration": state["iteration"],
+                "reference_steps": reference_steps,
+                "tracking": tracking_progress(evaluated["per_clip"], reference_steps),
             }
     finally:
         with torch.inference_mode():

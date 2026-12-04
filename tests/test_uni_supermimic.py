@@ -221,6 +221,7 @@ def test_paired_comparison_preserves_opposing_clip_outcomes(tmp_path):
             "per_clip": {
                 n: {
                     "failed": n == failed_clip,
+                    "steps": 2 if n == failed_clip else {"walk": 10, "jump": 6}[n],
                     "norm_return": 0.25 if n == failed_clip else 0.75,
                 }
                 for n in ("walk", "jump")
@@ -229,6 +230,8 @@ def test_paired_comparison_preserves_opposing_clip_outcomes(tmp_path):
             "norm_return_framew": 0.6,
         }
         (root / "run.json").write_text(json.dumps(manifest))
+        if label == "candidate":
+            result["reference_steps"] = {"walk": 10, "jump": 6}
         (root / "result.json").write_text(json.dumps(result))
         return root
 
@@ -249,6 +252,9 @@ def test_paired_comparison_preserves_opposing_clip_outcomes(tmp_path):
     assert comparison["recovered"] == ["jump"] and comparison["regressed"] == ["walk"]
     assert comparison["mean_return_delta"] == 0
     assert comparison["per_clip"] == {"jump": 0.5, "walk": -0.5}
+    assert comparison["per_clip_step_delta"] == {"jump": 4, "walk": -8}
+    assert comparison["tracking_delta"]["tracked_steps"] == -4
+    assert comparison["tracking_delta"]["frame_fraction"] == -0.25
 
     library.write_bytes(b"second")
     new_id = evaluation_protocol(snapshot, [library], "mujoco", "robot")
