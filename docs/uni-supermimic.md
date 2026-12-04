@@ -169,4 +169,6 @@ CUDA_VISIBLE_DEVICES="" taskset -c 5 ./supermimic uni eval --backend mujoco --se
     --library runs/uni-library/library.pt --num-envs 40 --seed 0 --output runs/eval-compact-mean
 ```
 
+[续训、镜像和检查点平均的全库与跨参与者结果](experiments/uni-supermimic-g1-compact-followup-20261204.md) 中还给出了舞蹈失误处的物理状态和分段回放命令。
+
 权重平均依赖同一次训练的参数对应关系。分别从头训练的不同种子应保存在各自的目录。续训示例只会读取新目录内实际保留下来的编号检查点。

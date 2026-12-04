@@ -1,0 +1,4484 @@
+{
+  "started_utc": "2026-12-04T11:30:58Z",
+  "sdk": {
+    "repository": "https://github.com/Motphys/Uni-SuperMimic",
+    "revision": "25065f6e9b877fac683ecb1498e579c79edd119b"
+  },
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 5090 D v2 (24 GiB)",
+    "cpu": "AMD Ryzen 9 9950X",
+    "worker_cpu_affinity": 2,
+    "torch_threads": 1,
+    "sdk_distributions": {
+      "torch": "2.14.1",
+      "unilab": "1.6.4",
+      "mujoco": "4.0.1",
+      "mujoco-warp": "4.0.1",
+      "unisupermimic": "0.1.2",
+      "unisupermimic-g1": "0.1.2"
+    }
+  },
+  "dataset_revision": "ce1572906efe6157840e8474d5a0d7aa87481e74",
+  "protocol": {
+    "training_envs": 512,
+    "backend": "mjwarp",
+    "actor": "mlp-compact",
+    "base_updates": 4000,
+    "continued_updates": 8000,
+    "resumption": "Restarted at iteration 4000 from last.pt, preserving policies, optimizers and cosine schedule. Replay buffer receives a new prefill. The continued process duration excludes the initial training run.",
+    "evaluation": "Unaugmented original motions, from frame zero, eval seed 0. Maximum 40 environments for the full corpus and seven per held participant. Frame coverage is the sum of tracked steps divided by the sum of all reference steps.",
+    "averaging": "Arithmetic average of deployed actor parameters. Keep latest input statistics. 4000 averages snapshots 3000 and 4000; 8000 averages 6000, 7000 and 8000.",
+    "historical_controls": [
+      "full0-base",
+      "full1-base",
+      "subject5-base"
+    ],
+    "diagnostic_subject4": "The fourth subject was selected after inspecting a previously observed failure. Each diagnostic model excludes all subject4 clips before packing and training. Independent from the subject5 holdout."
+  },
+  "dance_reference": {
+    "clip": "dance2_subject4",
+    "total_frames": 11284,
+    "at_failure": {
+      "2981": {
+        "pelvis_height_m": 0.37648,
+        "pelvis_up_z": -0.96644,
+        "pelvis_angular_speed_rad_s": 5.20911,
+        "peak_joint_speed_rad_s": 7.63586
+      },
+      "2984": {
+        "pelvis_height_m": 0.39715,
+        "pelvis_up_z": -0.97188,
+        "pelvis_angular_speed_rad_s": 4.65482,
+        "peak_joint_speed_rad_s": 6.86053
+      },
+      "3053": {
+        "pelvis_height_m": 0.44628,
+        "pelvis_up_z": 0.6649,
+        "pelvis_angular_speed_rad_s": 3.52373,
+        "peak_joint_speed_rad_s": 5.06969
+      },
+      "3077": {
+        "pelvis_height_m": 0.47592,
+        "pelvis_up_z": 0.73871,
+        "pelvis_angular_speed_rad_s": 0.78391,
+        "peak_joint_speed_rad_s": 5.56777
+      }
+    },
+    "quantiles": {
+      "pelvis_height_m": [
+        0.4044257181882858,
+        0.7243277847766876,
+        0.7715588808059692,
+        0.8074679672718048,
+        0.8502729892730713
+      ],
+      "pelvis_up_z": [
+        0.5434725177288056,
+        0.9769103944301605,
+        0.9949542582035065,
+        0.999478667974472,
+        0.9998967772722245
+      ],
+      "pelvis_angular_speed_rad_s": [
+        0.005284146061167121,
+        0.22543773353099822,
+        1.0196980237960815,
+        2.3389486551284793,
+        4.040463819503785
+      ],
+      "peak_joint_speed_rad_s": [
+        0.04512979827821255,
+        2.036196494102478,
+        5.2467474937438965,
+        8.761013317108155,
+        12.736854887008672
+      ]
+    },
+    "early_window": {
+      "pelvis_height_m": [
+        0.1273173987865448,
+        0.8020914196968079
+      ],
+      "pelvis_up_z": [
+        -0.9729529619216919,
+        0.9995266199111938
+      ],
+      "pelvis_angular_speed_rad_s": [
+        0.6114163398742676,
+        5.209111213684082
+      ],
+      "peak_joint_speed_rad_s": [
+        2.2872250080108643,
+        9.699700355529785
+      ]
+    }
+  },
+  "mirrored_library_validation": {
+    "libraries": {
+      "full": {
+        "source_frames": 441140,
+        "mirrored_frames": 441140,
+        "tracked_body_poses_checked": 6720,
+        "library_sha256": "17d177ba54ce3ac2d0b99943a7ab370767afdf98ae180664f6a0b5a3cb5d063d",
+        "source_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02"
+      },
+      "train33": {
+        "source_frames": 359691,
+        "mirrored_frames": 359691,
+        "tracked_body_poses_checked": 0,
+        "library_sha256": "661b0a2513a77c7bca5d717d871a4955a470136881f49cf1ef81fecc97173c32",
+        "source_sha256": "b15e3acd6eb574e57e611830308181f50d3a95e2059181bd07d889d18a504da1"
+      }
+    },
+    "robot_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+    "max_position_error_m": 1.0000000001129433e-05,
+    "max_rotation_matrix_element_error": 0.0,
+    "frames_per_clip": 12,
+    "tracked_bodies": 14
+  },
+  "experiments": {
+    "full0-base": {
+      "training_seed": 0,
+      "iterations": 4000,
+      "start_iteration": 0,
+      "simulation_steps": 5125120,
+      "training_process_seconds": 337.498,
+      "evaluation_seconds": 62.873,
+      "completed": 31,
+      "n_clips": 40,
+      "mean_return": 0.5306789875030518,
+      "frame_weighted_return": 0.5452675819396973,
+      "tracking": {
+        "tracked_steps": 403274,
+        "frame_fraction": 0.9142462026751303,
+        "mean_clip_fraction": 0.8910896054042645
+      },
+      "per_clip": {
+        "dance1_subject1": {
+          "norm_return": 0.44182661175727844,
+          "steps": 5345,
+          "failed": true
+        },
+        "dance1_subject2": {
+          "norm_return": 0.5030527710914612,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance1_subject3": {
+          "norm_return": 0.7540844678878784,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance2_subject1": {
+          "norm_return": 0.5301380753517151,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject2": {
+          "norm_return": 0.590903639793396,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject3": {
+          "norm_return": 0.595695436000824,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject4": {
+          "norm_return": 0.16862566769123077,
+          "steps": 3077,
+          "failed": true
+        },
+        "dance2_subject5": {
+          "norm_return": 0.5390894412994385,
+          "steps": 11283,
+          "failed": false
+        },
+        "fallAndGetUp1_subject1": {
+          "norm_return": 0.05952078849077225,
+          "steps": 884,
+          "failed": true
+        },
+        "fallAndGetUp1_subject4": {
+          "norm_return": 0.03914352506399155,
+          "steps": 482,
+          "failed": true
+        },
+        "fallAndGetUp1_subject5": {
+          "norm_return": 0.4087579846382141,
+          "steps": 8259,
+          "failed": true
+        },
+        "fallAndGetUp2_subject2": {
+          "norm_return": 0.1196105107665062,
+          "steps": 1647,
+          "failed": true
+        },
+        "fallAndGetUp2_subject3": {
+          "norm_return": 0.2738044559955597,
+          "steps": 3894,
+          "failed": true
+        },
+        "fallAndGetUp3_subject1": {
+          "norm_return": 0.5064572691917419,
+          "steps": 4191,
+          "failed": true
+        },
+        "fight1_subject2": {
+          "norm_return": 0.509937047958374,
+          "steps": 11222,
+          "failed": true
+        },
+        "fight1_subject3": {
+          "norm_return": 0.5480875968933105,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject5": {
+          "norm_return": 0.5792735815048218,
+          "steps": 12243,
+          "failed": false
+        },
+        "fightAndSports1_subject1": {
+          "norm_return": 0.5992594957351685,
+          "steps": 12256,
+          "failed": false
+        },
+        "fightAndSports1_subject4": {
+          "norm_return": 0.5313609838485718,
+          "steps": 12256,
+          "failed": false
+        },
+        "jumps1_subject1": {
+          "norm_return": 0.6525756120681763,
+          "steps": 12221,
+          "failed": false
+        },
+        "jumps1_subject2": {
+          "norm_return": 0.5570818781852722,
+          "steps": 12221,
+          "failed": false
+        },
+        "jumps1_subject5": {
+          "norm_return": 0.5876978039741516,
+          "steps": 12221,
+          "failed": false
+        },
+        "run1_subject2": {
+          "norm_return": 0.6263833045959473,
+          "steps": 11890,
+          "failed": false
+        },
+        "run1_subject5": {
+          "norm_return": 0.48773178458213806,
+          "steps": 11890,
+          "failed": false
+        },
+        "run2_subject1": {
+          "norm_return": 0.5103166699409485,
+          "steps": 12240,
+          "failed": false
+        },
+        "run2_subject4": {
+          "norm_return": 0.4899224042892456,
+          "steps": 12240,
+          "failed": false
+        },
+        "sprint1_subject2": {
+          "norm_return": 0.6087734699249268,
+          "steps": 13655,
+          "failed": false
+        },
+        "sprint1_subject4": {
+          "norm_return": 0.6038908958435059,
+          "steps": 13655,
+          "failed": false
+        },
+        "walk1_subject1": {
+          "norm_return": 0.7351433634757996,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject2": {
+          "norm_return": 0.6444044709205627,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject5": {
+          "norm_return": 0.5334014892578125,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk2_subject1": {
+          "norm_return": 0.6077316999435425,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject3": {
+          "norm_return": 0.6714214086532593,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject4": {
+          "norm_return": 0.6462873220443726,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk3_subject1": {
+          "norm_return": 0.7150489091873169,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject2": {
+          "norm_return": 0.5680993795394897,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject3": {
+          "norm_return": 0.6272602081298828,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject4": {
+          "norm_return": 0.6799232363700867,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject5": {
+          "norm_return": 0.6938084959983826,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk4_subject1": {
+          "norm_return": 0.6816253662109375,
+          "steps": 8195,
+          "failed": false
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "3f98e132b9aaec48a604cf5747c98b11215d83b592e16e0ce0a4370629fe6fe9",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 40
+      },
+      "checkpoint_file_sha256": "ec46d47fa2534fd036fbf7f15f8fcaf765c0b280414776d27eaaf360ac936afe",
+      "training_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "evaluation_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "steady_updates_per_second": 13.0109,
+      "actor_state_sha256": "97f763f317e1256b591798447d6d58cd08c4c66fe427c814cc9bd8f93c0b3794",
+      "actor_digest_origin": "reconstructed from the recorded checkpoint container",
+      "reference_steps": {
+        "dance1_subject1": 6573,
+        "dance1_subject2": 6573,
+        "dance1_subject3": 6573,
+        "dance2_subject1": 11283,
+        "dance2_subject2": 11283,
+        "dance2_subject3": 11283,
+        "dance2_subject4": 11283,
+        "dance2_subject5": 11283,
+        "fallAndGetUp1_subject1": 8410,
+        "fallAndGetUp1_subject4": 8410,
+        "fallAndGetUp1_subject5": 8410,
+        "fallAndGetUp2_subject2": 8195,
+        "fallAndGetUp2_subject3": 8195,
+        "fallAndGetUp3_subject1": 5108,
+        "fight1_subject2": 12243,
+        "fight1_subject3": 12243,
+        "fight1_subject5": 12243,
+        "fightAndSports1_subject1": 12256,
+        "fightAndSports1_subject4": 12256,
+        "jumps1_subject1": 12221,
+        "jumps1_subject2": 12221,
+        "jumps1_subject5": 12221,
+        "run1_subject2": 11890,
+        "run1_subject5": 11890,
+        "run2_subject1": 12240,
+        "run2_subject4": 12240,
+        "sprint1_subject2": 13655,
+        "sprint1_subject4": 13655,
+        "walk1_subject1": 13065,
+        "walk1_subject2": 13065,
+        "walk1_subject5": 13065,
+        "walk2_subject1": 11908,
+        "walk2_subject3": 11908,
+        "walk2_subject4": 11908,
+        "walk3_subject1": 12330,
+        "walk3_subject2": 12330,
+        "walk3_subject3": 12330,
+        "walk3_subject4": 12330,
+        "walk3_subject5": 12330,
+        "walk4_subject1": 8195
+      }
+    },
+    "full0-mirror": {
+      "training_seed": 0,
+      "iterations": 4000,
+      "start_iteration": 0,
+      "simulation_steps": 5125120,
+      "training_process_seconds": 357.214,
+      "evaluation_seconds": 62.093,
+      "completed": 32,
+      "n_clips": 40,
+      "mean_return": 0.5167959332466125,
+      "frame_weighted_return": 0.5322414040565491,
+      "tracking": {
+        "tracked_steps": 395520,
+        "frame_fraction": 0.8966674223532078,
+        "mean_clip_fraction": 0.8711107187924391
+      },
+      "per_clip": {
+        "dance1_subject1": {
+          "norm_return": 0.49878478050231934,
+          "steps": 5345,
+          "failed": true
+        },
+        "dance1_subject2": {
+          "norm_return": 0.5272026658058167,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance1_subject3": {
+          "norm_return": 0.6869431138038635,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance2_subject1": {
+          "norm_return": 0.5411338210105896,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject2": {
+          "norm_return": 0.507860004901886,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject3": {
+          "norm_return": 0.6129787564277649,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject4": {
+          "norm_return": 0.14854136109352112,
+          "steps": 3047,
+          "failed": true
+        },
+        "dance2_subject5": {
+          "norm_return": 0.5039067268371582,
+          "steps": 11283,
+          "failed": false
+        },
+        "fallAndGetUp1_subject1": {
+          "norm_return": 0.12613672018051147,
+          "steps": 2729,
+          "failed": true
+        },
+        "fallAndGetUp1_subject4": {
+          "norm_return": 0.04074576869606972,
+          "steps": 485,
+          "failed": true
+        },
+        "fallAndGetUp1_subject5": {
+          "norm_return": 0.038633864372968674,
+          "steps": 443,
+          "failed": true
+        },
+        "fallAndGetUp2_subject2": {
+          "norm_return": 0.10250827670097351,
+          "steps": 1233,
+          "failed": true
+        },
+        "fallAndGetUp2_subject3": {
+          "norm_return": 0.21721337735652924,
+          "steps": 3126,
+          "failed": true
+        },
+        "fallAndGetUp3_subject1": {
+          "norm_return": 0.6060922145843506,
+          "steps": 5108,
+          "failed": false
+        },
+        "fight1_subject2": {
+          "norm_return": 0.5417065620422363,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject3": {
+          "norm_return": 0.5503408908843994,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject5": {
+          "norm_return": 0.5229493975639343,
+          "steps": 12243,
+          "failed": false
+        },
+        "fightAndSports1_subject1": {
+          "norm_return": 0.46660277247428894,
+          "steps": 12256,
+          "failed": false
+        },
+        "fightAndSports1_subject4": {
+          "norm_return": 0.6135304570198059,
+          "steps": 12256,
+          "failed": false
+        },
+        "jumps1_subject1": {
+          "norm_return": 0.5233904123306274,
+          "steps": 12221,
+          "failed": false
+        },
+        "jumps1_subject2": {
+          "norm_return": 0.43373462557792664,
+          "steps": 9709,
+          "failed": true
+        },
+        "jumps1_subject5": {
+          "norm_return": 0.6071038246154785,
+          "steps": 12221,
+          "failed": false
+        },
+        "run1_subject2": {
+          "norm_return": 0.5462631583213806,
+          "steps": 11890,
+          "failed": false
+        },
+        "run1_subject5": {
+          "norm_return": 0.5061625242233276,
+          "steps": 11890,
+          "failed": false
+        },
+        "run2_subject1": {
+          "norm_return": 0.5046689510345459,
+          "steps": 12240,
+          "failed": false
+        },
+        "run2_subject4": {
+          "norm_return": 0.5658441185951233,
+          "steps": 12240,
+          "failed": false
+        },
+        "sprint1_subject2": {
+          "norm_return": 0.6904576420783997,
+          "steps": 13655,
+          "failed": false
+        },
+        "sprint1_subject4": {
+          "norm_return": 0.7042710185050964,
+          "steps": 13655,
+          "failed": false
+        },
+        "walk1_subject1": {
+          "norm_return": 0.7078445553779602,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject2": {
+          "norm_return": 0.5816232562065125,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject5": {
+          "norm_return": 0.5800503492355347,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk2_subject1": {
+          "norm_return": 0.63198322057724,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject3": {
+          "norm_return": 0.631075918674469,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject4": {
+          "norm_return": 0.6407048106193542,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk3_subject1": {
+          "norm_return": 0.6836996674537659,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject2": {
+          "norm_return": 0.6243641376495361,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject3": {
+          "norm_return": 0.6482592821121216,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject4": {
+          "norm_return": 0.7125823497772217,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject5": {
+          "norm_return": 0.6189646124839783,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk4_subject1": {
+          "norm_return": 0.6749760508537292,
+          "steps": 8195,
+          "failed": false
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "3f98e132b9aaec48a604cf5747c98b11215d83b592e16e0ce0a4370629fe6fe9",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 40
+      },
+      "checkpoint_file_sha256": "0d25810c86a19ea202999465a0ab64dbb32d8e3c0fbe0b282a86833617ff62df",
+      "training_library_sha256": "17d177ba54ce3ac2d0b99943a7ab370767afdf98ae180664f6a0b5a3cb5d063d",
+      "evaluation_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "steady_updates_per_second": 13.826350000000001,
+      "actor_state_sha256": "0fb7807fb5cf41638e80e97d661a351cf8f9d536900712c0531db7d4ceb4c430",
+      "actor_digest_origin": "evaluation",
+      "reference_steps": {
+        "dance1_subject1": 6573,
+        "dance1_subject2": 6573,
+        "dance1_subject3": 6573,
+        "dance2_subject1": 11283,
+        "dance2_subject2": 11283,
+        "dance2_subject3": 11283,
+        "dance2_subject4": 11283,
+        "dance2_subject5": 11283,
+        "fallAndGetUp1_subject1": 8410,
+        "fallAndGetUp1_subject4": 8410,
+        "fallAndGetUp1_subject5": 8410,
+        "fallAndGetUp2_subject2": 8195,
+        "fallAndGetUp2_subject3": 8195,
+        "fallAndGetUp3_subject1": 5108,
+        "fight1_subject2": 12243,
+        "fight1_subject3": 12243,
+        "fight1_subject5": 12243,
+        "fightAndSports1_subject1": 12256,
+        "fightAndSports1_subject4": 12256,
+        "jumps1_subject1": 12221,
+        "jumps1_subject2": 12221,
+        "jumps1_subject5": 12221,
+        "run1_subject2": 11890,
+        "run1_subject5": 11890,
+        "run2_subject1": 12240,
+        "run2_subject4": 12240,
+        "sprint1_subject2": 13655,
+        "sprint1_subject4": 13655,
+        "walk1_subject1": 13065,
+        "walk1_subject2": 13065,
+        "walk1_subject5": 13065,
+        "walk2_subject1": 11908,
+        "walk2_subject3": 11908,
+        "walk2_subject4": 11908,
+        "walk3_subject1": 12330,
+        "walk3_subject2": 12330,
+        "walk3_subject3": 12330,
+        "walk3_subject4": 12330,
+        "walk3_subject5": 12330,
+        "walk4_subject1": 8195
+      },
+      "against_compact_4000": {
+        "recovered": [
+          "fallAndGetUp3_subject1",
+          "fight1_subject2"
+        ],
+        "regressed": [
+          "jumps1_subject2"
+        ],
+        "mean_return_delta": -0.01388306263834238,
+        "tracking_delta": {
+          "tracked_steps": -7754,
+          "frame_fraction": -0.017578780321922505,
+          "mean_clip_fraction": -0.019978886611825453
+        }
+      },
+      "system_memory_samples": {
+        "count": 12,
+        "lowest_available_ram_gib": 35.69,
+        "peak_overall_gpu_mib": 10107
+      }
+    },
+    "full0-continued": {
+      "training_seed": 0,
+      "iterations": 8000,
+      "start_iteration": 4000,
+      "simulation_steps": 10250240,
+      "training_process_seconds": 304.76,
+      "evaluation_seconds": 61.679,
+      "completed": 32,
+      "n_clips": 40,
+      "mean_return": 0.5638448596000671,
+      "frame_weighted_return": 0.5754536986351013,
+      "tracking": {
+        "tracked_steps": 409750,
+        "frame_fraction": 0.928927680798005,
+        "mean_clip_fraction": 0.9140192912128292
+      },
+      "per_clip": {
+        "dance1_subject1": {
+          "norm_return": 0.5534852743148804,
+          "steps": 5357,
+          "failed": true
+        },
+        "dance1_subject2": {
+          "norm_return": 0.5461644530296326,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance1_subject3": {
+          "norm_return": 0.6626217365264893,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance2_subject1": {
+          "norm_return": 0.5444105267524719,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject2": {
+          "norm_return": 0.54384845495224,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject3": {
+          "norm_return": 0.7128368616104126,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject4": {
+          "norm_return": 0.1502423733472824,
+          "steps": 3045,
+          "failed": true
+        },
+        "dance2_subject5": {
+          "norm_return": 0.65348881483078,
+          "steps": 11283,
+          "failed": false
+        },
+        "fallAndGetUp1_subject1": {
+          "norm_return": 0.1076059490442276,
+          "steps": 1814,
+          "failed": true
+        },
+        "fallAndGetUp1_subject4": {
+          "norm_return": 0.24825429916381836,
+          "steps": 4018,
+          "failed": true
+        },
+        "fallAndGetUp1_subject5": {
+          "norm_return": 0.40776926279067993,
+          "steps": 7522,
+          "failed": true
+        },
+        "fallAndGetUp2_subject2": {
+          "norm_return": 0.321390837430954,
+          "steps": 4381,
+          "failed": true
+        },
+        "fallAndGetUp2_subject3": {
+          "norm_return": 0.361983060836792,
+          "steps": 4899,
+          "failed": true
+        },
+        "fallAndGetUp3_subject1": {
+          "norm_return": 0.5311349034309387,
+          "steps": 5108,
+          "failed": false
+        },
+        "fight1_subject2": {
+          "norm_return": 0.5017846822738647,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject3": {
+          "norm_return": 0.6609649062156677,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject5": {
+          "norm_return": 0.6485928297042847,
+          "steps": 12243,
+          "failed": false
+        },
+        "fightAndSports1_subject1": {
+          "norm_return": 0.553666353225708,
+          "steps": 12256,
+          "failed": false
+        },
+        "fightAndSports1_subject4": {
+          "norm_return": 0.5724417567253113,
+          "steps": 12256,
+          "failed": false
+        },
+        "jumps1_subject1": {
+          "norm_return": 0.5391957759857178,
+          "steps": 12221,
+          "failed": false
+        },
+        "jumps1_subject2": {
+          "norm_return": 0.648356556892395,
+          "steps": 12221,
+          "failed": false
+        },
+        "jumps1_subject5": {
+          "norm_return": 0.6442079544067383,
+          "steps": 12221,
+          "failed": false
+        },
+        "run1_subject2": {
+          "norm_return": 0.571744978427887,
+          "steps": 11890,
+          "failed": false
+        },
+        "run1_subject5": {
+          "norm_return": 0.4832974076271057,
+          "steps": 11890,
+          "failed": false
+        },
+        "run2_subject1": {
+          "norm_return": 0.4898206889629364,
+          "steps": 12240,
+          "failed": false
+        },
+        "run2_subject4": {
+          "norm_return": 0.4817027747631073,
+          "steps": 12240,
+          "failed": false
+        },
+        "sprint1_subject2": {
+          "norm_return": 0.6478059887886047,
+          "steps": 13655,
+          "failed": false
+        },
+        "sprint1_subject4": {
+          "norm_return": 0.6533283591270447,
+          "steps": 13655,
+          "failed": false
+        },
+        "walk1_subject1": {
+          "norm_return": 0.6463071703910828,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject2": {
+          "norm_return": 0.610921323299408,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject5": {
+          "norm_return": 0.5678346157073975,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk2_subject1": {
+          "norm_return": 0.7184408903121948,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject3": {
+          "norm_return": 0.6037830114364624,
+          "steps": 8998,
+          "failed": true
+        },
+        "walk2_subject4": {
+          "norm_return": 0.6534571051597595,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk3_subject1": {
+          "norm_return": 0.7090638279914856,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject2": {
+          "norm_return": 0.807027280330658,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject3": {
+          "norm_return": 0.6580008864402771,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject4": {
+          "norm_return": 0.7443063259124756,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject5": {
+          "norm_return": 0.6748683452606201,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk4_subject1": {
+          "norm_return": 0.7176365256309509,
+          "steps": 8195,
+          "failed": false
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "3f98e132b9aaec48a604cf5747c98b11215d83b592e16e0ce0a4370629fe6fe9",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 40
+      },
+      "checkpoint_file_sha256": "029477746c76defa0256447d3be1e73b6a840e434a4103941b31e1a68e44e74c",
+      "training_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "evaluation_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "steady_updates_per_second": 13.81945,
+      "actor_state_sha256": "d6775d9f184df8c950de2ed0c78161b20ae6de3e0710588e3fdbbd954d5ea62b",
+      "actor_digest_origin": "evaluation",
+      "reference_steps": {
+        "dance1_subject1": 6573,
+        "dance1_subject2": 6573,
+        "dance1_subject3": 6573,
+        "dance2_subject1": 11283,
+        "dance2_subject2": 11283,
+        "dance2_subject3": 11283,
+        "dance2_subject4": 11283,
+        "dance2_subject5": 11283,
+        "fallAndGetUp1_subject1": 8410,
+        "fallAndGetUp1_subject4": 8410,
+        "fallAndGetUp1_subject5": 8410,
+        "fallAndGetUp2_subject2": 8195,
+        "fallAndGetUp2_subject3": 8195,
+        "fallAndGetUp3_subject1": 5108,
+        "fight1_subject2": 12243,
+        "fight1_subject3": 12243,
+        "fight1_subject5": 12243,
+        "fightAndSports1_subject1": 12256,
+        "fightAndSports1_subject4": 12256,
+        "jumps1_subject1": 12221,
+        "jumps1_subject2": 12221,
+        "jumps1_subject5": 12221,
+        "run1_subject2": 11890,
+        "run1_subject5": 11890,
+        "run2_subject1": 12240,
+        "run2_subject4": 12240,
+        "sprint1_subject2": 13655,
+        "sprint1_subject4": 13655,
+        "walk1_subject1": 13065,
+        "walk1_subject2": 13065,
+        "walk1_subject5": 13065,
+        "walk2_subject1": 11908,
+        "walk2_subject3": 11908,
+        "walk2_subject4": 11908,
+        "walk3_subject1": 12330,
+        "walk3_subject2": 12330,
+        "walk3_subject3": 12330,
+        "walk3_subject4": 12330,
+        "walk3_subject5": 12330,
+        "walk4_subject1": 8195
+      },
+      "against_compact_4000": {
+        "recovered": [
+          "fallAndGetUp3_subject1",
+          "fight1_subject2"
+        ],
+        "regressed": [
+          "walk2_subject3"
+        ],
+        "mean_return_delta": 0.03316591512411833,
+        "tracking_delta": {
+          "tracked_steps": 6476,
+          "frame_fraction": 0.01468147812287468,
+          "mean_clip_fraction": 0.022929685808564693
+        }
+      },
+      "system_memory_samples": {
+        "count": 10,
+        "lowest_available_ram_gib": 35.73,
+        "peak_overall_gpu_mib": 10222
+      }
+    },
+    "full0-mean4": {
+      "training_seed": 0,
+      "iterations": 4000,
+      "start_iteration": 0,
+      "simulation_steps": 5125120,
+      "training_process_seconds": 337.498,
+      "evaluation_seconds": 61.593,
+      "completed": 31,
+      "n_clips": 40,
+      "mean_return": 0.5250130295753479,
+      "frame_weighted_return": 0.5444053411483765,
+      "tracking": {
+        "tracked_steps": 394792,
+        "frame_fraction": 0.8950170029471776,
+        "mean_clip_fraction": 0.8624808264540336
+      },
+      "per_clip": {
+        "dance1_subject1": {
+          "norm_return": 0.5048943161964417,
+          "steps": 5341,
+          "failed": true
+        },
+        "dance1_subject2": {
+          "norm_return": 0.5669146776199341,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance1_subject3": {
+          "norm_return": 0.6224679946899414,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance2_subject1": {
+          "norm_return": 0.5711711049079895,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject2": {
+          "norm_return": 0.6221978068351746,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject3": {
+          "norm_return": 0.6764761805534363,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject4": {
+          "norm_return": 0.16335314512252808,
+          "steps": 3051,
+          "failed": true
+        },
+        "dance2_subject5": {
+          "norm_return": 0.5673272609710693,
+          "steps": 11283,
+          "failed": false
+        },
+        "fallAndGetUp1_subject1": {
+          "norm_return": 0.059400804340839386,
+          "steps": 888,
+          "failed": true
+        },
+        "fallAndGetUp1_subject4": {
+          "norm_return": 0.04149433225393295,
+          "steps": 478,
+          "failed": true
+        },
+        "fallAndGetUp1_subject5": {
+          "norm_return": 0.08952799439430237,
+          "steps": 1699,
+          "failed": true
+        },
+        "fallAndGetUp2_subject2": {
+          "norm_return": 0.11515326052904129,
+          "steps": 1525,
+          "failed": true
+        },
+        "fallAndGetUp2_subject3": {
+          "norm_return": 0.32369887828826904,
+          "steps": 4864,
+          "failed": true
+        },
+        "fallAndGetUp3_subject1": {
+          "norm_return": 0.281226247549057,
+          "steps": 2080,
+          "failed": true
+        },
+        "fight1_subject2": {
+          "norm_return": 0.5303443670272827,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject3": {
+          "norm_return": 0.5877743363380432,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject5": {
+          "norm_return": 0.5635215640068054,
+          "steps": 12243,
+          "failed": false
+        },
+        "fightAndSports1_subject1": {
+          "norm_return": 0.49535778164863586,
+          "steps": 12256,
+          "failed": false
+        },
+        "fightAndSports1_subject4": {
+          "norm_return": 0.5915313363075256,
+          "steps": 12256,
+          "failed": false
+        },
+        "jumps1_subject1": {
+          "norm_return": 0.5316749811172485,
+          "steps": 12221,
+          "failed": false
+        },
+        "jumps1_subject2": {
+          "norm_return": 0.5140712857246399,
+          "steps": 10571,
+          "failed": true
+        },
+        "jumps1_subject5": {
+          "norm_return": 0.5380381941795349,
+          "steps": 12221,
+          "failed": false
+        },
+        "run1_subject2": {
+          "norm_return": 0.48701557517051697,
+          "steps": 11890,
+          "failed": false
+        },
+        "run1_subject5": {
+          "norm_return": 0.4469250738620758,
+          "steps": 11890,
+          "failed": false
+        },
+        "run2_subject1": {
+          "norm_return": 0.5307127237319946,
+          "steps": 12240,
+          "failed": false
+        },
+        "run2_subject4": {
+          "norm_return": 0.45409414172172546,
+          "steps": 12240,
+          "failed": false
+        },
+        "sprint1_subject2": {
+          "norm_return": 0.6789339184761047,
+          "steps": 13655,
+          "failed": false
+        },
+        "sprint1_subject4": {
+          "norm_return": 0.6723007559776306,
+          "steps": 13655,
+          "failed": false
+        },
+        "walk1_subject1": {
+          "norm_return": 0.6995803117752075,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject2": {
+          "norm_return": 0.6658578515052795,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject5": {
+          "norm_return": 0.6899077296257019,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk2_subject1": {
+          "norm_return": 0.6348621249198914,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject3": {
+          "norm_return": 0.645802915096283,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject4": {
+          "norm_return": 0.6919729113578796,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk3_subject1": {
+          "norm_return": 0.6629488468170166,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject2": {
+          "norm_return": 0.6070738434791565,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject3": {
+          "norm_return": 0.6642884016036987,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject4": {
+          "norm_return": 0.6513013243675232,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject5": {
+          "norm_return": 0.7612378597259521,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk4_subject1": {
+          "norm_return": 0.798086404800415,
+          "steps": 8195,
+          "failed": false
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "3f98e132b9aaec48a604cf5747c98b11215d83b592e16e0ce0a4370629fe6fe9",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 40
+      },
+      "checkpoint_file_sha256": "3f7ca93d7e5537269687ee1eb5f89393e762d9c7ab11345975aa36bd1e06c7af",
+      "training_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "evaluation_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "steady_updates_per_second": 13.0109,
+      "actor_state_sha256": "2baa2c0ede3c6713943e0c5534ea9536d11789a4d5e72e91e9498ba617f3a4cc",
+      "actor_digest_origin": "reconstructed from the recorded checkpoint container",
+      "averaged_checkpoints": [
+        {
+          "iteration": 3000,
+          "sha256": "7685bba072f88d48c974554fb58527ad9215845873b787b65fb19cc5642ae04d",
+          "file": "ckpt_003000.pt"
+        },
+        {
+          "iteration": 4000,
+          "sha256": "ec46d47fa2534fd036fbf7f15f8fcaf765c0b280414776d27eaaf360ac936afe",
+          "file": "ckpt_004000.pt"
+        }
+      ],
+      "export_seconds": 0.823,
+      "reference_steps": {
+        "dance1_subject1": 6573,
+        "dance1_subject2": 6573,
+        "dance1_subject3": 6573,
+        "dance2_subject1": 11283,
+        "dance2_subject2": 11283,
+        "dance2_subject3": 11283,
+        "dance2_subject4": 11283,
+        "dance2_subject5": 11283,
+        "fallAndGetUp1_subject1": 8410,
+        "fallAndGetUp1_subject4": 8410,
+        "fallAndGetUp1_subject5": 8410,
+        "fallAndGetUp2_subject2": 8195,
+        "fallAndGetUp2_subject3": 8195,
+        "fallAndGetUp3_subject1": 5108,
+        "fight1_subject2": 12243,
+        "fight1_subject3": 12243,
+        "fight1_subject5": 12243,
+        "fightAndSports1_subject1": 12256,
+        "fightAndSports1_subject4": 12256,
+        "jumps1_subject1": 12221,
+        "jumps1_subject2": 12221,
+        "jumps1_subject5": 12221,
+        "run1_subject2": 11890,
+        "run1_subject5": 11890,
+        "run2_subject1": 12240,
+        "run2_subject4": 12240,
+        "sprint1_subject2": 13655,
+        "sprint1_subject4": 13655,
+        "walk1_subject1": 13065,
+        "walk1_subject2": 13065,
+        "walk1_subject5": 13065,
+        "walk2_subject1": 11908,
+        "walk2_subject3": 11908,
+        "walk2_subject4": 11908,
+        "walk3_subject1": 12330,
+        "walk3_subject2": 12330,
+        "walk3_subject3": 12330,
+        "walk3_subject4": 12330,
+        "walk3_subject5": 12330,
+        "walk4_subject1": 8195
+      },
+      "against_compact_4000": {
+        "recovered": [
+          "fight1_subject2"
+        ],
+        "regressed": [
+          "jumps1_subject2"
+        ],
+        "mean_return_delta": -0.0056659489870071415,
+        "tracking_delta": {
+          "tracked_steps": -8482,
+          "frame_fraction": -0.019229199727952784,
+          "mean_clip_fraction": -0.02860877895023095
+        }
+      }
+    },
+    "full0-mean8": {
+      "training_seed": 0,
+      "iterations": 8000,
+      "start_iteration": 4000,
+      "simulation_steps": 10250240,
+      "training_process_seconds": 304.76,
+      "evaluation_seconds": 61.811,
+      "completed": 35,
+      "n_clips": 40,
+      "mean_return": 0.5759100317955017,
+      "frame_weighted_return": 0.5852187871932983,
+      "tracking": {
+        "tracked_steps": 407837,
+        "frame_fraction": 0.9245907957379279,
+        "mean_clip_fraction": 0.9102827667240334
+      },
+      "per_clip": {
+        "dance1_subject1": {
+          "norm_return": 0.5345942974090576,
+          "steps": 5355,
+          "failed": true
+        },
+        "dance1_subject2": {
+          "norm_return": 0.5959459543228149,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance1_subject3": {
+          "norm_return": 0.7930414080619812,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance2_subject1": {
+          "norm_return": 0.6216626167297363,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject2": {
+          "norm_return": 0.5685760974884033,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject3": {
+          "norm_return": 0.7355095148086548,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject4": {
+          "norm_return": 0.5718933939933777,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject5": {
+          "norm_return": 0.6852849721908569,
+          "steps": 11283,
+          "failed": false
+        },
+        "fallAndGetUp1_subject1": {
+          "norm_return": 0.08023213595151901,
+          "steps": 1241,
+          "failed": true
+        },
+        "fallAndGetUp1_subject4": {
+          "norm_return": 0.16763004660606384,
+          "steps": 2547,
+          "failed": true
+        },
+        "fallAndGetUp1_subject5": {
+          "norm_return": 0.5346725583076477,
+          "steps": 8410,
+          "failed": false
+        },
+        "fallAndGetUp2_subject2": {
+          "norm_return": 0.525434136390686,
+          "steps": 8195,
+          "failed": false
+        },
+        "fallAndGetUp2_subject3": {
+          "norm_return": 0.07921815663576126,
+          "steps": 781,
+          "failed": true
+        },
+        "fallAndGetUp3_subject1": {
+          "norm_return": 0.5632429122924805,
+          "steps": 5108,
+          "failed": false
+        },
+        "fight1_subject2": {
+          "norm_return": 0.5662549138069153,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject3": {
+          "norm_return": 0.7049692273139954,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject5": {
+          "norm_return": 0.5788981914520264,
+          "steps": 12243,
+          "failed": false
+        },
+        "fightAndSports1_subject1": {
+          "norm_return": 0.5035027861595154,
+          "steps": 12256,
+          "failed": false
+        },
+        "fightAndSports1_subject4": {
+          "norm_return": 0.5705417990684509,
+          "steps": 12256,
+          "failed": false
+        },
+        "jumps1_subject1": {
+          "norm_return": 0.6232292652130127,
+          "steps": 12221,
+          "failed": false
+        },
+        "jumps1_subject2": {
+          "norm_return": 0.04530879855155945,
+          "steps": 622,
+          "failed": true
+        },
+        "jumps1_subject5": {
+          "norm_return": 0.576498806476593,
+          "steps": 12221,
+          "failed": false
+        },
+        "run1_subject2": {
+          "norm_return": 0.5770352482795715,
+          "steps": 11890,
+          "failed": false
+        },
+        "run1_subject5": {
+          "norm_return": 0.5226602554321289,
+          "steps": 11890,
+          "failed": false
+        },
+        "run2_subject1": {
+          "norm_return": 0.5879380106925964,
+          "steps": 12240,
+          "failed": false
+        },
+        "run2_subject4": {
+          "norm_return": 0.441349059343338,
+          "steps": 12240,
+          "failed": false
+        },
+        "sprint1_subject2": {
+          "norm_return": 0.6132200956344604,
+          "steps": 13655,
+          "failed": false
+        },
+        "sprint1_subject4": {
+          "norm_return": 0.6547475457191467,
+          "steps": 13655,
+          "failed": false
+        },
+        "walk1_subject1": {
+          "norm_return": 0.6458320021629333,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject2": {
+          "norm_return": 0.640558660030365,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject5": {
+          "norm_return": 0.6686919927597046,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk2_subject1": {
+          "norm_return": 0.712856650352478,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject3": {
+          "norm_return": 0.8045336008071899,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject4": {
+          "norm_return": 0.7302493453025818,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk3_subject1": {
+          "norm_return": 0.6951090097427368,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject2": {
+          "norm_return": 0.6990938186645508,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject3": {
+          "norm_return": 0.687704861164093,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject4": {
+          "norm_return": 0.6972065567970276,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject5": {
+          "norm_return": 0.6883994936943054,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk4_subject1": {
+          "norm_return": 0.743070125579834,
+          "steps": 8195,
+          "failed": false
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "3f98e132b9aaec48a604cf5747c98b11215d83b592e16e0ce0a4370629fe6fe9",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 40
+      },
+      "checkpoint_file_sha256": "55a334c98b5a03a28eb5b0ef59ccab7d5a855c0da19fc8d3d93f1f8fe372f026",
+      "training_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "evaluation_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "steady_updates_per_second": 13.81945,
+      "actor_state_sha256": "cc7a7ce7bf51c2b9b611bbf7cf15e630448cb80323386d5499d0d9531123c589",
+      "actor_digest_origin": "evaluation",
+      "averaged_checkpoints": [
+        {
+          "iteration": 6000,
+          "sha256": "c06a839dbe4a1f86df9ebaae406819864d1a31cda15b76baba1f80fb46b6534c",
+          "file": "ckpt_006000.pt"
+        },
+        {
+          "iteration": 7000,
+          "sha256": "152d3d62c1bdb548f1c9758c54d269f1a8951d0bd00e8584418c5a123cac1972",
+          "file": "ckpt_007000.pt"
+        },
+        {
+          "iteration": 8000,
+          "sha256": "029477746c76defa0256447d3be1e73b6a840e434a4103941b31e1a68e44e74c",
+          "file": "ckpt_008000.pt"
+        }
+      ],
+      "export_seconds": 0.873,
+      "failure_details": {
+        "height_threshold_m": 0.25,
+        "up_z_threshold": 0.8,
+        "per_clip": {
+          "jumps1_subject2": {
+            "frame": 622,
+            "reference_height_m": 0.763671875,
+            "simulated_height_m": 0.5030139088630676,
+            "reference_up_z": 0.8678117990493774,
+            "simulated_up_z": 0.44031083583831787,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          },
+          "fallAndGetUp2_subject3": {
+            "frame": 781,
+            "reference_height_m": 0.43603515625,
+            "simulated_height_m": 0.17431412637233734,
+            "reference_up_z": 0.8104091882705688,
+            "simulated_up_z": 0.8412664532661438,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          },
+          "fallAndGetUp1_subject1": {
+            "frame": 1241,
+            "reference_height_m": 0.49267578125,
+            "simulated_height_m": 0.22732453048229218,
+            "reference_up_z": 0.8695452809333801,
+            "simulated_up_z": 0.9385590553283691,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          },
+          "fallAndGetUp1_subject4": {
+            "frame": 2547,
+            "reference_height_m": 0.314697265625,
+            "simulated_height_m": 0.36117756366729736,
+            "reference_up_z": 0.9902628660202026,
+            "simulated_up_z": 0.12218272686004639,
+            "height_exceeded": false,
+            "tilt_exceeded": true
+          },
+          "dance1_subject1": {
+            "frame": 5355,
+            "reference_height_m": 0.794921875,
+            "simulated_height_m": 0.5195724964141846,
+            "reference_up_z": -0.6476467847824097,
+            "simulated_up_z": -0.25740528106689453,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          }
+        }
+      },
+      "reference_steps": {
+        "dance1_subject1": 6573,
+        "dance1_subject2": 6573,
+        "dance1_subject3": 6573,
+        "dance2_subject1": 11283,
+        "dance2_subject2": 11283,
+        "dance2_subject3": 11283,
+        "dance2_subject4": 11283,
+        "dance2_subject5": 11283,
+        "fallAndGetUp1_subject1": 8410,
+        "fallAndGetUp1_subject4": 8410,
+        "fallAndGetUp1_subject5": 8410,
+        "fallAndGetUp2_subject2": 8195,
+        "fallAndGetUp2_subject3": 8195,
+        "fallAndGetUp3_subject1": 5108,
+        "fight1_subject2": 12243,
+        "fight1_subject3": 12243,
+        "fight1_subject5": 12243,
+        "fightAndSports1_subject1": 12256,
+        "fightAndSports1_subject4": 12256,
+        "jumps1_subject1": 12221,
+        "jumps1_subject2": 12221,
+        "jumps1_subject5": 12221,
+        "run1_subject2": 11890,
+        "run1_subject5": 11890,
+        "run2_subject1": 12240,
+        "run2_subject4": 12240,
+        "sprint1_subject2": 13655,
+        "sprint1_subject4": 13655,
+        "walk1_subject1": 13065,
+        "walk1_subject2": 13065,
+        "walk1_subject5": 13065,
+        "walk2_subject1": 11908,
+        "walk2_subject3": 11908,
+        "walk2_subject4": 11908,
+        "walk3_subject1": 12330,
+        "walk3_subject2": 12330,
+        "walk3_subject3": 12330,
+        "walk3_subject4": 12330,
+        "walk3_subject5": 12330,
+        "walk4_subject1": 8195
+      },
+      "against_compact_4000": {
+        "recovered": [
+          "dance2_subject4",
+          "fallAndGetUp1_subject5",
+          "fallAndGetUp2_subject2",
+          "fallAndGetUp3_subject1",
+          "fight1_subject2"
+        ],
+        "regressed": [
+          "jumps1_subject2"
+        ],
+        "mean_return_delta": 0.0452309949323535,
+        "tracking_delta": {
+          "tracked_steps": 4563,
+          "frame_fraction": 0.010344593062797558,
+          "mean_clip_fraction": 0.019193161319768892
+        }
+      },
+      "against_compact_8000": {
+        "recovered": [
+          "dance2_subject4",
+          "fallAndGetUp1_subject5",
+          "fallAndGetUp2_subject2",
+          "walk2_subject3"
+        ],
+        "regressed": [
+          "jumps1_subject2"
+        ],
+        "mean_return_delta": 0.01206507980823517,
+        "tracking_delta": {
+          "tracked_steps": -1913,
+          "frame_fraction": -0.0043368850600771225,
+          "mean_clip_fraction": -0.0037365244887958005
+        }
+      }
+    },
+    "full1-base": {
+      "training_seed": 1,
+      "iterations": 4000,
+      "start_iteration": 0,
+      "simulation_steps": 5125120,
+      "training_process_seconds": 304.426,
+      "evaluation_seconds": 61.627,
+      "completed": 31,
+      "n_clips": 40,
+      "mean_return": 0.5342251062393188,
+      "frame_weighted_return": 0.5512447357177734,
+      "tracking": {
+        "tracked_steps": 400752,
+        "frame_fraction": 0.9085286783042394,
+        "mean_clip_fraction": 0.8831994908695684
+      },
+      "per_clip": {
+        "dance1_subject1": {
+          "norm_return": 0.44511696696281433,
+          "steps": 5348,
+          "failed": true
+        },
+        "dance1_subject2": {
+          "norm_return": 0.5465061068534851,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance1_subject3": {
+          "norm_return": 0.6335005760192871,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance2_subject1": {
+          "norm_return": 0.5667262673377991,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject2": {
+          "norm_return": 0.5930997729301453,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject3": {
+          "norm_return": 0.731005847454071,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject4": {
+          "norm_return": 0.1740713268518448,
+          "steps": 3053,
+          "failed": true
+        },
+        "dance2_subject5": {
+          "norm_return": 0.6806860566139221,
+          "steps": 11283,
+          "failed": false
+        },
+        "fallAndGetUp1_subject1": {
+          "norm_return": 0.03770192712545395,
+          "steps": 426,
+          "failed": true
+        },
+        "fallAndGetUp1_subject4": {
+          "norm_return": 0.042206089943647385,
+          "steps": 487,
+          "failed": true
+        },
+        "fallAndGetUp1_subject5": {
+          "norm_return": 0.3430750072002411,
+          "steps": 6180,
+          "failed": true
+        },
+        "fallAndGetUp2_subject2": {
+          "norm_return": 0.03516440466046333,
+          "steps": 380,
+          "failed": true
+        },
+        "fallAndGetUp2_subject3": {
+          "norm_return": 0.31208717823028564,
+          "steps": 4861,
+          "failed": true
+        },
+        "fallAndGetUp3_subject1": {
+          "norm_return": 0.49361157417297363,
+          "steps": 4163,
+          "failed": true
+        },
+        "fight1_subject2": {
+          "norm_return": 0.5059476494789124,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject3": {
+          "norm_return": 0.5593889355659485,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject5": {
+          "norm_return": 0.5764426589012146,
+          "steps": 12243,
+          "failed": false
+        },
+        "fightAndSports1_subject1": {
+          "norm_return": 0.5331977009773254,
+          "steps": 12256,
+          "failed": false
+        },
+        "fightAndSports1_subject4": {
+          "norm_return": 0.6062144637107849,
+          "steps": 12256,
+          "failed": false
+        },
+        "jumps1_subject1": {
+          "norm_return": 0.519226610660553,
+          "steps": 12221,
+          "failed": false
+        },
+        "jumps1_subject2": {
+          "norm_return": 0.5865713357925415,
+          "steps": 11559,
+          "failed": true
+        },
+        "jumps1_subject5": {
+          "norm_return": 0.5431640148162842,
+          "steps": 12221,
+          "failed": false
+        },
+        "run1_subject2": {
+          "norm_return": 0.5600413680076599,
+          "steps": 11890,
+          "failed": false
+        },
+        "run1_subject5": {
+          "norm_return": 0.478724867105484,
+          "steps": 11890,
+          "failed": false
+        },
+        "run2_subject1": {
+          "norm_return": 0.5192934274673462,
+          "steps": 12240,
+          "failed": false
+        },
+        "run2_subject4": {
+          "norm_return": 0.6089673638343811,
+          "steps": 12240,
+          "failed": false
+        },
+        "sprint1_subject2": {
+          "norm_return": 0.6099763512611389,
+          "steps": 13655,
+          "failed": false
+        },
+        "sprint1_subject4": {
+          "norm_return": 0.6453784704208374,
+          "steps": 13655,
+          "failed": false
+        },
+        "walk1_subject1": {
+          "norm_return": 0.6577231884002686,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject2": {
+          "norm_return": 0.6073277592658997,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject5": {
+          "norm_return": 0.677619457244873,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk2_subject1": {
+          "norm_return": 0.628887414932251,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject3": {
+          "norm_return": 0.6605690717697144,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject4": {
+          "norm_return": 0.6696221232414246,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk3_subject1": {
+          "norm_return": 0.6758379936218262,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject2": {
+          "norm_return": 0.6917019486427307,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject3": {
+          "norm_return": 0.6813067197799683,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject4": {
+          "norm_return": 0.6288373470306396,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject5": {
+          "norm_return": 0.6409388780593872,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk4_subject1": {
+          "norm_return": 0.6615386605262756,
+          "steps": 8195,
+          "failed": false
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "3f98e132b9aaec48a604cf5747c98b11215d83b592e16e0ce0a4370629fe6fe9",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 40
+      },
+      "checkpoint_file_sha256": "4ed307bb33c19ecc8eae50f1058b24801eff7ef2b29b6b2fe66228211c298291",
+      "training_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "evaluation_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "steady_updates_per_second": 13.814350000000001,
+      "actor_state_sha256": "defddbce822296a1ac68189a8f21578a1fff783dbcd9895872f0e173ac9777a8",
+      "actor_digest_origin": "reconstructed from the recorded checkpoint container",
+      "reference_steps": {
+        "dance1_subject1": 6573,
+        "dance1_subject2": 6573,
+        "dance1_subject3": 6573,
+        "dance2_subject1": 11283,
+        "dance2_subject2": 11283,
+        "dance2_subject3": 11283,
+        "dance2_subject4": 11283,
+        "dance2_subject5": 11283,
+        "fallAndGetUp1_subject1": 8410,
+        "fallAndGetUp1_subject4": 8410,
+        "fallAndGetUp1_subject5": 8410,
+        "fallAndGetUp2_subject2": 8195,
+        "fallAndGetUp2_subject3": 8195,
+        "fallAndGetUp3_subject1": 5108,
+        "fight1_subject2": 12243,
+        "fight1_subject3": 12243,
+        "fight1_subject5": 12243,
+        "fightAndSports1_subject1": 12256,
+        "fightAndSports1_subject4": 12256,
+        "jumps1_subject1": 12221,
+        "jumps1_subject2": 12221,
+        "jumps1_subject5": 12221,
+        "run1_subject2": 11890,
+        "run1_subject5": 11890,
+        "run2_subject1": 12240,
+        "run2_subject4": 12240,
+        "sprint1_subject2": 13655,
+        "sprint1_subject4": 13655,
+        "walk1_subject1": 13065,
+        "walk1_subject2": 13065,
+        "walk1_subject5": 13065,
+        "walk2_subject1": 11908,
+        "walk2_subject3": 11908,
+        "walk2_subject4": 11908,
+        "walk3_subject1": 12330,
+        "walk3_subject2": 12330,
+        "walk3_subject3": 12330,
+        "walk3_subject4": 12330,
+        "walk3_subject5": 12330,
+        "walk4_subject1": 8195
+      }
+    },
+    "full1-mirror": {
+      "training_seed": 1,
+      "iterations": 4000,
+      "start_iteration": 0,
+      "simulation_steps": 5125120,
+      "training_process_seconds": 304.57,
+      "evaluation_seconds": 61.724,
+      "completed": 30,
+      "n_clips": 40,
+      "mean_return": 0.5030096769332886,
+      "frame_weighted_return": 0.5213833451271057,
+      "tracking": {
+        "tracked_steps": 392959,
+        "frame_fraction": 0.8908614826569938,
+        "mean_clip_fraction": 0.8585055803452912
+      },
+      "per_clip": {
+        "dance1_subject1": {
+          "norm_return": 0.4628024995326996,
+          "steps": 5343,
+          "failed": true
+        },
+        "dance1_subject2": {
+          "norm_return": 0.5032381415367126,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance1_subject3": {
+          "norm_return": 0.6537749171257019,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance2_subject1": {
+          "norm_return": 0.49110302329063416,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject2": {
+          "norm_return": 0.533298134803772,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject3": {
+          "norm_return": 0.6748715043067932,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject4": {
+          "norm_return": 0.15554019808769226,
+          "steps": 2997,
+          "failed": true
+        },
+        "dance2_subject5": {
+          "norm_return": 0.564749002456665,
+          "steps": 11283,
+          "failed": false
+        },
+        "fallAndGetUp1_subject1": {
+          "norm_return": 0.058653537184000015,
+          "steps": 745,
+          "failed": true
+        },
+        "fallAndGetUp1_subject4": {
+          "norm_return": 0.041897088289260864,
+          "steps": 486,
+          "failed": true
+        },
+        "fallAndGetUp1_subject5": {
+          "norm_return": 0.09295377880334854,
+          "steps": 1493,
+          "failed": true
+        },
+        "fallAndGetUp2_subject2": {
+          "norm_return": 0.12082894146442413,
+          "steps": 1605,
+          "failed": true
+        },
+        "fallAndGetUp2_subject3": {
+          "norm_return": 0.39009422063827515,
+          "steps": 5623,
+          "failed": true
+        },
+        "fallAndGetUp3_subject1": {
+          "norm_return": 0.23485635221004486,
+          "steps": 1815,
+          "failed": true
+        },
+        "fight1_subject2": {
+          "norm_return": 0.5331097841262817,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject3": {
+          "norm_return": 0.46999022364616394,
+          "steps": 10087,
+          "failed": true
+        },
+        "fight1_subject5": {
+          "norm_return": 0.6167470812797546,
+          "steps": 12243,
+          "failed": false
+        },
+        "fightAndSports1_subject1": {
+          "norm_return": 0.5164427161216736,
+          "steps": 12256,
+          "failed": false
+        },
+        "fightAndSports1_subject4": {
+          "norm_return": 0.5314685106277466,
+          "steps": 12256,
+          "failed": false
+        },
+        "jumps1_subject1": {
+          "norm_return": 0.5101979970932007,
+          "steps": 12221,
+          "failed": false
+        },
+        "jumps1_subject2": {
+          "norm_return": 0.4613792300224304,
+          "steps": 10713,
+          "failed": true
+        },
+        "jumps1_subject5": {
+          "norm_return": 0.5687955021858215,
+          "steps": 12221,
+          "failed": false
+        },
+        "run1_subject2": {
+          "norm_return": 0.5681348443031311,
+          "steps": 11890,
+          "failed": false
+        },
+        "run1_subject5": {
+          "norm_return": 0.4676685035228729,
+          "steps": 11890,
+          "failed": false
+        },
+        "run2_subject1": {
+          "norm_return": 0.5640879273414612,
+          "steps": 12240,
+          "failed": false
+        },
+        "run2_subject4": {
+          "norm_return": 0.5532549023628235,
+          "steps": 12240,
+          "failed": false
+        },
+        "sprint1_subject2": {
+          "norm_return": 0.6259760856628418,
+          "steps": 13655,
+          "failed": false
+        },
+        "sprint1_subject4": {
+          "norm_return": 0.6515089869499207,
+          "steps": 13655,
+          "failed": false
+        },
+        "walk1_subject1": {
+          "norm_return": 0.6350364685058594,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject2": {
+          "norm_return": 0.5859683156013489,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject5": {
+          "norm_return": 0.5470382571220398,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk2_subject1": {
+          "norm_return": 0.6446556448936462,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject3": {
+          "norm_return": 0.6525461673736572,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject4": {
+          "norm_return": 0.6600773334503174,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk3_subject1": {
+          "norm_return": 0.6239193081855774,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject2": {
+          "norm_return": 0.6634864807128906,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject3": {
+          "norm_return": 0.6256645917892456,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject4": {
+          "norm_return": 0.6205004453659058,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject5": {
+          "norm_return": 0.5427863597869873,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk4_subject1": {
+          "norm_return": 0.7012831568717957,
+          "steps": 8195,
+          "failed": false
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "3f98e132b9aaec48a604cf5747c98b11215d83b592e16e0ce0a4370629fe6fe9",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 40
+      },
+      "checkpoint_file_sha256": "5bd11bc86759178559d0761bbeb52ec16c42546372ec6d1869be01418e0fa2dc",
+      "training_library_sha256": "17d177ba54ce3ac2d0b99943a7ab370767afdf98ae180664f6a0b5a3cb5d063d",
+      "evaluation_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "steady_updates_per_second": 13.7954,
+      "actor_state_sha256": "c867977dc3773e169fc74b9f4680caa138a0a8af2d4418d0a6e32dd007fd8a16",
+      "actor_digest_origin": "evaluation",
+      "reference_steps": {
+        "dance1_subject1": 6573,
+        "dance1_subject2": 6573,
+        "dance1_subject3": 6573,
+        "dance2_subject1": 11283,
+        "dance2_subject2": 11283,
+        "dance2_subject3": 11283,
+        "dance2_subject4": 11283,
+        "dance2_subject5": 11283,
+        "fallAndGetUp1_subject1": 8410,
+        "fallAndGetUp1_subject4": 8410,
+        "fallAndGetUp1_subject5": 8410,
+        "fallAndGetUp2_subject2": 8195,
+        "fallAndGetUp2_subject3": 8195,
+        "fallAndGetUp3_subject1": 5108,
+        "fight1_subject2": 12243,
+        "fight1_subject3": 12243,
+        "fight1_subject5": 12243,
+        "fightAndSports1_subject1": 12256,
+        "fightAndSports1_subject4": 12256,
+        "jumps1_subject1": 12221,
+        "jumps1_subject2": 12221,
+        "jumps1_subject5": 12221,
+        "run1_subject2": 11890,
+        "run1_subject5": 11890,
+        "run2_subject1": 12240,
+        "run2_subject4": 12240,
+        "sprint1_subject2": 13655,
+        "sprint1_subject4": 13655,
+        "walk1_subject1": 13065,
+        "walk1_subject2": 13065,
+        "walk1_subject5": 13065,
+        "walk2_subject1": 11908,
+        "walk2_subject3": 11908,
+        "walk2_subject4": 11908,
+        "walk3_subject1": 12330,
+        "walk3_subject2": 12330,
+        "walk3_subject3": 12330,
+        "walk3_subject4": 12330,
+        "walk3_subject5": 12330,
+        "walk4_subject1": 8195
+      },
+      "against_compact_4000": {
+        "recovered": [],
+        "regressed": [
+          "fight1_subject3"
+        ],
+        "mean_return_delta": -0.03121546795591712,
+        "tracking_delta": {
+          "tracked_steps": -7793,
+          "frame_fraction": -0.017667195647245615,
+          "mean_clip_fraction": -0.024693910524277163
+        }
+      },
+      "system_memory_samples": {
+        "count": 10,
+        "lowest_available_ram_gib": 35.9,
+        "peak_overall_gpu_mib": 9731
+      }
+    },
+    "full1-continued": {
+      "training_seed": 1,
+      "iterations": 8000,
+      "start_iteration": 4000,
+      "simulation_steps": 10250240,
+      "training_process_seconds": 304.121,
+      "evaluation_seconds": 61.975,
+      "completed": 33,
+      "n_clips": 40,
+      "mean_return": 0.5676495432853699,
+      "frame_weighted_return": 0.5846547484397888,
+      "tracking": {
+        "tracked_steps": 414092,
+        "frame_fraction": 0.9387712536839719,
+        "mean_clip_fraction": 0.9137796265108584
+      },
+      "per_clip": {
+        "dance1_subject1": {
+          "norm_return": 0.5319192409515381,
+          "steps": 5353,
+          "failed": true
+        },
+        "dance1_subject2": {
+          "norm_return": 0.6182278990745544,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance1_subject3": {
+          "norm_return": 0.6394686102867126,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance2_subject1": {
+          "norm_return": 0.5335097908973694,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject2": {
+          "norm_return": 0.5884761214256287,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject3": {
+          "norm_return": 0.6893119812011719,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject4": {
+          "norm_return": 0.615021288394928,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject5": {
+          "norm_return": 0.6071687936782837,
+          "steps": 11283,
+          "failed": false
+        },
+        "fallAndGetUp1_subject1": {
+          "norm_return": 0.47955241799354553,
+          "steps": 8410,
+          "failed": false
+        },
+        "fallAndGetUp1_subject4": {
+          "norm_return": 0.06088078394532204,
+          "steps": 815,
+          "failed": true
+        },
+        "fallAndGetUp1_subject5": {
+          "norm_return": 0.04493531584739685,
+          "steps": 461,
+          "failed": true
+        },
+        "fallAndGetUp2_subject2": {
+          "norm_return": 0.454222172498703,
+          "steps": 7098,
+          "failed": true
+        },
+        "fallAndGetUp2_subject3": {
+          "norm_return": 0.13721032440662384,
+          "steps": 1607,
+          "failed": true
+        },
+        "fallAndGetUp3_subject1": {
+          "norm_return": 0.3382869064807892,
+          "steps": 2758,
+          "failed": true
+        },
+        "fight1_subject2": {
+          "norm_return": 0.5862371325492859,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject3": {
+          "norm_return": 0.591848611831665,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject5": {
+          "norm_return": 0.5868000984191895,
+          "steps": 12243,
+          "failed": false
+        },
+        "fightAndSports1_subject1": {
+          "norm_return": 0.7133336663246155,
+          "steps": 12256,
+          "failed": false
+        },
+        "fightAndSports1_subject4": {
+          "norm_return": 0.5587945580482483,
+          "steps": 12256,
+          "failed": false
+        },
+        "jumps1_subject1": {
+          "norm_return": 0.4939363896846771,
+          "steps": 12221,
+          "failed": false
+        },
+        "jumps1_subject2": {
+          "norm_return": 0.5229105353355408,
+          "steps": 12012,
+          "failed": true
+        },
+        "jumps1_subject5": {
+          "norm_return": 0.586031973361969,
+          "steps": 12221,
+          "failed": false
+        },
+        "run1_subject2": {
+          "norm_return": 0.5551922917366028,
+          "steps": 11890,
+          "failed": false
+        },
+        "run1_subject5": {
+          "norm_return": 0.522253155708313,
+          "steps": 11890,
+          "failed": false
+        },
+        "run2_subject1": {
+          "norm_return": 0.6616294980049133,
+          "steps": 12240,
+          "failed": false
+        },
+        "run2_subject4": {
+          "norm_return": 0.5723647475242615,
+          "steps": 12240,
+          "failed": false
+        },
+        "sprint1_subject2": {
+          "norm_return": 0.6161096692085266,
+          "steps": 13655,
+          "failed": false
+        },
+        "sprint1_subject4": {
+          "norm_return": 0.6181414723396301,
+          "steps": 13655,
+          "failed": false
+        },
+        "walk1_subject1": {
+          "norm_return": 0.7421130537986755,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject2": {
+          "norm_return": 0.7392946481704712,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject5": {
+          "norm_return": 0.6850274205207825,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk2_subject1": {
+          "norm_return": 0.6959882378578186,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject3": {
+          "norm_return": 0.7030917406082153,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject4": {
+          "norm_return": 0.6381893157958984,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk3_subject1": {
+          "norm_return": 0.6228545904159546,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject2": {
+          "norm_return": 0.7600954174995422,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject3": {
+          "norm_return": 0.6819034218788147,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject4": {
+          "norm_return": 0.7077909708023071,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject5": {
+          "norm_return": 0.5355371832847595,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk4_subject1": {
+          "norm_return": 0.6703206300735474,
+          "steps": 8195,
+          "failed": false
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "3f98e132b9aaec48a604cf5747c98b11215d83b592e16e0ce0a4370629fe6fe9",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 40
+      },
+      "checkpoint_file_sha256": "e32a9bab48b3f24f59c92d7f649b0f83539103aa26e1a1ae3ceaecb343efab76",
+      "training_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "evaluation_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "steady_updates_per_second": 13.8198,
+      "actor_state_sha256": "b98a08834767e45abbbd6deaa0187d81b90401801379a0505848f942cbe22723",
+      "actor_digest_origin": "evaluation",
+      "failure_details": {
+        "height_threshold_m": 0.25,
+        "up_z_threshold": 0.8,
+        "per_clip": {
+          "fallAndGetUp1_subject5": {
+            "frame": 461,
+            "reference_height_m": 0.66796875,
+            "simulated_height_m": 0.6661928296089172,
+            "reference_up_z": 0.6315007209777832,
+            "simulated_up_z": -0.1851717233657837,
+            "height_exceeded": false,
+            "tilt_exceeded": true
+          },
+          "fallAndGetUp1_subject4": {
+            "frame": 815,
+            "reference_height_m": 0.548828125,
+            "simulated_height_m": 0.29740798473358154,
+            "reference_up_z": 0.42530161142349243,
+            "simulated_up_z": -0.020453691482543945,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          },
+          "fallAndGetUp2_subject3": {
+            "frame": 1607,
+            "reference_height_m": 0.4443359375,
+            "simulated_height_m": 0.19350311160087585,
+            "reference_up_z": 0.9500049948692322,
+            "simulated_up_z": 0.7247037887573242,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          },
+          "fallAndGetUp3_subject1": {
+            "frame": 2758,
+            "reference_height_m": 0.671875,
+            "simulated_height_m": 0.40116897225379944,
+            "reference_up_z": 0.7571513652801514,
+            "simulated_up_z": 0.1958010196685791,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          },
+          "dance1_subject1": {
+            "frame": 5353,
+            "reference_height_m": 0.81201171875,
+            "simulated_height_m": 0.5379332900047302,
+            "reference_up_z": -0.639008641242981,
+            "simulated_up_z": -0.3614388704299927,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          },
+          "fallAndGetUp2_subject2": {
+            "frame": 7098,
+            "reference_height_m": 0.552734375,
+            "simulated_height_m": 0.2776617705821991,
+            "reference_up_z": 0.4009218215942383,
+            "simulated_up_z": 0.2147897481918335,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          },
+          "jumps1_subject2": {
+            "frame": 12012,
+            "reference_height_m": 0.147705078125,
+            "simulated_height_m": 0.16602224111557007,
+            "reference_up_z": 0.6974536180496216,
+            "simulated_up_z": -0.1148601770401001,
+            "height_exceeded": false,
+            "tilt_exceeded": true
+          }
+        }
+      },
+      "reference_steps": {
+        "dance1_subject1": 6573,
+        "dance1_subject2": 6573,
+        "dance1_subject3": 6573,
+        "dance2_subject1": 11283,
+        "dance2_subject2": 11283,
+        "dance2_subject3": 11283,
+        "dance2_subject4": 11283,
+        "dance2_subject5": 11283,
+        "fallAndGetUp1_subject1": 8410,
+        "fallAndGetUp1_subject4": 8410,
+        "fallAndGetUp1_subject5": 8410,
+        "fallAndGetUp2_subject2": 8195,
+        "fallAndGetUp2_subject3": 8195,
+        "fallAndGetUp3_subject1": 5108,
+        "fight1_subject2": 12243,
+        "fight1_subject3": 12243,
+        "fight1_subject5": 12243,
+        "fightAndSports1_subject1": 12256,
+        "fightAndSports1_subject4": 12256,
+        "jumps1_subject1": 12221,
+        "jumps1_subject2": 12221,
+        "jumps1_subject5": 12221,
+        "run1_subject2": 11890,
+        "run1_subject5": 11890,
+        "run2_subject1": 12240,
+        "run2_subject4": 12240,
+        "sprint1_subject2": 13655,
+        "sprint1_subject4": 13655,
+        "walk1_subject1": 13065,
+        "walk1_subject2": 13065,
+        "walk1_subject5": 13065,
+        "walk2_subject1": 11908,
+        "walk2_subject3": 11908,
+        "walk2_subject4": 11908,
+        "walk3_subject1": 12330,
+        "walk3_subject2": 12330,
+        "walk3_subject3": 12330,
+        "walk3_subject4": 12330,
+        "walk3_subject5": 12330,
+        "walk4_subject1": 8195
+      },
+      "against_compact_4000": {
+        "recovered": [
+          "dance2_subject4",
+          "fallAndGetUp1_subject1"
+        ],
+        "regressed": [],
+        "mean_return_delta": 0.0334244298748672,
+        "tracking_delta": {
+          "tracked_steps": 13340,
+          "frame_fraction": 0.030242575379732406,
+          "mean_clip_fraction": 0.03058013564129003
+        }
+      },
+      "system_memory_samples": {
+        "count": 10,
+        "lowest_available_ram_gib": 35.83,
+        "peak_overall_gpu_mib": 9483
+      }
+    },
+    "full1-mean4": {
+      "training_seed": 1,
+      "iterations": 4000,
+      "start_iteration": 0,
+      "simulation_steps": 5125120,
+      "training_process_seconds": 304.426,
+      "evaluation_seconds": 61.423,
+      "completed": 31,
+      "n_clips": 40,
+      "mean_return": 0.5304030776023865,
+      "frame_weighted_return": 0.5516878962516785,
+      "tracking": {
+        "tracked_steps": 393276,
+        "frame_fraction": 0.8915801405576966,
+        "mean_clip_fraction": 0.856440712253778
+      },
+      "per_clip": {
+        "dance1_subject1": {
+          "norm_return": 0.5542569160461426,
+          "steps": 5346,
+          "failed": true
+        },
+        "dance1_subject2": {
+          "norm_return": 0.5734546184539795,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance1_subject3": {
+          "norm_return": 0.6287667751312256,
+          "steps": 6573,
+          "failed": false
+        },
+        "dance2_subject1": {
+          "norm_return": 0.5549615621566772,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject2": {
+          "norm_return": 0.6023383140563965,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject3": {
+          "norm_return": 0.6860347986221313,
+          "steps": 11283,
+          "failed": false
+        },
+        "dance2_subject4": {
+          "norm_return": 0.14611941576004028,
+          "steps": 2996,
+          "failed": true
+        },
+        "dance2_subject5": {
+          "norm_return": 0.5968097448348999,
+          "steps": 11283,
+          "failed": false
+        },
+        "fallAndGetUp1_subject1": {
+          "norm_return": 0.03765265643596649,
+          "steps": 429,
+          "failed": true
+        },
+        "fallAndGetUp1_subject4": {
+          "norm_return": 0.04314884915947914,
+          "steps": 486,
+          "failed": true
+        },
+        "fallAndGetUp1_subject5": {
+          "norm_return": 0.07824032008647919,
+          "steps": 1501,
+          "failed": true
+        },
+        "fallAndGetUp2_subject2": {
+          "norm_return": 0.13148224353790283,
+          "steps": 1659,
+          "failed": true
+        },
+        "fallAndGetUp2_subject3": {
+          "norm_return": 0.2184472233057022,
+          "steps": 3122,
+          "failed": true
+        },
+        "fallAndGetUp3_subject1": {
+          "norm_return": 0.24620689451694489,
+          "steps": 1827,
+          "failed": true
+        },
+        "fight1_subject2": {
+          "norm_return": 0.5106973648071289,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject3": {
+          "norm_return": 0.5831617116928101,
+          "steps": 12243,
+          "failed": false
+        },
+        "fight1_subject5": {
+          "norm_return": 0.6830766201019287,
+          "steps": 12243,
+          "failed": false
+        },
+        "fightAndSports1_subject1": {
+          "norm_return": 0.6388981938362122,
+          "steps": 12256,
+          "failed": false
+        },
+        "fightAndSports1_subject4": {
+          "norm_return": 0.5462685227394104,
+          "steps": 12256,
+          "failed": false
+        },
+        "jumps1_subject1": {
+          "norm_return": 0.6207897067070007,
+          "steps": 12221,
+          "failed": false
+        },
+        "jumps1_subject2": {
+          "norm_return": 0.5349094271659851,
+          "steps": 11615,
+          "failed": true
+        },
+        "jumps1_subject5": {
+          "norm_return": 0.5860844254493713,
+          "steps": 12221,
+          "failed": false
+        },
+        "run1_subject2": {
+          "norm_return": 0.6117174625396729,
+          "steps": 11890,
+          "failed": false
+        },
+        "run1_subject5": {
+          "norm_return": 0.41715019941329956,
+          "steps": 11890,
+          "failed": false
+        },
+        "run2_subject1": {
+          "norm_return": 0.5889878869056702,
+          "steps": 12240,
+          "failed": false
+        },
+        "run2_subject4": {
+          "norm_return": 0.5273887515068054,
+          "steps": 12240,
+          "failed": false
+        },
+        "sprint1_subject2": {
+          "norm_return": 0.6835411190986633,
+          "steps": 13655,
+          "failed": false
+        },
+        "sprint1_subject4": {
+          "norm_return": 0.6450406908988953,
+          "steps": 13655,
+          "failed": false
+        },
+        "walk1_subject1": {
+          "norm_return": 0.6582080721855164,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject2": {
+          "norm_return": 0.6533854603767395,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk1_subject5": {
+          "norm_return": 0.5969987511634827,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk2_subject1": {
+          "norm_return": 0.6723801493644714,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject3": {
+          "norm_return": 0.6744032502174377,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk2_subject4": {
+          "norm_return": 0.6717442274093628,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk3_subject1": {
+          "norm_return": 0.6369631290435791,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject2": {
+          "norm_return": 0.7222192287445068,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject3": {
+          "norm_return": 0.6232001781463623,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject4": {
+          "norm_return": 0.7076735496520996,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk3_subject5": {
+          "norm_return": 0.6212782263755798,
+          "steps": 12330,
+          "failed": false
+        },
+        "walk4_subject1": {
+          "norm_return": 0.7020355463027954,
+          "steps": 8195,
+          "failed": false
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "3f98e132b9aaec48a604cf5747c98b11215d83b592e16e0ce0a4370629fe6fe9",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 40
+      },
+      "checkpoint_file_sha256": "4e31392ee5e7a86c0efcdca2e0e5a9c2e6add3ee38acc80c379f4fb353f80766",
+      "training_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "evaluation_library_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+      "steady_updates_per_second": 13.814350000000001,
+      "actor_state_sha256": "d2f088b6697369b8e553071817a6386bb6a1c2b2ce98328078a19b4c638e2875",
+      "actor_digest_origin": "evaluation",
+      "averaged_checkpoints": [
+        {
+          "iteration": 3000,
+          "sha256": "f7cf55b2598289f094e6f2dccc92c2b2515be06b9361aa3b19a11ac47d38acba",
+          "file": "ckpt_003000.pt"
+        },
+        {
+          "iteration": 4000,
+          "sha256": "4ed307bb33c19ecc8eae50f1058b24801eff7ef2b29b6b2fe66228211c298291",
+          "file": "ckpt_004000.pt"
+        }
+      ],
+      "export_seconds": 0.822,
+      "reference_steps": {
+        "dance1_subject1": 6573,
+        "dance1_subject2": 6573,
+        "dance1_subject3": 6573,
+        "dance2_subject1": 11283,
+        "dance2_subject2": 11283,
+        "dance2_subject3": 11283,
+        "dance2_subject4": 11283,
+        "dance2_subject5": 11283,
+        "fallAndGetUp1_subject1": 8410,
+        "fallAndGetUp1_subject4": 8410,
+        "fallAndGetUp1_subject5": 8410,
+        "fallAndGetUp2_subject2": 8195,
+        "fallAndGetUp2_subject3": 8195,
+        "fallAndGetUp3_subject1": 5108,
+        "fight1_subject2": 12243,
+        "fight1_subject3": 12243,
+        "fight1_subject5": 12243,
+        "fightAndSports1_subject1": 12256,
+        "fightAndSports1_subject4": 12256,
+        "jumps1_subject1": 12221,
+        "jumps1_subject2": 12221,
+        "jumps1_subject5": 12221,
+        "run1_subject2": 11890,
+        "run1_subject5": 11890,
+        "run2_subject1": 12240,
+        "run2_subject4": 12240,
+        "sprint1_subject2": 13655,
+        "sprint1_subject4": 13655,
+        "walk1_subject1": 13065,
+        "walk1_subject2": 13065,
+        "walk1_subject5": 13065,
+        "walk2_subject1": 11908,
+        "walk2_subject3": 11908,
+        "walk2_subject4": 11908,
+        "walk3_subject1": 12330,
+        "walk3_subject2": 12330,
+        "walk3_subject3": 12330,
+        "walk3_subject4": 12330,
+        "walk3_subject5": 12330,
+        "walk4_subject1": 8195
+      },
+      "against_compact_4000": {
+        "recovered": [],
+        "regressed": [],
+        "mean_return_delta": -0.0038220674730837347,
+        "tracking_delta": {
+          "tracked_steps": -7476,
+          "frame_fraction": -0.016948537746542813,
+          "mean_clip_fraction": -0.026758778615790346
+        }
+      }
+    },
+    "subject5-base": {
+      "training_seed": 0,
+      "iterations": 4000,
+      "start_iteration": 0,
+      "simulation_steps": 5125120,
+      "training_process_seconds": 331.565,
+      "evaluation_seconds": 67.742,
+      "completed": 6,
+      "n_clips": 7,
+      "mean_return": 0.46190714836120605,
+      "frame_weighted_return": 0.48144295811653137,
+      "tracking": {
+        "tracked_steps": 73471,
+        "frame_fraction": 0.9021266668303823,
+        "mean_clip_fraction": 0.8645999660268389
+      },
+      "per_clip": {
+        "dance2_subject5": {
+          "norm_return": 0.6076023578643799,
+          "steps": 11283,
+          "failed": false
+        },
+        "fallAndGetUp1_subject5": {
+          "norm_return": 0.040611155331134796,
+          "steps": 439,
+          "failed": true
+        },
+        "fight1_subject5": {
+          "norm_return": 0.4547388255596161,
+          "steps": 12243,
+          "failed": false
+        },
+        "jumps1_subject5": {
+          "norm_return": 0.536490261554718,
+          "steps": 12221,
+          "failed": false
+        },
+        "run1_subject5": {
+          "norm_return": 0.4341513216495514,
+          "steps": 11890,
+          "failed": false
+        },
+        "walk1_subject5": {
+          "norm_return": 0.5808047652244568,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk3_subject5": {
+          "norm_return": 0.5789514183998108,
+          "steps": 12330,
+          "failed": false
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "5465424db1b35f9e33124d86b75c60f579942011437b551912090ee11e09c4c2",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 7
+      },
+      "checkpoint_file_sha256": "077cb718172696c4b6cb053939572520841942b6311d4af4ed3fc8b54ef1e48a",
+      "training_library_sha256": "b15e3acd6eb574e57e611830308181f50d3a95e2059181bd07d889d18a504da1",
+      "evaluation_library_sha256": "064221446805193dd049821f40e9cee8155fd3ed52a8cc161f6da430dd9668f7",
+      "steady_updates_per_second": 13.03465,
+      "actor_state_sha256": "db50948b123c8b529d059a0f30651135c59ceec7e1b22693f4b0a968e9502c1e",
+      "actor_digest_origin": "reconstructed from the recorded checkpoint container",
+      "reference_steps": {
+        "dance2_subject5": 11283,
+        "fallAndGetUp1_subject5": 8410,
+        "fight1_subject5": 12243,
+        "jumps1_subject5": 12221,
+        "run1_subject5": 11890,
+        "walk1_subject5": 13065,
+        "walk3_subject5": 12330
+      }
+    },
+    "subject5-mirror": {
+      "training_seed": 0,
+      "iterations": 4000,
+      "start_iteration": 0,
+      "simulation_steps": 5125120,
+      "training_process_seconds": 357.015,
+      "evaluation_seconds": 59.272,
+      "completed": 6,
+      "n_clips": 7,
+      "mean_return": 0.4930044412612915,
+      "frame_weighted_return": 0.5138291716575623,
+      "tracking": {
+        "tracked_steps": 74326,
+        "frame_fraction": 0.9126249355369466,
+        "mean_clip_fraction": 0.8791234924409717
+      },
+      "per_clip": {
+        "dance2_subject5": {
+          "norm_return": 0.5801143646240234,
+          "steps": 11283,
+          "failed": false
+        },
+        "fallAndGetUp1_subject5": {
+          "norm_return": 0.06772041320800781,
+          "steps": 1294,
+          "failed": true
+        },
+        "fight1_subject5": {
+          "norm_return": 0.6283789277076721,
+          "steps": 12243,
+          "failed": false
+        },
+        "jumps1_subject5": {
+          "norm_return": 0.5366885662078857,
+          "steps": 12221,
+          "failed": false
+        },
+        "run1_subject5": {
+          "norm_return": 0.42392298579216003,
+          "steps": 11890,
+          "failed": false
+        },
+        "walk1_subject5": {
+          "norm_return": 0.6375529766082764,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk3_subject5": {
+          "norm_return": 0.5766527652740479,
+          "steps": 12330,
+          "failed": false
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "5465424db1b35f9e33124d86b75c60f579942011437b551912090ee11e09c4c2",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 7
+      },
+      "checkpoint_file_sha256": "3f42ef55cd95f11ba89528a8ff80c1e5237363fbda377f45aa9a087ca7f9e098",
+      "training_library_sha256": "661b0a2513a77c7bca5d717d871a4955a470136881f49cf1ef81fecc97173c32",
+      "evaluation_library_sha256": "064221446805193dd049821f40e9cee8155fd3ed52a8cc161f6da430dd9668f7",
+      "steady_updates_per_second": 13.8079,
+      "actor_state_sha256": "696e38dd9956c6748d2ed2fbe98b1ed0b869f3b36f110291329b0c340a37ab81",
+      "actor_digest_origin": "evaluation",
+      "failure_details": {
+        "height_threshold_m": 0.25,
+        "up_z_threshold": 0.8,
+        "per_clip": {
+          "fallAndGetUp1_subject5": {
+            "frame": 1294,
+            "reference_height_m": 0.404541015625,
+            "simulated_height_m": 0.1453866809606552,
+            "reference_up_z": 0.6393002271652222,
+            "simulated_up_z": 0.9296397566795349,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          }
+        }
+      },
+      "reference_steps": {
+        "dance2_subject5": 11283,
+        "fallAndGetUp1_subject5": 8410,
+        "fight1_subject5": 12243,
+        "jumps1_subject5": 12221,
+        "run1_subject5": 11890,
+        "walk1_subject5": 13065,
+        "walk3_subject5": 12330
+      },
+      "against_compact_4000": {
+        "recovered": [],
+        "regressed": [],
+        "mean_return_delta": 0.03109727054834366,
+        "tracking_delta": {
+          "tracked_steps": 855,
+          "frame_fraction": 0.010498268706564229,
+          "mean_clip_fraction": 0.014523526414132792
+        }
+      },
+      "system_memory_samples": {
+        "count": 12,
+        "lowest_available_ram_gib": 35.73,
+        "peak_overall_gpu_mib": 9543
+      }
+    },
+    "subject5-continued": {
+      "training_seed": 0,
+      "iterations": 8000,
+      "start_iteration": 4000,
+      "simulation_steps": 10250240,
+      "training_process_seconds": 304.322,
+      "evaluation_seconds": 59.483,
+      "completed": 6,
+      "n_clips": 7,
+      "mean_return": 0.4954156279563904,
+      "frame_weighted_return": 0.5162293910980225,
+      "tracking": {
+        "tracked_steps": 74103,
+        "frame_fraction": 0.909886790599445,
+        "mean_clip_fraction": 0.8753354849668762
+      },
+      "per_clip": {
+        "dance2_subject5": {
+          "norm_return": 0.5944632291793823,
+          "steps": 11283,
+          "failed": false
+        },
+        "fallAndGetUp1_subject5": {
+          "norm_return": 0.06439045071601868,
+          "steps": 1071,
+          "failed": true
+        },
+        "fight1_subject5": {
+          "norm_return": 0.5190116167068481,
+          "steps": 12243,
+          "failed": false
+        },
+        "jumps1_subject5": {
+          "norm_return": 0.5805783271789551,
+          "steps": 12221,
+          "failed": false
+        },
+        "run1_subject5": {
+          "norm_return": 0.48578980565071106,
+          "steps": 11890,
+          "failed": false
+        },
+        "walk1_subject5": {
+          "norm_return": 0.6536429524421692,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk3_subject5": {
+          "norm_return": 0.5700330138206482,
+          "steps": 12330,
+          "failed": false
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "5465424db1b35f9e33124d86b75c60f579942011437b551912090ee11e09c4c2",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 7
+      },
+      "checkpoint_file_sha256": "da30d90362a7b2d84400b1c230c507c145cb3aa738d37c000a743848671d65af",
+      "training_library_sha256": "b15e3acd6eb574e57e611830308181f50d3a95e2059181bd07d889d18a504da1",
+      "evaluation_library_sha256": "064221446805193dd049821f40e9cee8155fd3ed52a8cc161f6da430dd9668f7",
+      "steady_updates_per_second": 13.81345,
+      "actor_state_sha256": "93124ca6854a5951a5305d629c7833cd64499074748d4005acef666bbdde0cfa",
+      "actor_digest_origin": "evaluation",
+      "failure_details": {
+        "height_threshold_m": 0.25,
+        "up_z_threshold": 0.8,
+        "per_clip": {
+          "fallAndGetUp1_subject5": {
+            "frame": 1071,
+            "reference_height_m": 0.434814453125,
+            "simulated_height_m": 0.1691359281539917,
+            "reference_up_z": 0.39139848947525024,
+            "simulated_up_z": 0.07112109661102295,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          }
+        }
+      },
+      "reference_steps": {
+        "dance2_subject5": 11283,
+        "fallAndGetUp1_subject5": 8410,
+        "fight1_subject5": 12243,
+        "jumps1_subject5": 12221,
+        "run1_subject5": 11890,
+        "walk1_subject5": 13065,
+        "walk3_subject5": 12330
+      },
+      "against_compact_4000": {
+        "recovered": [],
+        "regressed": [],
+        "mean_return_delta": 0.03350847001586642,
+        "tracking_delta": {
+          "tracked_steps": 632,
+          "frame_fraction": 0.0077601237690626546,
+          "mean_clip_fraction": 0.010735518940037325
+        }
+      },
+      "system_memory_samples": {
+        "count": 10,
+        "lowest_available_ram_gib": 35.97,
+        "peak_overall_gpu_mib": 9475
+      }
+    },
+    "subject5-mean4": {
+      "training_seed": 0,
+      "iterations": 4000,
+      "start_iteration": 0,
+      "simulation_steps": 5125120,
+      "training_process_seconds": 331.565,
+      "evaluation_seconds": 59.312,
+      "completed": 6,
+      "n_clips": 7,
+      "mean_return": 0.47678259015083313,
+      "frame_weighted_return": 0.49709174036979675,
+      "tracking": {
+        "tracked_steps": 73471,
+        "frame_fraction": 0.9021266668303823,
+        "mean_clip_fraction": 0.8645999660268389
+      },
+      "per_clip": {
+        "dance2_subject5": {
+          "norm_return": 0.6113923788070679,
+          "steps": 11283,
+          "failed": false
+        },
+        "fallAndGetUp1_subject5": {
+          "norm_return": 0.0395081453025341,
+          "steps": 439,
+          "failed": true
+        },
+        "fight1_subject5": {
+          "norm_return": 0.5094097256660461,
+          "steps": 12243,
+          "failed": false
+        },
+        "jumps1_subject5": {
+          "norm_return": 0.5542721748352051,
+          "steps": 12221,
+          "failed": false
+        },
+        "run1_subject5": {
+          "norm_return": 0.41154760122299194,
+          "steps": 11890,
+          "failed": false
+        },
+        "walk1_subject5": {
+          "norm_return": 0.5630691051483154,
+          "steps": 13065,
+          "failed": false
+        },
+        "walk3_subject5": {
+          "norm_return": 0.6482788920402527,
+          "steps": 12330,
+          "failed": false
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "5465424db1b35f9e33124d86b75c60f579942011437b551912090ee11e09c4c2",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 7
+      },
+      "checkpoint_file_sha256": "048eeb2f496b191ecf5b64243b31dc0fb4b9a99d160062ced57906ad9c2becde",
+      "training_library_sha256": "b15e3acd6eb574e57e611830308181f50d3a95e2059181bd07d889d18a504da1",
+      "evaluation_library_sha256": "064221446805193dd049821f40e9cee8155fd3ed52a8cc161f6da430dd9668f7",
+      "steady_updates_per_second": 13.03465,
+      "actor_state_sha256": "3a8913ab65937d6515197cbe6726631761b4cd1cb0bbc473c6dde914ac52cc62",
+      "actor_digest_origin": "evaluation",
+      "averaged_checkpoints": [
+        {
+          "iteration": 3000,
+          "sha256": "15f2dad00d0624718d504ca536b454a520eeeeb1a87748c737cd3c7a05327370",
+          "file": "ckpt_003000.pt"
+        },
+        {
+          "iteration": 4000,
+          "sha256": "077cb718172696c4b6cb053939572520841942b6311d4af4ed3fc8b54ef1e48a",
+          "file": "ckpt_004000.pt"
+        }
+      ],
+      "export_seconds": 0.873,
+      "failure_details": {
+        "height_threshold_m": 0.25,
+        "up_z_threshold": 0.8,
+        "per_clip": {
+          "fallAndGetUp1_subject5": {
+            "frame": 439,
+            "reference_height_m": 0.437744140625,
+            "simulated_height_m": 0.1706995815038681,
+            "reference_up_z": 0.4423760771751404,
+            "simulated_up_z": 0.2286474108695984,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          }
+        }
+      },
+      "reference_steps": {
+        "dance2_subject5": 11283,
+        "fallAndGetUp1_subject5": 8410,
+        "fight1_subject5": 12243,
+        "jumps1_subject5": 12221,
+        "run1_subject5": 11890,
+        "walk1_subject5": 13065,
+        "walk3_subject5": 12330
+      },
+      "against_compact_4000": {
+        "recovered": [],
+        "regressed": [],
+        "mean_return_delta": 0.014875416776963643,
+        "tracking_delta": {
+          "tracked_steps": 0,
+          "frame_fraction": 0.0,
+          "mean_clip_fraction": 0.0
+        }
+      }
+    },
+    "subject4-base": {
+      "training_seed": 0,
+      "iterations": 4000,
+      "start_iteration": 0,
+      "simulation_steps": 5125120,
+      "training_process_seconds": 356.373,
+      "evaluation_seconds": 80.691,
+      "completed": 4,
+      "n_clips": 7,
+      "mean_return": 0.4363791048526764,
+      "frame_weighted_return": 0.46035248041152954,
+      "tracking": {
+        "tracked_steps": 64057,
+        "frame_fraction": 0.7804025243049634,
+        "mean_clip_fraction": 0.7390911713665308
+      },
+      "per_clip": {
+        "dance2_subject4": {
+          "norm_return": 0.16048046946525574,
+          "steps": 2952,
+          "failed": true
+        },
+        "fallAndGetUp1_subject4": {
+          "norm_return": 0.03839898854494095,
+          "steps": 427,
+          "failed": true
+        },
+        "fightAndSports1_subject4": {
+          "norm_return": 0.5971890687942505,
+          "steps": 12256,
+          "failed": false
+        },
+        "run2_subject4": {
+          "norm_return": 0.47807058691978455,
+          "steps": 12240,
+          "failed": false
+        },
+        "sprint1_subject4": {
+          "norm_return": 0.5971570014953613,
+          "steps": 13655,
+          "failed": false
+        },
+        "walk2_subject4": {
+          "norm_return": 0.6224947571754456,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk3_subject4": {
+          "norm_return": 0.56086266040802,
+          "steps": 10619,
+          "failed": true
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "1f065a854d16e1054b8bd02e358305fa7f8bd2e57177435ce339a72fa6ccc139",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 7
+      },
+      "checkpoint_file_sha256": "f6179a21b44d199388244a82d9fa3b0336d6be14bcf0d18faf1c8581ec890d37",
+      "training_library_sha256": "4e081d1bdcb58039f6c25b8aee7fb098c9b27c2f997b209ce8f2bf5a380fad0c",
+      "evaluation_library_sha256": "20d4454b2aebaf515e103eca0772e8b64e43ae2d93b72898daef929a95978ce6",
+      "steady_updates_per_second": 13.8275,
+      "actor_state_sha256": "932c0b6cd87c55756fca1de25e205bf07c037f15e7d458cd1f828c5d93e6ed12",
+      "actor_digest_origin": "evaluation",
+      "failure_details": {
+        "height_threshold_m": 0.25,
+        "up_z_threshold": 0.8,
+        "per_clip": {
+          "fallAndGetUp1_subject4": {
+            "frame": 427,
+            "reference_height_m": 0.19482421875,
+            "simulated_height_m": 0.44990456104278564,
+            "reference_up_z": 0.2908402681350708,
+            "simulated_up_z": 0.07738262414932251,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          },
+          "dance2_subject4": {
+            "frame": 2952,
+            "reference_height_m": 0.1358642578125,
+            "simulated_height_m": 0.3584398925304413,
+            "reference_up_z": -0.17725133895874023,
+            "simulated_up_z": 0.6386134624481201,
+            "height_exceeded": false,
+            "tilt_exceeded": true
+          },
+          "walk3_subject4": {
+            "frame": 10619,
+            "reference_height_m": 0.1256103515625,
+            "simulated_height_m": 0.09286493808031082,
+            "reference_up_z": 0.8581789135932922,
+            "simulated_up_z": 0.04587036371231079,
+            "height_exceeded": false,
+            "tilt_exceeded": true
+          }
+        }
+      },
+      "reference_steps": {
+        "dance2_subject4": 11283,
+        "fallAndGetUp1_subject4": 8410,
+        "fightAndSports1_subject4": 12256,
+        "run2_subject4": 12240,
+        "sprint1_subject4": 13655,
+        "walk2_subject4": 11908,
+        "walk3_subject4": 12330
+      },
+      "system_memory_samples": {
+        "count": 12,
+        "lowest_available_ram_gib": 35.72,
+        "peak_overall_gpu_mib": 9479
+      }
+    },
+    "subject4-mirror": {
+      "training_seed": 0,
+      "iterations": 4000,
+      "start_iteration": 0,
+      "simulation_steps": 5125120,
+      "training_process_seconds": 356.912,
+      "evaluation_seconds": 61.59,
+      "completed": 4,
+      "n_clips": 7,
+      "mean_return": 0.43339404463768005,
+      "frame_weighted_return": 0.4571920931339264,
+      "tracking": {
+        "tracked_steps": 64080,
+        "frame_fraction": 0.7806827319022441,
+        "mean_clip_fraction": 0.7396880305418716
+      },
+      "per_clip": {
+        "dance2_subject4": {
+          "norm_return": 0.14649467170238495,
+          "steps": 2978,
+          "failed": true
+        },
+        "fallAndGetUp1_subject4": {
+          "norm_return": 0.0408393070101738,
+          "steps": 483,
+          "failed": true
+        },
+        "fightAndSports1_subject4": {
+          "norm_return": 0.536437451839447,
+          "steps": 12256,
+          "failed": false
+        },
+        "run2_subject4": {
+          "norm_return": 0.5337699055671692,
+          "steps": 12240,
+          "failed": false
+        },
+        "sprint1_subject4": {
+          "norm_return": 0.5987678170204163,
+          "steps": 13655,
+          "failed": false
+        },
+        "walk2_subject4": {
+          "norm_return": 0.642552375793457,
+          "steps": 11908,
+          "failed": false
+        },
+        "walk3_subject4": {
+          "norm_return": 0.5348963737487793,
+          "steps": 10560,
+          "failed": true
+        }
+      },
+      "evaluation_protocol": {
+        "backend": "mjwarp",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "1f065a854d16e1054b8bd02e358305fa7f8bd2e57177435ce339a72fa6ccc139",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 7
+      },
+      "checkpoint_file_sha256": "e927fb850510562726c2a041da603ac137cd737ae57c1d0b798d72f942614871",
+      "training_library_sha256": "050dee0b197d7506b9374b77bf300b67ccce537ea50bcaa984e39ad861c61735",
+      "evaluation_library_sha256": "20d4454b2aebaf515e103eca0772e8b64e43ae2d93b72898daef929a95978ce6",
+      "steady_updates_per_second": 13.8158,
+      "actor_state_sha256": "364ad98b439e6c3f4eb6b96c7d2f0f43c39f9de6415126dd78442eaeb548f28c",
+      "actor_digest_origin": "evaluation",
+      "failure_details": {
+        "height_threshold_m": 0.25,
+        "up_z_threshold": 0.8,
+        "per_clip": {
+          "fallAndGetUp1_subject4": {
+            "frame": 483,
+            "reference_height_m": 0.50341796875,
+            "simulated_height_m": 0.238626629114151,
+            "reference_up_z": 0.4373598098754883,
+            "simulated_up_z": -0.14079511165618896,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          },
+          "dance2_subject4": {
+            "frame": 2978,
+            "reference_height_m": 0.353271484375,
+            "simulated_height_m": 0.09876402467489243,
+            "reference_up_z": -0.9535171985626221,
+            "simulated_up_z": -0.20159316062927246,
+            "height_exceeded": true,
+            "tilt_exceeded": false
+          },
+          "walk3_subject4": {
+            "frame": 10560,
+            "reference_height_m": 0.135009765625,
+            "simulated_height_m": 0.10376214981079102,
+            "reference_up_z": 0.8278756141662598,
+            "simulated_up_z": 0.013293623924255371,
+            "height_exceeded": false,
+            "tilt_exceeded": true
+          }
+        }
+      },
+      "reference_steps": {
+        "dance2_subject4": 11283,
+        "fallAndGetUp1_subject4": 8410,
+        "fightAndSports1_subject4": 12256,
+        "run2_subject4": 12240,
+        "sprint1_subject4": 13655,
+        "walk2_subject4": 11908,
+        "walk3_subject4": 12330
+      },
+      "against_compact_4000": {
+        "recovered": [],
+        "regressed": [],
+        "mean_return_delta": -0.0029850900173187256,
+        "tracking_delta": {
+          "tracked_steps": 23,
+          "frame_fraction": 0.00028020759728075717,
+          "mean_clip_fraction": 0.0005968591753408026
+        }
+      },
+      "system_memory_samples": {
+        "count": 12,
+        "lowest_available_ram_gib": 35.77,
+        "peak_overall_gpu_mib": 9557
+      }
+    }
+  },
+  "phase_rollouts_cpu": {
+    "standard": {
+      "seconds": 46.608359584992286,
+      "per_clip": {
+        "dance2_subject4__0_3400": {
+          "norm_return": 0.5613548159599304,
+          "steps": 3061,
+          "failed": true
+        },
+        "dance2_subject4__350_850": {
+          "norm_return": 0.8521126508712769,
+          "steps": 499,
+          "failed": false
+        },
+        "dance2_subject4__2200_3400": {
+          "norm_return": 0.35810521245002747,
+          "steps": 858,
+          "failed": true
+        },
+        "dance2_subject4__2850_3400": {
+          "norm_return": 0.40852686762809753,
+          "steps": 549,
+          "failed": false
+        },
+        "dance2_subject4__2925_3400": {
+          "norm_return": 0.026608070358633995,
+          "steps": 135,
+          "failed": true
+        },
+        "dance2_subject4__3120_3620": {
+          "norm_return": 0.7515637874603271,
+          "steps": 499,
+          "failed": false
+        }
+      },
+      "reference_steps": {
+        "dance2_subject4__0_3400": 3399,
+        "dance2_subject4__350_850": 499,
+        "dance2_subject4__2200_3400": 1199,
+        "dance2_subject4__2850_3400": 549,
+        "dance2_subject4__2925_3400": 474,
+        "dance2_subject4__3120_3620": 499
+      },
+      "tracking": {
+        "tracked_steps": 5601,
+        "frame_fraction": 0.846200332376492,
+        "mean_clip_fraction": 0.8168275741325228
+      },
+      "evaluation_protocol": {
+        "backend": "mujoco",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "8eb0b3d55ae79fee93c66293d6341ca45aabc8b5299843d3c4682ea24b468cdf",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 6
+      },
+      "actor_state_sha256": "ff3bb5f3a81707d915376add0205e2f6d0031179332baa8c9358b7842837eff7"
+    },
+    "compact": {
+      "seconds": 16.29475592804374,
+      "per_clip": {
+        "dance2_subject4__0_3400": {
+          "norm_return": 0.5418243408203125,
+          "steps": 3078,
+          "failed": true
+        },
+        "dance2_subject4__350_850": {
+          "norm_return": 0.7825738787651062,
+          "steps": 499,
+          "failed": false
+        },
+        "dance2_subject4__2200_3400": {
+          "norm_return": 0.4299750030040741,
+          "steps": 876,
+          "failed": true
+        },
+        "dance2_subject4__2850_3400": {
+          "norm_return": 0.14758752286434174,
+          "steps": 227,
+          "failed": true
+        },
+        "dance2_subject4__2925_3400": {
+          "norm_return": 0.031604405492544174,
+          "steps": 153,
+          "failed": true
+        },
+        "dance2_subject4__3120_3620": {
+          "norm_return": 0.7058548927307129,
+          "steps": 499,
+          "failed": false
+        }
+      },
+      "reference_steps": {
+        "dance2_subject4__0_3400": 3399,
+        "dance2_subject4__350_850": 499,
+        "dance2_subject4__2200_3400": 1199,
+        "dance2_subject4__2850_3400": 549,
+        "dance2_subject4__2925_3400": 474,
+        "dance2_subject4__3120_3620": 499
+      },
+      "tracking": {
+        "tracked_steps": 5332,
+        "frame_fraction": 0.8055597522284333,
+        "mean_clip_fraction": 0.728738860434833
+      },
+      "evaluation_protocol": {
+        "backend": "mujoco",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "8eb0b3d55ae79fee93c66293d6341ca45aabc8b5299843d3c4682ea24b468cdf",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 6
+      },
+      "actor_state_sha256": "97f763f317e1256b591798447d6d58cd08c4c66fe427c814cc9bd8f93c0b3794"
+    },
+    "continued": {
+      "seconds": 17.498163245036267,
+      "per_clip": {
+        "dance2_subject4__0_3400": {
+          "norm_return": 0.543339192867279,
+          "steps": 3399,
+          "failed": false
+        },
+        "dance2_subject4__350_850": {
+          "norm_return": 0.854586124420166,
+          "steps": 499,
+          "failed": false
+        },
+        "dance2_subject4__2200_3400": {
+          "norm_return": 0.4116455316543579,
+          "steps": 846,
+          "failed": true
+        },
+        "dance2_subject4__2850_3400": {
+          "norm_return": 0.1494303196668625,
+          "steps": 197,
+          "failed": true
+        },
+        "dance2_subject4__2925_3400": {
+          "norm_return": 0.2643514573574066,
+          "steps": 474,
+          "failed": false
+        },
+        "dance2_subject4__3120_3620": {
+          "norm_return": 0.825025200843811,
+          "steps": 499,
+          "failed": false
+        }
+      },
+      "reference_steps": {
+        "dance2_subject4__0_3400": 3399,
+        "dance2_subject4__350_850": 499,
+        "dance2_subject4__2200_3400": 1199,
+        "dance2_subject4__2850_3400": 549,
+        "dance2_subject4__2925_3400": 474,
+        "dance2_subject4__3120_3620": 499
+      },
+      "tracking": {
+        "tracked_steps": 5914,
+        "frame_fraction": 0.8934884423628947,
+        "mean_clip_fraction": 0.8440703723453008
+      },
+      "evaluation_protocol": {
+        "backend": "mujoco",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "8eb0b3d55ae79fee93c66293d6341ca45aabc8b5299843d3c4682ea24b468cdf",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 6
+      },
+      "actor_state_sha256": "d6775d9f184df8c950de2ed0c78161b20ae6de3e0710588e3fdbbd954d5ea62b"
+    },
+    "mirror": {
+      "seconds": 15.870888878998812,
+      "per_clip": {
+        "dance2_subject4__0_3400": {
+          "norm_return": 0.4887046813964844,
+          "steps": 3000,
+          "failed": true
+        },
+        "dance2_subject4__350_850": {
+          "norm_return": 0.8189008235931396,
+          "steps": 499,
+          "failed": false
+        },
+        "dance2_subject4__2200_3400": {
+          "norm_return": 0.4465077221393585,
+          "steps": 847,
+          "failed": true
+        },
+        "dance2_subject4__2850_3400": {
+          "norm_return": 0.13558758795261383,
+          "steps": 198,
+          "failed": true
+        },
+        "dance2_subject4__2925_3400": {
+          "norm_return": 0.01896817609667778,
+          "steps": 123,
+          "failed": true
+        },
+        "dance2_subject4__3120_3620": {
+          "norm_return": 0.763221800327301,
+          "steps": 499,
+          "failed": false
+        }
+      },
+      "reference_steps": {
+        "dance2_subject4__0_3400": 3399,
+        "dance2_subject4__350_850": 499,
+        "dance2_subject4__2200_3400": 1199,
+        "dance2_subject4__2850_3400": 549,
+        "dance2_subject4__2925_3400": 474,
+        "dance2_subject4__3120_3620": 499
+      },
+      "tracking": {
+        "tracked_steps": 5166,
+        "frame_fraction": 0.7804804351110439,
+        "mean_clip_fraction": 0.7015306600062646
+      },
+      "evaluation_protocol": {
+        "backend": "mujoco",
+        "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+        "motions_sha256": "8eb0b3d55ae79fee93c66293d6341ca45aabc8b5299843d3c4682ea24b468cdf",
+        "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+        "eval_seed": 0,
+        "num_envs": 6
+      },
+      "actor_state_sha256": "0fb7807fb5cf41638e80e97d661a351cf8f9d536900712c0531db7d4ceb4c430"
+    }
+  },
+  "instrumented_replays": {
+    "compact": {
+      "seconds": 16.367191525001545,
+      "identical_uninstrumented_rollout": true,
+      "height_threshold_m": 0.25,
+      "up_z_threshold": 0.8,
+      "per_clip": {
+        "dance2_subject4__2925_3400": {
+          "frame": 153,
+          "reference_height_m": 0.494384765625,
+          "simulated_height_m": 0.22357486188411713,
+          "reference_up_z": 0.7484372854232788,
+          "simulated_up_z": 0.28188252449035645,
+          "height_exceeded": true,
+          "tilt_exceeded": false
+        },
+        "dance2_subject4__2850_3400": {
+          "frame": 227,
+          "reference_height_m": 0.475830078125,
+          "simulated_height_m": 0.209391787648201,
+          "reference_up_z": 0.738477885723114,
+          "simulated_up_z": 0.06461310386657715,
+          "height_exceeded": true,
+          "tilt_exceeded": false
+        },
+        "dance2_subject4__2200_3400": {
+          "frame": 876,
+          "reference_height_m": 0.457763671875,
+          "simulated_height_m": 0.20294979214668274,
+          "reference_up_z": 0.7333269119262695,
+          "simulated_up_z": 0.11985045671463013,
+          "height_exceeded": true,
+          "tilt_exceeded": false
+        },
+        "dance2_subject4__0_3400": {
+          "frame": 3078,
+          "reference_height_m": 0.494384765625,
+          "simulated_height_m": 0.23305629193782806,
+          "reference_up_z": 0.7484372854232788,
+          "simulated_up_z": 0.3176097869873047,
+          "height_exceeded": true,
+          "tilt_exceeded": false
+        }
+      }
+    },
+    "continued": {
+      "seconds": 17.53592714300612,
+      "identical_uninstrumented_rollout": true,
+      "height_threshold_m": 0.25,
+      "up_z_threshold": 0.8,
+      "per_clip": {
+        "dance2_subject4__2850_3400": {
+          "frame": 197,
+          "reference_height_m": 0.388916015625,
+          "simulated_height_m": 0.13504157960414886,
+          "reference_up_z": 0.4572262763977051,
+          "simulated_up_z": -0.29065918922424316,
+          "height_exceeded": true,
+          "tilt_exceeded": false
+        },
+        "dance2_subject4__2200_3400": {
+          "frame": 846,
+          "reference_height_m": 0.368408203125,
+          "simulated_height_m": 0.11550676077604294,
+          "reference_up_z": 0.4461207985877991,
+          "simulated_up_z": 0.5371396541595459,
+          "height_exceeded": true,
+          "tilt_exceeded": false
+        }
+      }
+    }
+  },
+  "phase_library": {
+    "source": "dance2_subject4",
+    "source_sha256": "2f0b926d5b90fd9d5b98b462c50e92310037f91bbcc47bb6706225d3a7e53c02",
+    "library_sha256": "2e5e2699cae1eb6b691dd742e1bd6cd5481b628e069e42ac39b68fc7afe6d937",
+    "ranges": {
+      "dance2_subject4__0_3400": [
+        0,
+        3400
+      ],
+      "dance2_subject4__350_850": [
+        350,
+        850
+      ],
+      "dance2_subject4__2200_3400": [
+        2200,
+        3400
+      ],
+      "dance2_subject4__2850_3400": [
+        2850,
+        3400
+      ],
+      "dance2_subject4__2925_3400": [
+        2925,
+        3400
+      ],
+      "dance2_subject4__3120_3620": [
+        3120,
+        3620
+      ]
+    }
+  },
+  "subject4_split": {
+    "subject4-test-library": {
+      "sources": [
+        "dance2_subject4",
+        "fallAndGetUp1_subject4",
+        "fightAndSports1_subject4",
+        "run2_subject4",
+        "sprint1_subject4",
+        "walk2_subject4",
+        "walk3_subject4"
+      ],
+      "frames": 82089,
+      "clips": 7,
+      "library_sha256": "20d4454b2aebaf515e103eca0772e8b64e43ae2d93b72898daef929a95978ce6"
+    },
+    "subject4-train-library": {
+      "sources": [
+        "dance1_subject1",
+        "dance1_subject2",
+        "dance1_subject3",
+        "dance2_subject1",
+        "dance2_subject2",
+        "dance2_subject3",
+        "dance2_subject5",
+        "fallAndGetUp1_subject1",
+        "fallAndGetUp1_subject5",
+        "fallAndGetUp2_subject2",
+        "fallAndGetUp2_subject3",
+        "fallAndGetUp3_subject1",
+        "fight1_subject2",
+        "fight1_subject3",
+        "fight1_subject5",
+        "fightAndSports1_subject1",
+        "jumps1_subject1",
+        "jumps1_subject2",
+        "jumps1_subject5",
+        "run1_subject2",
+        "run1_subject5",
+        "run2_subject1",
+        "sprint1_subject2",
+        "walk1_subject1",
+        "walk1_subject2",
+        "walk1_subject5",
+        "walk2_subject1",
+        "walk2_subject3",
+        "walk3_subject1",
+        "walk3_subject2",
+        "walk3_subject3",
+        "walk3_subject5",
+        "walk4_subject1"
+      ],
+      "frames": 359051,
+      "clips": 33,
+      "library_sha256": "4e081d1bdcb58039f6c25b8aee7fb098c9b27c2f997b209ce8f2bf5a380fad0c"
+    },
+    "subject4-train-mirror-library": {
+      "sources": [
+        "dance1_subject1",
+        "dance1_subject2",
+        "dance1_subject3",
+        "dance2_subject1",
+        "dance2_subject2",
+        "dance2_subject3",
+        "dance2_subject5",
+        "fallAndGetUp1_subject1",
+        "fallAndGetUp1_subject5",
+        "fallAndGetUp2_subject2",
+        "fallAndGetUp2_subject3",
+        "fallAndGetUp3_subject1",
+        "fight1_subject2",
+        "fight1_subject3",
+        "fight1_subject5",
+        "fightAndSports1_subject1",
+        "jumps1_subject1",
+        "jumps1_subject2",
+        "jumps1_subject5",
+        "run1_subject2",
+        "run1_subject5",
+        "run2_subject1",
+        "sprint1_subject2",
+        "walk1_subject1",
+        "walk1_subject2",
+        "walk1_subject5",
+        "walk2_subject1",
+        "walk2_subject3",
+        "walk3_subject1",
+        "walk3_subject2",
+        "walk3_subject3",
+        "walk3_subject5",
+        "walk4_subject1"
+      ],
+      "frames": 718102,
+      "clips": 66,
+      "library_sha256": "050dee0b197d7506b9374b77bf300b67ccce537ea50bcaa984e39ad861c61735"
+    }
+  },
+  "seed0_continued_export": {
+    "policy": "policy.pt",
+    "iteration": 8000,
+    "source_sha256": "029477746c76defa0256447d3be1e73b6a840e434a4103941b31e1a68e44e74c",
+    "policy_sha256": "7490620d946b97389a70de0fc6cdf22e0975de4bd63959613e9eca7e7d6fa388",
+    "actor_state_sha256": "d6775d9f184df8c950de2ed0c78161b20ae6de3e0710588e3fdbbd954d5ea62b",
+    "source_bytes": 35261157,
+    "policy_bytes": 12497781
+  },
+  "seed1_continued_export": {
+    "policy": "policy.pt",
+    "iteration": 8000,
+    "source_sha256": "e32a9bab48b3f24f59c92d7f649b0f83539103aa26e1a1ae3ceaecb343efab76",
+    "policy_sha256": "2d051dca2deb19eb6c2a4943b88916e067e2563b642df2060cb053e3bbec35c8",
+    "actor_state_sha256": "b98a08834767e45abbbd6deaa0187d81b90401801379a0505848f942cbe22723",
+    "source_bytes": 35261157,
+    "policy_bytes": 12497781
+  },
+  "seed1_repeat": {
+    "norm_return": 0.579204261302948,
+    "norm_return_framew": 0.5922966003417969,
+    "n_failed": 8,
+    "failed": [
+      "dance1_subject1",
+      "fallAndGetUp1_subject4",
+      "fallAndGetUp1_subject5",
+      "fallAndGetUp2_subject2",
+      "fallAndGetUp2_subject3",
+      "fallAndGetUp3_subject1",
+      "fight1_subject2",
+      "jumps1_subject2"
+    ],
+    "per_clip": {
+      "dance1_subject1": {
+        "norm_return": 0.5347692966461182,
+        "steps": 5353,
+        "failed": true
+      },
+      "dance1_subject2": {
+        "norm_return": 0.5811191201210022,
+        "steps": 6573,
+        "failed": false
+      },
+      "dance1_subject3": {
+        "norm_return": 0.7510952949523926,
+        "steps": 6573,
+        "failed": false
+      },
+      "dance2_subject1": {
+        "norm_return": 0.5465430617332458,
+        "steps": 11283,
+        "failed": false
+      },
+      "dance2_subject2": {
+        "norm_return": 0.5724956393241882,
+        "steps": 11283,
+        "failed": false
+      },
+      "dance2_subject3": {
+        "norm_return": 0.6913928985595703,
+        "steps": 11283,
+        "failed": false
+      },
+      "dance2_subject4": {
+        "norm_return": 0.5923154950141907,
+        "steps": 11283,
+        "failed": false
+      },
+      "dance2_subject5": {
+        "norm_return": 0.6053115725517273,
+        "steps": 11283,
+        "failed": false
+      },
+      "fallAndGetUp1_subject1": {
+        "norm_return": 0.5724391341209412,
+        "steps": 8410,
+        "failed": false
+      },
+      "fallAndGetUp1_subject4": {
+        "norm_return": 0.06000087410211563,
+        "steps": 815,
+        "failed": true
+      },
+      "fallAndGetUp1_subject5": {
+        "norm_return": 0.41736462712287903,
+        "steps": 7521,
+        "failed": true
+      },
+      "fallAndGetUp2_subject2": {
+        "norm_return": 0.48733648657798767,
+        "steps": 7098,
+        "failed": true
+      },
+      "fallAndGetUp2_subject3": {
+        "norm_return": 0.2833191156387329,
+        "steps": 3506,
+        "failed": true
+      },
+      "fallAndGetUp3_subject1": {
+        "norm_return": 0.25603869557380676,
+        "steps": 2098,
+        "failed": true
+      },
+      "fight1_subject2": {
+        "norm_return": 0.5517358183860779,
+        "steps": 11129,
+        "failed": true
+      },
+      "fight1_subject3": {
+        "norm_return": 0.6070246696472168,
+        "steps": 12243,
+        "failed": false
+      },
+      "fight1_subject5": {
+        "norm_return": 0.5929957032203674,
+        "steps": 12243,
+        "failed": false
+      },
+      "fightAndSports1_subject1": {
+        "norm_return": 0.5875229239463806,
+        "steps": 12256,
+        "failed": false
+      },
+      "fightAndSports1_subject4": {
+        "norm_return": 0.5646138787269592,
+        "steps": 12256,
+        "failed": false
+      },
+      "jumps1_subject1": {
+        "norm_return": 0.49525752663612366,
+        "steps": 12221,
+        "failed": false
+      },
+      "jumps1_subject2": {
+        "norm_return": 0.5252270698547363,
+        "steps": 12011,
+        "failed": true
+      },
+      "jumps1_subject5": {
+        "norm_return": 0.6155144572257996,
+        "steps": 12221,
+        "failed": false
+      },
+      "run1_subject2": {
+        "norm_return": 0.5502203106880188,
+        "steps": 11890,
+        "failed": false
+      },
+      "run1_subject5": {
+        "norm_return": 0.5119434595108032,
+        "steps": 11890,
+        "failed": false
+      },
+      "run2_subject1": {
+        "norm_return": 0.5702314972877502,
+        "steps": 12240,
+        "failed": false
+      },
+      "run2_subject4": {
+        "norm_return": 0.5679547786712646,
+        "steps": 12240,
+        "failed": false
+      },
+      "sprint1_subject2": {
+        "norm_return": 0.6262079477310181,
+        "steps": 13655,
+        "failed": false
+      },
+      "sprint1_subject4": {
+        "norm_return": 0.6188833117485046,
+        "steps": 13655,
+        "failed": false
+      },
+      "walk1_subject1": {
+        "norm_return": 0.7455528974533081,
+        "steps": 13065,
+        "failed": false
+      },
+      "walk1_subject2": {
+        "norm_return": 0.7456097602844238,
+        "steps": 13065,
+        "failed": false
+      },
+      "walk1_subject5": {
+        "norm_return": 0.6881356239318848,
+        "steps": 13065,
+        "failed": false
+      },
+      "walk2_subject1": {
+        "norm_return": 0.7036855816841125,
+        "steps": 11908,
+        "failed": false
+      },
+      "walk2_subject3": {
+        "norm_return": 0.6799087524414062,
+        "steps": 11908,
+        "failed": false
+      },
+      "walk2_subject4": {
+        "norm_return": 0.6545255780220032,
+        "steps": 11908,
+        "failed": false
+      },
+      "walk3_subject1": {
+        "norm_return": 0.6268886923789978,
+        "steps": 12330,
+        "failed": false
+      },
+      "walk3_subject2": {
+        "norm_return": 0.761896550655365,
+        "steps": 12330,
+        "failed": false
+      },
+      "walk3_subject3": {
+        "norm_return": 0.7030351758003235,
+        "steps": 12330,
+        "failed": false
+      },
+      "walk3_subject4": {
+        "norm_return": 0.7178096771240234,
+        "steps": 12330,
+        "failed": false
+      },
+      "walk3_subject5": {
+        "norm_return": 0.5371323823928833,
+        "steps": 12330,
+        "failed": false
+      },
+      "walk4_subject1": {
+        "norm_return": 0.6671169996261597,
+        "steps": 8195,
+        "failed": false
+      }
+    },
+    "failure_details": {
+      "height_threshold_m": 0.25,
+      "up_z_threshold": 0.8,
+      "per_clip": {
+        "fallAndGetUp1_subject4": {
+          "frame": 815,
+          "reference_height_m": 0.548828125,
+          "simulated_height_m": 0.26729491353034973,
+          "reference_up_z": 0.42530161142349243,
+          "simulated_up_z": -0.17080163955688477,
+          "height_exceeded": true,
+          "tilt_exceeded": false
+        },
+        "fallAndGetUp3_subject1": {
+          "frame": 2098,
+          "reference_height_m": 0.71240234375,
+          "simulated_height_m": 0.4561751186847687,
+          "reference_up_z": 0.9904384613037109,
+          "simulated_up_z": 0.8296838402748108,
+          "height_exceeded": true,
+          "tilt_exceeded": false
+        },
+        "fallAndGetUp2_subject3": {
+          "frame": 3506,
+          "reference_height_m": 0.419921875,
+          "simulated_height_m": 0.1686450093984604,
+          "reference_up_z": 0.6895816326141357,
+          "simulated_up_z": 0.7241629362106323,
+          "height_exceeded": true,
+          "tilt_exceeded": false
+        },
+        "dance1_subject1": {
+          "frame": 5353,
+          "reference_height_m": 0.81201171875,
+          "simulated_height_m": 0.5427157282829285,
+          "reference_up_z": -0.639008641242981,
+          "simulated_up_z": -0.34284746646881104,
+          "height_exceeded": true,
+          "tilt_exceeded": false
+        },
+        "fallAndGetUp2_subject2": {
+          "frame": 7098,
+          "reference_height_m": 0.552734375,
+          "simulated_height_m": 0.3009299635887146,
+          "reference_up_z": 0.4009218215942383,
+          "simulated_up_z": 0.18288403749465942,
+          "height_exceeded": true,
+          "tilt_exceeded": false
+        },
+        "fallAndGetUp1_subject5": {
+          "frame": 7521,
+          "reference_height_m": 0.398681640625,
+          "simulated_height_m": 0.32469087839126587,
+          "reference_up_z": 0.9198542833328247,
+          "simulated_up_z": 0.10015755891799927,
+          "height_exceeded": false,
+          "tilt_exceeded": true
+        },
+        "fight1_subject2": {
+          "frame": 11129,
+          "reference_height_m": 0.7412109375,
+          "simulated_height_m": 0.48160526156425476,
+          "reference_up_z": 0.9786606431007385,
+          "simulated_up_z": 0.19600260257720947,
+          "height_exceeded": true,
+          "tilt_exceeded": false
+        },
+        "jumps1_subject2": {
+          "frame": 12011,
+          "reference_height_m": 0.143798828125,
+          "simulated_height_m": 0.16224397718906403,
+          "reference_up_z": 0.6605225205421448,
+          "simulated_up_z": -0.14139890670776367,
+          "height_exceeded": false,
+          "tilt_exceeded": true
+        }
+      }
+    },
+    "backend": "mjwarp",
+    "evaluation_protocol": {
+      "backend": "mjwarp",
+      "robot_xml_sha256": "812342998994d8656fad73a461c610eb5044ff9d546b1bd32bbe64626978c608",
+      "motions_sha256": "3f98e132b9aaec48a604cf5747c98b11215d83b592e16e0ce0a4370629fe6fe9",
+      "task_sha256": "dce4306e3489bea5d706d5c7baef40f0bd9ca8093f8d4a25a5a39ef9cf5a9a5f",
+      "eval_seed": 0,
+      "num_envs": 40
+    },
+    "num_envs": 40,
+    "iteration": 8000,
+    "actor_state_sha256": "b98a08834767e45abbbd6deaa0187d81b90401801379a0505848f942cbe22723",
+    "reference_steps": {
+      "dance1_subject1": 6573,
+      "dance1_subject2": 6573,
+      "dance1_subject3": 6573,
+      "dance2_subject1": 11283,
+      "dance2_subject2": 11283,
+      "dance2_subject3": 11283,
+      "dance2_subject4": 11283,
+      "dance2_subject5": 11283,
+      "fallAndGetUp1_subject1": 8410,
+      "fallAndGetUp1_subject4": 8410,
+      "fallAndGetUp1_subject5": 8410,
+      "fallAndGetUp2_subject2": 8195,
+      "fallAndGetUp2_subject3": 8195,
+      "fallAndGetUp3_subject1": 5108,
+      "fight1_subject2": 12243,
+      "fight1_subject3": 12243,
+      "fight1_subject5": 12243,
+      "fightAndSports1_subject1": 12256,
+      "fightAndSports1_subject4": 12256,
+      "jumps1_subject1": 12221,
+      "jumps1_subject2": 12221,
+      "jumps1_subject5": 12221,
+      "run1_subject2": 11890,
+      "run1_subject5": 11890,
+      "run2_subject1": 12240,
+      "run2_subject4": 12240,
+      "sprint1_subject2": 13655,
+      "sprint1_subject4": 13655,
+      "walk1_subject1": 13065,
+      "walk1_subject2": 13065,
+      "walk1_subject5": 13065,
+      "walk2_subject1": 11908,
+      "walk2_subject3": 11908,
+      "walk2_subject4": 11908,
+      "walk3_subject1": 12330,
+      "walk3_subject2": 12330,
+      "walk3_subject3": 12330,
+      "walk3_subject4": 12330,
+      "walk3_subject5": 12330,
+      "walk4_subject1": 8195
+    },
+    "tracking": {
+      "tracked_steps": 421276,
+      "frame_fraction": 0.9550578100204036,
+      "mean_clip_fraction": 0.9350526713990079
+    },
+    "paired": {
+      "clips": 40,
+      "baseline_iteration": 8000,
+      "candidate_iteration": 8000,
+      "baseline_completed": 33,
+      "candidate_completed": 32,
+      "recovered": [],
+      "regressed": [
+        "fight1_subject2"
+      ],
+      "mean_return_delta": 0.011554756481200457,
+      "frame_weighted_return_delta": 0.007641851902008057,
+      "per_clip": {
+        "dance1_subject1": 0.002850055694580078,
+        "dance1_subject2": -0.037108778953552246,
+        "dance1_subject3": 0.11162668466567993,
+        "dance2_subject1": 0.013033270835876465,
+        "dance2_subject2": -0.01598048210144043,
+        "dance2_subject3": 0.0020809173583984375,
+        "dance2_subject4": -0.022705793380737305,
+        "dance2_subject5": -0.0018572211265563965,
+        "fallAndGetUp1_subject1": 0.09288671612739563,
+        "fallAndGetUp1_subject4": -0.0008799098432064056,
+        "fallAndGetUp1_subject5": 0.3724293112754822,
+        "fallAndGetUp2_subject2": 0.03311431407928467,
+        "fallAndGetUp2_subject3": 0.14610879123210907,
+        "fallAndGetUp3_subject1": -0.08224821090698242,
+        "fight1_subject2": -0.03450131416320801,
+        "fight1_subject3": 0.015176057815551758,
+        "fight1_subject5": 0.0061956048011779785,
+        "fightAndSports1_subject1": -0.12581074237823486,
+        "fightAndSports1_subject4": 0.0058193206787109375,
+        "jumps1_subject1": 0.0013211369514465332,
+        "jumps1_subject2": 0.0023165345191955566,
+        "jumps1_subject5": 0.029482483863830566,
+        "run1_subject2": -0.004971981048583984,
+        "run1_subject5": -0.010309696197509766,
+        "run2_subject1": -0.09139800071716309,
+        "run2_subject4": -0.004409968852996826,
+        "sprint1_subject2": 0.010098278522491455,
+        "sprint1_subject4": 0.0007418394088745117,
+        "walk1_subject1": 0.0034398436546325684,
+        "walk1_subject2": 0.006315112113952637,
+        "walk1_subject5": 0.003108203411102295,
+        "walk2_subject1": 0.007697343826293945,
+        "walk2_subject3": -0.023182988166809082,
+        "walk2_subject4": 0.016336262226104736,
+        "walk3_subject1": 0.004034101963043213,
+        "walk3_subject2": 0.001801133155822754,
+        "walk3_subject3": 0.02113175392150879,
+        "walk3_subject4": 0.010018706321716309,
+        "walk3_subject5": 0.0015951991081237793,
+        "walk4_subject1": -0.0032036304473876953
+      },
+      "same_actor_state": true,
+      "tracking_delta": {
+        "tracked_steps": 7184,
+        "frame_fraction": 0.016286556336431723,
+        "mean_clip_fraction": 0.021273044888149517
+      },
+      "per_clip_step_delta": {
+        "dance1_subject1": 0,
+        "dance1_subject2": 0,
+        "dance1_subject3": 0,
+        "dance2_subject1": 0,
+        "dance2_subject2": 0,
+        "dance2_subject3": 0,
+        "dance2_subject4": 0,
+        "dance2_subject5": 0,
+        "fallAndGetUp1_subject1": 0,
+        "fallAndGetUp1_subject4": 0,
+        "fallAndGetUp1_subject5": 7060,
+        "fallAndGetUp2_subject2": 0,
+        "fallAndGetUp2_subject3": 1899,
+        "fallAndGetUp3_subject1": -660,
+        "fight1_subject2": -1114,
+        "fight1_subject3": 0,
+        "fight1_subject5": 0,
+        "fightAndSports1_subject1": 0,
+        "fightAndSports1_subject4": 0,
+        "jumps1_subject1": 0,
+        "jumps1_subject2": -1,
+        "jumps1_subject5": 0,
+        "run1_subject2": 0,
+        "run1_subject5": 0,
+        "run2_subject1": 0,
+        "run2_subject4": 0,
+        "sprint1_subject2": 0,
+        "sprint1_subject4": 0,
+        "walk1_subject1": 0,
+        "walk1_subject2": 0,
+        "walk1_subject5": 0,
+        "walk2_subject1": 0,
+        "walk2_subject3": 0,
+        "walk2_subject4": 0,
+        "walk3_subject1": 0,
+        "walk3_subject2": 0,
+        "walk3_subject3": 0,
+        "walk3_subject4": 0,
+        "walk3_subject5": 0,
+        "walk4_subject1": 0
+      }
+    }
+  },
+  "not_evaluated_within_budget": [
+    "full1-mean8"
+  ],
+  "implementation": {
+    "src/embodiedforge/workflows/uni_supermimic_command.py": "5095031112297708ee07ed1b82bf21891da78c4f598d8146b06c337e6367fc3c",
+    "src/embodiedforge/workflows/uni_supermimic_comparison.py": "2d5303e3107ad9b381c60bf2b8adbf21269be739d8adbc36718ee28e514021ff",
+    "src/embodiedforge/workflows/uni_supermimic_curriculum.py": "8e0a52cc1c0d8baea228ea7b19f1b24ca80329bfc80f73ac7e3f0dba295d6974",
+    "src/embodiedforge/workflows/uni_supermimic_diagnostics.py": "5c8c91a7a26796f05f302cffe02bd7365959d09b12c94fa28a785592cfc07145",
+    "src/embodiedforge/workflows/uni_supermimic_pack.py": "024097934c1fcf9000ee345eabcd614ca5a2e0481fae5151385aa884d2b85c3a",
+    "src/embodiedforge/workflows/uni_supermimic_policy.py": "45725a983ab633933ab01ed9317da523dee0524d65d242685da85e2f02f5a634",
+    "src/embodiedforge/workflows/uni_supermimic_worker.py": "5de55d776f329bc6d4f2b9305a39dd4bb4d2f2455d6e1f2dd04323f9ad463a79"
+  },
+  "resource_observations": {
+    "interval_seconds": 30,
+    "sampled_minimum_system_available_ram_gib": 35.69,
+    "sampled_peak_system_gpu_mib": 10222,
+    "sampled_peak_system_load_1m": 1.88,
+    "scope": "Whole machine. Training jobs used CPU affinity 4,5 except the one-thread CPU phase replays on core 5."
+  },
+  "last_evaluation_finished_utc": "2026-12-04T12:32:13.654427+00:00"
+}
