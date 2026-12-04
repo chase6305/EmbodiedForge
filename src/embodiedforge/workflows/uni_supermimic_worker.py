@@ -7,16 +7,24 @@ from collections import deque
 from pathlib import Path
 
 
+def checkpoint_config(checkpoint, robot_hash):
+    snapshot = json.loads((Path(checkpoint).parent / "run_config.json").read_text())
+    expected = snapshot["run"].get("robot_xml_sha256")
+    if expected is not None and expected != robot_hash:
+        raise ValueError(
+            "The local G1 model differs from the checkpoint's recorded MJCF"
+        )
+    return snapshot
+
+
 def training_config(options):
     import unisupermimic_g1
     from hydra import compose, initialize_config_dir
     from omegaconf import OmegaConf
 
     if options["resume"]:
-        parent = Path(options["resume"]).parent
-        cfg = OmegaConf.create(
-            json.loads((parent / "run_config.json").read_text())["config"]
-        )
+        snapshot = checkpoint_config(options["resume"], options["robot_xml_sha256"])
+        cfg = OmegaConf.create(snapshot["config"])
     else:
         config_dir = Path(unisupermimic_g1.__file__).parent / "conf/supermimic"
         smoke = options["profile"] == "smoke"
@@ -108,6 +116,7 @@ def train(options):
         output,
         run_metadata={
             "algo": "supermimic",
+            "robot_xml_sha256": options["robot_xml_sha256"],
             "task": cfg.training.task_name,
             "sim_backend": backend,
             "device": str(device),
@@ -195,7 +204,7 @@ def evaluate_checkpoint(options):
     from unisupermimic_g1.tasks.g1_super_mimic.evaluate import evaluate, make_eval_env
 
     checkpoint = Path(options["checkpoint"])
-    config = json.loads((checkpoint.parent / "run_config.json").read_text())
+    config = checkpoint_config(checkpoint, options["robot_xml_sha256"])
     backend = options["backend"] or config["run"]["sim_backend"]
     env = make_eval_env(
         checkpoint.parent, backend=backend, num_envs=options["num_envs"]

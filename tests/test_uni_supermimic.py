@@ -87,3 +87,45 @@ def test_offline_cli_isolation_and_missing_sdk_record(tmp_path):
     )
     assert result.returncode != 0
     assert json.loads((output / "run.json").read_text())["status"] == "failed"
+
+
+def test_upstream_generated_mjcf_and_resume_identity(tmp_path):
+    import hashlib
+
+    from embodiedforge.workflows.supermimic_source import source_identity
+    from embodiedforge.workflows.uni_supermimic_worker import checkpoint_config
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=tmp_path, text=True).strip()
+
+    git("init", "-q")
+    (tmp_path / "task.py").write_text("v1")
+    model = tmp_path / "robot.xml"
+    model.write_text("tracked model")
+    git("add", ".")
+    git(
+        "-c",
+        "user.name=test",
+        "-c",
+        "user.email=t@example.invalid",
+        "commit",
+        "-qm",
+        "source",
+    )
+    head = git("rev-parse", "HEAD")
+    model.write_text("SDK-generated model")
+    result = source_identity(tmp_path, head, ["task.py"], generated_files=["robot.xml"])
+    digest = hashlib.sha256(model.read_bytes()).hexdigest()
+    assert result["generated_files"] == {"robot.xml": digest}
+    assert set(result["files"]) == {"task.py"}
+    with pytest.raises(ValueError, match="Tracked source"):
+        source_identity(tmp_path, head)
+    (tmp_path / "task.py").write_text("v2")
+    with pytest.raises(ValueError, match="Tracked source"):
+        source_identity(tmp_path, head, generated_files=["robot.xml"])
+    checkpoint = tmp_path / "last.pt"
+    snapshot = {"run": {"robot_xml_sha256": digest}}
+    (tmp_path / "run_config.json").write_text(json.dumps(snapshot))
+    assert checkpoint_config(checkpoint, digest) == snapshot
+    with pytest.raises(ValueError, match="MJCF"):
+        checkpoint_config(checkpoint, "different")

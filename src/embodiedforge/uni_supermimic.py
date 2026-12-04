@@ -13,6 +13,7 @@ from .supermimic_run import positive_float, positive_int
 from .workflows.supermimic_source import source_identity
 
 REVISION = "25065f6e9b877fac683ecb1498e579c79edd119b"
+ROBOT_XML = "tasks/g1_super_mimic/src/unisupermimic_g1/assets/robots/g1/supermimic.xml"
 WORKER = Path(__file__).parent / "workflows" / "uni_supermimic_worker.py"
 
 
@@ -91,6 +92,7 @@ def main(argv=None):
                 root,
                 REVISION,
                 ["uv.lock", "pyproject.toml", "tasks/g1_super_mimic/pyproject.toml"],
+                generated_files=[ROBOT_XML],
             )
             env = child_environment(root / ".venv")
             env.update(
@@ -100,6 +102,7 @@ def main(argv=None):
                 NUMEXPR_NUM_THREADS="1",
             )
             env.setdefault("TORCHINDUCTOR_COMPILE_THREADS", "1")
+            options["robot_xml_sha256"] = record["source"]["generated_files"][ROBOT_XML]
             sdk_package_path(output)
             config = output / "options.json"
             write_json(config, options)

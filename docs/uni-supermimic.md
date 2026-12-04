@@ -4,7 +4,7 @@
 
 ## 准备独立 SDK
 
-以下命令使用 Linux、Python 3.12 和 uv。训练和评测需要 G1 网格。机器上已有固定版本的 checkout 和独立环境时，在各命令中加 `--root /path/to/Uni-SuperMimic` 即可。SDK 使用 UniLab 1.6.4 和 MuJoCo 4.0.1。
+以下命令使用 Linux、Python 3.12 和 uv。训练和评测需要 G1 网格。机器上已有固定版本的 checkout 和独立环境时，在各命令中加 `--root /path/to/Uni-SuperMimic` 即可。SDK 使用 UniLab 1.6.4 和 MuJoCo 4.0.1。上游准备工具会从 URDF 重新生成 G1 MJCF。入口分别记录代码提交和实际使用的模型文件 SHA-256，续训及评测会核对训练记录中的模型哈希。
 
 ```bash
 sdk=.cache/external/uni-supermimic
