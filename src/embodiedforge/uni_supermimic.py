@@ -124,6 +124,12 @@ def main(argv=None):
         "--library", type=Path, help="Evaluate a separate compact G1 motion library"
     )
     evaluate.add_argument("--num-envs", type=positive_int)
+    evaluate.add_argument(
+        "--seed",
+        type=int,
+        default=0,
+        help="Evaluation reset and Torch seed (default: 0)",
+    )
     evaluate.add_argument("--backend", choices=("mjwarp", "mujoco", "motrix"))
     export = commands.add_parser(
         "export", parents=[common], help="Save the deployed G1 policy for inference"
@@ -136,6 +142,8 @@ def main(argv=None):
     compare.add_argument("--candidate", type=Path, required=True)
     compare.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.action == "eval" and not 0 <= args.seed < 2**63:
+        parser.error("Evaluation --seed must be between 0 and 2^63 - 1")
     if (
         args.action == "train"
         and args.resume

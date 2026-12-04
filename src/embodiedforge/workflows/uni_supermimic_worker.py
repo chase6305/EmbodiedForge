@@ -247,12 +247,17 @@ def evaluate_checkpoint(options):
     directory = evaluation_directory(
         checkpoint, config, options.get("library"), Path(options["output"])
     )
+    eval_seed = options.get("seed", 0)
+    torch.manual_seed(eval_seed)
     env = make_eval_env(directory, backend=backend, num_envs=options["num_envs"])
     try:
+        # Evaluation disables startup domain randomization. Explicitly seed the
+        # environment generator before the first rollout reset as well.
+        env.seed(eval_seed)
         motion = env.command_manager.get_term("motion")
         protocol = evaluation_protocol(
             config, motion.cfg.motion_files, backend, options["robot_xml_sha256"]
-        )
+        ) | {"eval_seed": eval_seed, "num_envs": env.num_envs}
         state = load_checkpoint(checkpoint)
         with policy_load_dim_guard(
             env_obs_dim=env.supermimic_mdp.obs_dim,
