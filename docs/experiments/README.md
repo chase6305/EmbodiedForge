@@ -40,7 +40,7 @@
 | 训练与后训练 | [首轮](rl-training-study-20260925.md) · [训练对照](rl-training-study-20260926.md) · [后训练](rl-posttraining-study-20260926.md) · [奖励因子](rl-factorial-study-20260927.md) |
 | 恢复、压缩与运行校验 | [续训](rl-resume-study-20260928.md) · [压缩](rl-compression-study-20260928.md) · [运行校验](rl-runtime-validation-20260928.md) · [评估隔离](rl-evaluation-isolation-20260929.md) |
 | 原生 H1 | [保存与恢复](h1-checkpoint-publication-20260929.md) · [转向](h1-turning-study-20260929.md) · [指令采样](h1-command-mixture-20260930.md) · [终止惩罚](h1-termination-cost-20260930.md) · [探索熵](h1-entropy-study-20260930.md) |
-| 外部集成 | [紧凑 G1 续训、镜像与终止原因](uni-supermimic-g1-compact-followup-20261204.md) · [Uni-SuperMimic 策略压缩与跨参与者验证](uni-supermimic-g1-refinement-20261204.md) · [首轮六组 G1 对照](uni-supermimic-g1-20261204.json) · [人形动作](humanoid-integration-study-20260928.md) · [Light Loco 接入评估](light-loco-parkour-assessment.md) |
+| 外部集成 | [G1 失误前练习与 12,000 次续训](uni-supermimic-g1-failure-practice-20261207.md) · [紧凑 G1 续训、镜像与终止原因](uni-supermimic-g1-compact-followup-20261204.md) · [Uni-SuperMimic 策略压缩与跨参与者验证](uni-supermimic-g1-refinement-20261204.md) · [首轮六组 G1 对照](uni-supermimic-g1-20261204.json) · [人形动作](humanoid-integration-study-20260928.md) · [Light Loco 接入评估](light-loco-parkour-assessment.md) |
 
 报告同名 JSON 是对应的结构化记录；图片、绘图脚本和证据压缩包位于 [assets](assets/)。原始 JSON、图片、脚本及压缩包的内容在目录迁移中保留，Markdown 只调整链接和复现入口路径。
 

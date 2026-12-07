@@ -192,3 +192,5 @@ CUDA_VISIBLE_DEVICES="" taskset -c 5 ./supermimic uni eval --backend mujoco --se
 训练会核对 SDK 版本、机器人、任务、动作库、迭代数和部署权重指纹。跨参与者实验应在训练参与者的动作上采集失误帧，留出动作单独评测。这个采样器使用 SDK 的 frontier 重置接口，适用于没有考核环境的训练配置。
 
 运行快照会保存选中的动作、失败帧和练习比例。再次续训时可沿用这些窗口，或只给出 `--practice-fraction 0.05` 调整比例，设为 `0` 即恢复常规采样。传入当前策略的一份新评测可以更新窗口。
+
+[两个种子的完整训练、局部失误回放与留出参与者实验](experiments/uni-supermimic-g1-failure-practice-20261207.md)。
