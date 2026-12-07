@@ -7,6 +7,10 @@ from pathlib import Path
 
 def main():
     sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+    if sys.argv[1:2] == ["uni"]:
+        from embodiedforge.uni_supermimic import main as run_uni
+
+        return run_uni(sys.argv[2:])
     from embodiedforge.supermimic_run import main as run
 
     return run()
