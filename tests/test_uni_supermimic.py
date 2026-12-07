@@ -557,7 +557,8 @@ def test_actor_fingerprint_includes_layout_and_buffers_but_ignores_archive_order
     )
 
 
-def test_failure_recorder_uses_pre_reset_state_and_ignores_idle_rows():
+@pytest.mark.parametrize("history", [None, 2])
+def test_failure_recorder_uses_pre_reset_state_and_ignores_idle_rows(history):
     from types import SimpleNamespace
 
     torch = pytest.importorskip("torch")
@@ -582,6 +583,7 @@ def test_failure_recorder_uses_pre_reset_state_and_ignores_idle_rows():
     motion = SimpleNamespace(
         names=["a", "b", "c"],
         clip_id=torch.arange(3).repeat_interleave(4),
+        clip_len=torch.tensor([4, 4, 4]),
         clip_start=torch.tensor([0, 4, 8]),
         ref_state=lambda f: decode(torch.stack((f.float(), torch.ones_like(f)), 1)),
     )
@@ -590,7 +592,7 @@ def test_failure_recorder_uses_pre_reset_state_and_ignores_idle_rows():
         codec=SimpleNamespace(unflatten=decode),
         cfg=SimpleNamespace(term_height=0.25, term_tilt=0.8),
     )
-    recorder = FailureRecorder(env, "transition")
+    recorder = FailureRecorder(env, "transition", history=history)
     recorder.reset_to_frames(torch.tensor([0, 4]))
     first = {
         "f": torch.tensor([1, 5]),
@@ -615,7 +617,18 @@ def test_failure_recorder_uses_pre_reset_state_and_ignores_idle_rows():
     details = recorder.result()
     assert details["height_threshold_m"] == 0.25 and details["up_z_threshold"] == 0.8
     assert set(details["per_clip"]) == {"a", "c"}
-    assert details["per_clip"]["c"] == {
+    last = details["per_clip"]["c"].copy()
+    if history:
+        samples = last.pop("history")
+        assert all(values == [last[key]] for key, values in samples.items())
+        assert set(samples) == {
+            "frame",
+            "reference_height_m",
+            "simulated_height_m",
+            "reference_up_z",
+            "simulated_up_z",
+        }
+    assert last == {
         "frame": 2,
         "reference_height_m": 10.0,
         "simulated_height_m": 10.0,
@@ -695,3 +708,38 @@ def test_failure_practice_matches_actor_and_training_library_without_using_heldo
     result["per_clip"]["stopped"] = {"steps": 20, "failed": False}
     with pytest.raises(ValueError, match="at least one failed clip"):
         matched_failure_frames(result, protocol, "actor", 42)
+
+
+def test_failure_history_wraps_and_discards_previous_row_assignments():
+    from types import SimpleNamespace
+
+    torch = pytest.importorskip("torch")
+    from embodiedforge.workflows.uni_supermimic_diagnostics import _PelvisHistory
+
+    def decode(values):
+        pos, rot = torch.zeros(len(values), 3), torch.zeros(len(values), 3, 3)
+        pos[:, 2], rot[:, 2, 2] = values[:, 0], values[:, 1]
+        return pos, rot
+
+    motion = SimpleNamespace(
+        clip_len=torch.tensor([5, 5]),
+        clip_start=torch.tensor([0, 5]),
+        ref_state=lambda f: decode(torch.stack((f.float(), 1 - f.float() / 10), 1)),
+    )
+    mdp = SimpleNamespace(motion=motion, codec=SimpleNamespace(unflatten=decode))
+    env = SimpleNamespace(num_envs=2, device="cpu", supermimic_mdp=mdp)
+    assert _PelvisHistory(env, 1000).capacity == 4
+    history = _PelvisHistory(env, 2)
+    history.reset(slice(None))
+    for step in (0, 1, 2):
+        if step == 2:
+            history.reset(torch.tensor([1]))
+        frames = torch.tensor([step, 5 if step == 2 else step])
+        history.append(
+            {"f": frames, "s1": torch.stack((frames + 0.5, -frames.float()), 1)}
+        )
+    first, recycled = history.read(0, 0), history.read(1, 1)
+    assert first["frame"] == [2, 3] and first["reference_height_m"] == [2.0, 3.0]
+    assert first["simulated_height_m"] == [1.5, 2.5]
+    assert recycled["frame"] == [1] and recycled["reference_height_m"] == [6.0]
+    assert recycled["simulated_up_z"] == [-5.0]

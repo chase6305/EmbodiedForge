@@ -156,6 +156,12 @@ def main(argv=None):
         help="Record simulated and reference pelvis height and tilt at hard termination",
     )
     evaluate.add_argument(
+        "--failure-history",
+        type=positive_int,
+        metavar="STEPS",
+        help="Include up to this many pre-reset pelvis measurements per failure",
+    )
+    evaluate.add_argument(
         "--library", type=Path, help="Evaluate a separate compact G1 motion library"
     )
     evaluate.add_argument("--num-envs", type=positive_int)
