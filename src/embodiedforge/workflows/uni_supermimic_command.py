@@ -1,5 +1,7 @@
 """UniLab command binding for the coverage-frontier curriculum."""
 
+from dataclasses import dataclass
+
 import torch
 from unisupermimic_g1.tasks.g1_super_mimic.manager_terms import (
     SuperMimicCommand,
@@ -83,3 +85,43 @@ class RewindCommand(CoverageCommand):
 class RewindCommandCfg(SuperMimicCommandCfg):
     def build(self, env):
         return RewindCommand(self, env)
+
+
+class FailurePracticeCommand(SuperMimicCommand):
+    """Mix ordinary practice with resets preceding a fixed set of measured failures."""
+
+    def __init__(self, cfg, env):
+        super().__init__(cfg, env)
+        if not self.eval_mode and cfg.practice_fraction:
+            from .uni_supermimic_practice import practice_bounds
+
+            self._practice_low, self._practice_high = practice_bounds(
+                cfg.failure_frames,
+                self.motion.names,
+                self.motion.clip_start,
+                self.motion.clip_end,
+            )
+            # Enable the SDK's practice-frame override before CUDA graph capture.
+            # The learner has zero exam rows, so it retains its ordinary rollout actor.
+            self.configure_exam_margin(
+                frontier_frac=cfg.practice_fraction, fail_ema=0.7
+            )
+
+    def _frontier_override(self, frames, bins, exam_selected):
+        shape = frames.shape
+        use_practice = (self._rng.random(shape) < self._frontier_frac) & ~exam_selected
+        window = (self._rng.random(shape) * self._practice_low.numel()).long()
+        low, high = self._practice_low[window], self._practice_high[window]
+        target = low + (self._rng.random(shape) * (high - low + 1)).long()
+        return torch.where(use_practice, target, frames), torch.where(
+            use_practice, self.motion.frame_bin[target], bins
+        )
+
+
+@dataclass(kw_only=True)
+class FailurePracticeCommandCfg(SuperMimicCommandCfg):
+    failure_frames: dict[str, int]
+    practice_fraction: float
+
+    def build(self, env):
+        return FailurePracticeCommand(self, env)

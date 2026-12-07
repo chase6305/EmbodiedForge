@@ -172,3 +172,21 @@ CUDA_VISIBLE_DEVICES="" taskset -c 5 ./supermimic uni eval --backend mujoco --se
 [续训、镜像和检查点平均的全库与跨参与者结果](experiments/uni-supermimic-g1-compact-followup-20261204.md) 中还给出了舞蹈失误处的物理状态和分段回放命令。
 
 权重平均依赖同一次训练的参数对应关系。分别从头训练的不同种子应保存在各自的目录。续训示例只会读取新目录内实际保留下来的编号检查点。
+
+### 从实测失误位置续训
+
+先让待续训的策略在自己的训练动作库上从头评测，再将评测目录传给 `--practice-from-eval`。下面的两个训练组可以从同一份 `last.pt` 起跑，普通对照组省略 `--practice-from-eval`。
+
+```bash
+./supermimic uni eval --checkpoint runs/compact-continued/last.pt \
+    --seed 0 --num-envs 40 --output runs/compact-training-eval
+./supermimic uni train --resume runs/compact-continued/last.pt \
+    --practice-from-eval runs/compact-training-eval --iterations 12000 \
+    --checkpoint-every 1000 --output runs/compact-failure-practice
+```
+
+默认每次训练重置有 12.5% 的机会选中专项练习。先等概率选择一条曾失败的动作，再从失败前 12 至 100 帧内均匀取一个起点，相当于 50 Hz 下的 0.24 至 2 秒。越过片头的窗口在第零帧截断。其余重置使用 SDK 的常规采样，整段评测仍从第零帧开始。
+
+训练会核对 SDK 版本、机器人、任务、动作库、迭代数和部署权重指纹。跨参与者实验应在训练参与者的动作上采集失误帧，留出动作单独评测。这个采样器使用 SDK 的 frontier 重置接口，适用于没有考核环境的训练配置。
+
+运行快照会保存选中的动作、失败帧和练习比例。再次续训时可沿用这些窗口，或只给出 `--practice-fraction 0.05` 调整比例，设为 `0` 即恢复常规采样。传入当前策略的一份新评测可以更新窗口。

@@ -33,6 +33,7 @@ def run_sdk(options, output, record):
         NUMEXPR_NUM_THREADS="1",
     )
     env.setdefault("TORCHINDUCTOR_COMPILE_THREADS", "1")
+    options["sdk_revision"] = record["source"]["revision"]
     options["robot_xml_sha256"] = record["source"]["generated_files"][ROBOT_XML]
     sdk_package_path(output)
     config = output / "options.json"
@@ -122,6 +123,16 @@ def main(argv=None):
         choices=("standard", "coverage-frontier", "exam-rewind"),
         help="Training clip selection (default: standard)",
     )
+    train.add_argument(
+        "--practice-from-eval",
+        type=Path,
+        help="On resume, rehearse the lead-in to failures of this checkpoint on its training library",
+    )
+    train.add_argument(
+        "--practice-fraction",
+        type=float,
+        help="Fraction of resets near measured failures (0 disables, default 0.125 with a new evaluation)",
+    )
     train.add_argument("--profile", choices=("standard", "smoke"))
     train.add_argument("--backend", choices=("mjwarp", "mujoco", "motrix"))
     train.add_argument("--num-envs", type=positive_int)
@@ -172,6 +183,13 @@ def main(argv=None):
     compare.add_argument("--candidate", type=Path, required=True)
     compare.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.action == "train":
+        if (
+            args.practice_from_eval is not None or args.practice_fraction is not None
+        ) and args.resume is None:
+            parser.error("Failure practice settings require --resume")
+        if args.practice_fraction is not None and not 0 <= args.practice_fraction <= 1:
+            parser.error("--practice-fraction must be a finite value in [0, 1]")
     if args.action == "eval" and not 0 <= args.seed < 2**63:
         parser.error("Evaluation --seed must be between 0 and 2^63 - 1")
     if (
@@ -191,7 +209,7 @@ def main(argv=None):
         )
     ):
         parser.error(
-            "Resume restores the recorded training configuration. Set only the new run limits."
+            "Resume restores the recorded model, optimizer, backend, seed and curriculum."
         )
     options = {
         k: str(v.expanduser().resolve()) if isinstance(v, Path) else v

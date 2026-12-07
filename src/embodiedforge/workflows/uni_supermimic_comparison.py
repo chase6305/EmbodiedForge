@@ -35,7 +35,7 @@ def evaluation_protocol(snapshot, motion_files, backend, robot_hash):
     }
 
 
-def _evaluation(directory):
+def read_evaluation(directory):
     manifest = json.loads((directory / "run.json").read_text())
     identity = manifest["run_contract"]
     if (
@@ -73,8 +73,8 @@ def tracking_progress(per_clip, reference_steps):
 
 
 def paired_comparison(baseline_dir, candidate_dir):
-    revision, baseline = _evaluation(baseline_dir)
-    other_revision, candidate = _evaluation(candidate_dir)
+    revision, baseline = read_evaluation(baseline_dir)
+    other_revision, candidate = read_evaluation(candidate_dir)
     if revision != other_revision:
         raise ValueError(f"SDK revisions must match: {revision} != {other_revision}")
     first, second = baseline["evaluation_protocol"], candidate["evaluation_protocol"]

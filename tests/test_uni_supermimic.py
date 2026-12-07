@@ -624,3 +624,74 @@ def test_failure_recorder_uses_pre_reset_state_and_ignores_idle_rows():
         "height_exceeded": False,
         "tilt_exceeded": True,
     }
+
+
+def test_failure_practice_bounds_follow_names_and_stay_inside_source_clips():
+    torch = pytest.importorskip("torch")
+    from embodiedforge.workflows.uni_supermimic_practice import practice_bounds
+
+    names = ["dance", "short", "walk"]
+    starts = torch.tensor([0, 300, 310])
+    ends = torch.tensor([299, 309, 499])
+    low, high = practice_bounds({"short": 1, "dance": 250}, names, starts, ends)
+    assert low.tolist() == [300, 150]
+    assert high.tolist() == [300, 238]
+    for failures in ({}, {"unknown": 2}, {"short": 0}, {"short": 10}):
+        with pytest.raises(ValueError):
+            practice_bounds(failures, names, starts, ends)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--practice-from-eval", "eval"],
+        ["--practice-fraction", "0.5"],
+        ["--resume", "last.pt", "--practice-fraction", "nan"],
+        [
+            "--resume",
+            "last.pt",
+            "--practice-from-eval",
+            "eval",
+            "--practice-fraction",
+            "1.1",
+        ],
+    ],
+)
+def test_practice_cli_rejects_incomplete_recipe_before_creating_output(tmp_path, args):
+    from embodiedforge.uni_supermimic import main
+
+    output = tmp_path / "output"
+    with pytest.raises(SystemExit) as error:
+        main(["train", "--output", str(output), *args])
+    assert error.value.code == 2
+    assert not output.exists()
+
+
+def test_failure_practice_matches_actor_and_training_library_without_using_heldout_clips():
+    from embodiedforge.workflows.uni_supermimic_practice import matched_failure_frames
+
+    protocol = {
+        "robot_xml_sha256": "g1",
+        "task_sha256": "task",
+        "motions_sha256": "train",
+    }
+    result = {
+        "evaluation_protocol": protocol | {"backend": "mujoco"},
+        "actor_state_sha256": "actor",
+        "iteration": 42,
+        "reference_steps": {"finished": 13, "stopped": 20},
+        "per_clip": {
+            "finished": {"steps": 13, "failed": False},
+            "stopped": {"steps": 8, "failed": True},
+        },
+    }
+    assert matched_failure_frames(result, protocol, "actor", 42) == {"stopped": 8}
+    for field in protocol:
+        with pytest.raises(ValueError, match=field):
+            matched_failure_frames(result, protocol | {field: "different"}, "actor", 42)
+    for actor, iteration in (("other", 42), ("actor", 41)):
+        with pytest.raises(ValueError, match="resumed actor"):
+            matched_failure_frames(result, protocol, actor, iteration)
+    result["per_clip"]["stopped"] = {"steps": 20, "failed": False}
+    with pytest.raises(ValueError, match="at least one failed clip"):
+        matched_failure_frames(result, protocol, "actor", 42)

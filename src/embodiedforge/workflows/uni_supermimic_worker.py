@@ -25,6 +25,15 @@ def training_config(options):
     if options["resume"]:
         snapshot = checkpoint_config(options["resume"], options["robot_xml_sha256"])
         cfg = OmegaConf.create(snapshot["config"])
+        if (
+            options.get("practice_from_eval")
+            or options.get("practice_fraction") is not None
+        ):
+            from embodiedforge.workflows.uni_supermimic_practice import (
+                configure_failure_practice,
+            )
+
+            configure_failure_practice(cfg, snapshot, options)
     else:
         config_dir = Path(unisupermimic_g1.__file__).parent / "conf/supermimic"
         smoke = options["profile"] == "smoke"
