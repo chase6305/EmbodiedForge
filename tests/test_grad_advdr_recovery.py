@@ -280,3 +280,34 @@ def test_small_residual_only_changes_initial_output_layer(demo, monkeypatch):
     assert torch.equal(small[0].bias, base[0].bias)
     assert torch.equal(small[-1].weight, base[-1].weight * 0.1)
     assert small[-1].bias.count_nonzero() == 0
+
+
+def test_weighted_rollout_joint_gradients_match_central_differences(demo):
+    env = demo.WallSlide(
+        "error", integral=True, residual=True, normal_speed=True, recovery_damping=35
+    )
+    pulses = torch.zeros(16, 2, dtype=torch.double)
+    pulses[8, 1] = 10.0
+
+    def objective(payload, stiffness, gain, friction, actor):
+        env.set_physics_params(
+            dict(payload=payload, stiffness=stiffness, gain=gain, friction=friction)
+        )
+
+        def policy(obs):
+            return actor * obs[:, :2] + 0.05 * obs[:, -1:]
+
+        costs = env.losses(policy, 2, 16, pulses=pulses, clean_tail_weight=2.0)
+        return demo.grouped_loss(costs, pulses.any(dim=0), rms=True, pulse_weight=0.25)
+
+    inputs = tuple(
+        torch.tensor(values, dtype=torch.double, requires_grad=True)
+        for values in (
+            [0.45, 0.35],
+            [180.0, 210.0],
+            [1.1, 0.95],
+            [0.3, 0.55],
+            [0.1, 0.08],
+        )
+    )
+    assert torch.autograd.gradcheck(objective, inputs, rtol=1e-5, atol=1e-7)
