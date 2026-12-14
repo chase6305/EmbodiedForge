@@ -1,4 +1,4 @@
-"""Compare equal-budget differentiable control of a damped cart on CPU."""
+"""Compare equal-budget differentiable control of a cart or planar arm on CPU."""
 
 from __future__ import annotations
 
@@ -10,20 +10,7 @@ import torch
 from embodiedforge.learning.adversarial_dr import AdversarialDRCfg, GradAdvDRController
 
 
-class Cart:
-    """Track unit speed from rest with bounded motor force and viscous drag."""
-
-    def __init__(self, observation="error"):
-        self.input_size = {"error": 1, "delta": 2, "history": 3}[observation]
-        self.set_physics_params(None)
-
-    def physics_param_bounds(self):
-        return {
-            "mass": (torch.tensor(0.5), torch.tensor(1.8)),
-            "drag": (torch.tensor(0.1), torch.tensor(1.0)),
-            "gain": (torch.tensor(0.65), torch.tensor(1.35)),
-        }
-
+class PhysicsBatch:
     def corner_params(self, available):
         bounds = self.physics_param_bounds()
         if available < 2 ** len(bounds):
@@ -39,6 +26,23 @@ class Cart:
                 k: (lo + hi) / 2 for k, (lo, hi) in self.physics_param_bounds().items()
             }
         )
+
+
+class Cart(PhysicsBatch):
+    """Track unit speed from rest with bounded motor force and viscous drag."""
+
+    output_size = 1
+
+    def __init__(self, observation="error"):
+        self.input_size = {"error": 1, "delta": 2, "history": 3}[observation]
+        self.set_physics_params(None)
+
+    def physics_param_bounds(self):
+        return {
+            "mass": (torch.tensor(0.5), torch.tensor(1.8)),
+            "drag": (torch.tensor(0.1), torch.tensor(1.0)),
+            "gain": (torch.tensor(0.65), torch.tensor(1.35)),
+        }
 
     def losses(self, policy, worlds, horizon):
         p = self.params
@@ -57,6 +61,72 @@ class Cart:
             delta = 0.1 * acceleration
             velocity = velocity + delta
             total = total + (1 - velocity).square() + 0.002 * action.square()
+        return total / horizon
+
+
+class PlanarArm(PhysicsBatch):
+    """Two horizontal 0.5 m, 1 kg uniform links with a point payload at the tip."""
+
+    output_size = 2
+
+    def __init__(self, observation):
+        self.input_size = {"error": 4, "delta": 6, "history": 8}[observation]
+        self.set_physics_params(None)
+
+    def physics_param_bounds(self):
+        return {
+            "payload": (torch.tensor(0.0), torch.tensor(0.8)),
+            "damping": (torch.tensor(0.1), torch.tensor(0.8)),
+            "gain": (torch.tensor(0.7), torch.tensor(1.3)),
+        }
+
+    def acceleration(self, q, v, command):
+        # M(q) qdd = torque - viscous drag - Coriolis/centrifugal terms.
+        p = self.params
+        m = p["payload"]
+        elbow = q[:, 1]
+        shoulder_rate, elbow_rate = v.unbind(-1)
+        coupling = 0.25 * (0.5 + m)
+        cross = coupling * elbow.cos()
+        h = coupling * elbow.sin()
+        distal = 0.25 * (1 / 3 + m)
+        # Reflected rotor inertia contributes to the diagonal only.
+        a = 0.25 * (4 / 3 + m) + distal + 2 * cross + 0.04
+        b = distal + cross
+        d = distal + 0.04
+        r1 = (
+            4 * p["gain"] * command[:, 0]
+            - p["damping"] * shoulder_rate
+            + h * elbow_rate * (2 * shoulder_rate + elbow_rate)
+        )
+        r2 = (
+            2 * p["gain"] * command[:, 1]
+            - p["damping"] * elbow_rate
+            - h * shoulder_rate.square()
+        )
+        return (
+            torch.stack((d * r1 - b * r2, a * r2 - b * r1), dim=-1)
+            / (a * d - b.square())[:, None]
+        )
+
+    def losses(self, policy, worlds, horizon):
+        q = self.params["payload"].new_zeros(worlds, 2)
+        target = q.new_tensor([0.6, -0.9])
+        v = delta = command = q
+        total = 0
+        for _ in range(horizon):
+            features = [target - q, v / 4]
+            if self.input_size >= 6:
+                features.append(delta)
+            if self.input_size == 8:
+                features.append(command)
+            command = policy(torch.cat(features, dim=-1)).tanh()
+            delta = 0.04 * self.acceleration(q, v, command)
+            v = v + delta
+            q = q + 0.04 * v
+            total = total + (
+                (target - q).square() + 0.01 * v.square() + 0.002 * command.square()
+            ).mean(-1)
         return total / horizon
 
 
@@ -97,9 +167,11 @@ def aggregate_loss(losses, *, rms):
 
 def train(mode, args):
     torch.manual_seed(args.seed)
-    env = Cart(args.observation)
+    env = (PlanarArm if args.task == "arm" else Cart)(args.observation)
     policy = torch.nn.Sequential(
-        torch.nn.Linear(env.input_size, 16), torch.nn.Tanh(), torch.nn.Linear(16, 1)
+        torch.nn.Linear(env.input_size, 16),
+        torch.nn.Tanh(),
+        torch.nn.Linear(16, env.output_size),
     )
     optimizer = torch.optim.Adam(policy.parameters(), lr=0.015)
     controller = None
@@ -148,6 +220,7 @@ def train(mode, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", choices=("cart", "arm"), default="cart")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--worlds", type=int, default=64)
     parser.add_argument("--updates", type=int, default=200)
@@ -163,13 +236,13 @@ def main():
     parser.add_argument(
         "--corners",
         action="store_true",
-        help="Reserve eight uniform slots for the cart parameter corners in both randomized methods.",
+        help="Reserve eight uniform slots for the parameter corners in both randomized methods.",
     )
     parser.add_argument(
         "--observation",
         choices=("error", "delta", "history"),
         default="error",
-        help="Use speed error, add previous speed change, or also add previous normalized action.",
+        help="Use base feedback, add previous velocity change, or also add previous normalized action.",
     )
     args = parser.parse_args()
     if min(args.worlds, args.updates, args.horizon) < 1:

@@ -276,3 +276,87 @@ def test_cart_observations_are_causal_and_reset(mode, size):
     torch.testing.assert_close(seen[0], first)
     torch.testing.assert_close(seen[1], second)
     torch.testing.assert_close(seen[2], first)
+
+
+def test_arm_acceleration_matches_lagrange_equations():
+    """Derive the reference from the Cartesian velocities of both rods and the load."""
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    arm = runpy.run_path(str(example))["PlanarArm"]("error")
+    q = torch.tensor([0.6, -1.1], dtype=torch.double, requires_grad=True)
+    v = q.new_tensor([1.2, -0.7], requires_grad=True)
+    command = q.new_tensor([0.3, -0.8])
+    arm.set_physics_params({k: x.double() for k, x in arm.params.items()})
+
+    def tangent(angle):
+        return torch.stack((-angle.sin(), angle.cos()))
+
+    first = 0.5 * tangent(q[0]) * v[0]
+    second = 0.5 * tangent(q.sum()) * v.sum()
+    energy = 0.5 * (
+        (first / 2).square().sum()
+        + (first + second / 2).square().sum()
+        + arm.params["payload"] * (first + second).square().sum()
+        + (0.5**2 / 12) * (v[0].square() + v.sum().square())
+        + 0.04 * v.square().sum()
+    )
+    dq, momentum = torch.autograd.grad(energy, (q, v), create_graph=True)
+    acceleration = arm.acceleration(q[None], v[None], command[None])[0]
+    rates = []
+    for component in momentum:
+        pq, pv = torch.autograd.grad(component, (q, v), retain_graph=True)
+        rates.append(pq @ v + pv @ acceleration)
+    force = (
+        arm.params["gain"] * command * q.new_tensor([4, 2]) - arm.params["damping"] * v
+    )
+    torch.testing.assert_close(torch.stack(rates) - dq, force, atol=1e-12, rtol=1e-12)
+
+
+@pytest.mark.parametrize("observation", ["error", "delta", "history"])
+def test_arm_batched_policy_and_physics_gradients(observation):
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    arm = runpy.run_path(str(example))["PlanarArm"](observation)
+    params = [
+        torch.tensor(values, dtype=torch.double, requires_grad=True)
+        for values in ([0.1, 0.7], [0.2, 0.65], [1.2, 0.8])
+    ]
+    scale = torch.tensor(0.35, dtype=torch.double, requires_grad=True)
+
+    def rollout(payload, damping, gain, weight):
+        arm.set_physics_params({"payload": payload, "damping": damping, "gain": gain})
+
+        def policy(obs):
+            return (
+                weight * obs[:, :2]
+                - 0.2 * obs[:, 2:4]
+                + 0.05 * obs[:, 4:].sum(1, keepdim=True)
+            )
+
+        return arm.losses(policy, 2, 12)
+
+    assert torch.autograd.gradcheck(rollout, (*params, scale), rtol=1e-5, atol=1e-8)
+
+
+def test_arm_joint_backward_and_grid_evaluation():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    module = runpy.run_path(str(example))
+    arm = module["PlanarArm"]("history")
+    dr = GradAdvDRController(
+        arm, 4, AdversarialDRCfg(), generator=torch.Generator().manual_seed(9)
+    )
+    weights = torch.eye(arm.input_size, arm.output_size, requires_grad=True)
+
+    def policy(obs):
+        return obs @ weights
+
+    def update():
+        losses = arm.losses(policy, 4, 24)
+        module["aggregate_loss"](losses, rms=True).backward()
+        return {}
+
+    metrics = dr.run_update(update)
+    assert metrics["adv_active_components"] == 6
+    assert weights.grad.isfinite().all() and weights.grad.abs().sum() > 0
+    evaluation = module["evaluate"](arm, policy, 24)
+    assert set(evaluation["worst_params"]) == {"payload", "gain", "damping"}
+    assert 0 < evaluation["nominal_loss"] <= evaluation["grid_max_loss"]
+    assert 0 < evaluation["interior_mean_loss"] <= evaluation["interior_max_loss"]
