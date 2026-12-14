@@ -170,3 +170,52 @@ def test_summary_pairs_seeds_and_validates_shards(demo):
     rows[0]["adv"]["cases"].pop()
     with pytest.raises(ValueError, match="disturbance"):
         summarize(rows[:1])
+
+
+def test_clean_tail_weight_is_world_local_and_differentiable(demo):
+    env = demo.WallSlide("error", residual=True)
+    params = {
+        k: ((a + b) / 2).repeat(2).requires_grad_()
+        for k, (a, b) in env.physics_param_bounds().items()
+    }
+    env.set_physics_params(params)
+    pulses = torch.zeros(11, 2)
+    pulses[3, 1] = 9
+
+    def zero(obs):
+        return torch.zeros_like(obs[:, :2])
+
+    trace, speeds = [], []
+    plain = env.losses(
+        zero, 2, 11, pulses=pulses, force_trace=trace, speed_trace=speeds
+    )
+    weighted = env.losses(zero, 2, 11, pulses=pulses, clean_tail_weight=2)
+    extra = (1 - torch.stack(trace)[5:, 0] / env.target_force).square() + 0.25 * (
+        torch.stack(speeds)[5:, 0] / env.target_speed - 1
+    ).square()
+    expected = plain[0] + 2 * extra.sum() / 11
+    torch.testing.assert_close(weighted[0], expected)
+    assert weighted[1].item() == plain[1].item()
+    gradient = torch.autograd.grad(weighted.sum(), params["gain"])[0]
+    target = torch.autograd.grad(expected + plain[1], params["gain"])[0]
+    torch.testing.assert_close(gradient, target)
+
+
+def test_averaging_uses_only_last_post_update_policies(demo, monkeypatch):
+    from benchmarks.grad_advdr_recovery import recipe
+
+    snapshots = []
+    original = torch.optim.Adam.step
+
+    def capture(self, *args, **kwargs):
+        result = original(self, *args, **kwargs)
+        snapshots.append([x.detach().clone() for x in self.param_groups[0]["params"]])
+        return result
+
+    monkeypatch.setattr(torch.optim.Adam, "step", capture)
+    cfg = recipe(3, 4, average_last=2, clean_tail_weight=2.0)
+    cfg.horizon = 6
+    _, policy, steps = demo.fit_policy("adv", cfg)
+    assert len(snapshots) == 4 and steps == 2
+    for p, a, b in zip(policy.parameters(), *snapshots[-2:], strict=True):
+        torch.testing.assert_close(p, (a + b) / 2)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from statistics import mean
 
@@ -30,7 +31,7 @@ def benchmark_policy(env, policy):
     }
 
 
-def recipe(seed, updates):
+def recipe(seed, updates, *, clean_tail_weight=0.0, average_last=0, adv_frac=0.5):
     return argparse.Namespace(
         task="slide",
         observation="error",
@@ -46,14 +47,16 @@ def recipe(seed, updates):
         horizon=32,
         updates=updates,
         seed=seed,
-        adv_frac=0.5,
+        adv_frac=adv_frac,
+        clean_tail_weight=clean_tail_weight,
+        average_last=average_last,
         alpha=0.05,
         interval=2,
     )
 
 
-def run_pair(seed, updates):
-    cfg = recipe(seed, updates)
+def run_pair(seed, updates, **options):
+    cfg = recipe(seed, updates, **options)
     results = {}
     reseed_seed = seed + 2
     for mode in ("uniform", "adv"):
@@ -74,7 +77,18 @@ def main():
     parser.add_argument("--seeds", type=int, default=1)
     parser.add_argument("--updates", type=int, default=120)
     parser.add_argument("--output", type=Path, required=True, help="New JSONL file")
+    parser.add_argument("--adv-frac", type=float, default=0.5)
+    parser.add_argument("--clean-tail-weight", type=float, default=0.0)
+    parser.add_argument("--average-last", type=int, default=0)
     args = parser.parse_args()
+    if not 0 <= args.average_last <= args.updates:
+        parser.error("--average-last must be between zero and the number of updates")
+    if not math.isfinite(args.clean_tail_weight) or args.clean_tail_weight < 0:
+        parser.error("--clean-tail-weight must be finite and nonnegative")
+    if not 0 < args.adv_frac <= 1 or not 1 <= int(args.adv_frac * 64) <= 48:
+        parser.error(
+            "--adv-frac must select 1 to 48 worlds to leave room for 16 corners"
+        )
     if args.first_seed < 0 or min(args.seeds, args.updates) < 1:
         parser.error("Use nonnegative seeds and positive counts")
     if args.output.exists():
@@ -83,7 +97,13 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8") as stream:
         for seed in range(args.first_seed, args.first_seed + args.seeds):
-            row = run_pair(seed, args.updates)
+            row = run_pair(
+                seed,
+                args.updates,
+                adv_frac=args.adv_frac,
+                clean_tail_weight=args.clean_tail_weight,
+                average_last=args.average_last,
+            )
             print(json.dumps(row, allow_nan=False), file=stream, flush=True)
             print(
                 f"seed={seed} uniform={row['uniform']['mean_terminal']:.3%} adv={row['adv']['mean_terminal']:.3%}",

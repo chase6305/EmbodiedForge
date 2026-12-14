@@ -199,6 +199,7 @@ class WallPress(PlanarArm):
         force_trace=None,
         speed_trace=None,
         pulses=None,
+        clean_tail_weight=0.0,
     ):
         q = self.params["payload"].new_zeros(worlds, 2)
         v = delta = command = q
@@ -206,6 +207,9 @@ class WallPress(PlanarArm):
         jy = self.normal_jacobian(q)
         gap, force, torque, speed, bias = self.contact(q, v, jy=jy)
         accumulated = torch.zeros_like(force)
+        if clean_tail_weight and (speed is None or pulses is None):
+            raise ValueError("Clean tail tracking requires sliding pulse labels")
+        tail_error = 0
         total = 0
         for step in range(horizon):
             features = [
@@ -235,17 +239,23 @@ class WallPress(PlanarArm):
             jy = self.normal_jacobian(q)
             gap, force, torque, speed, bias = self.contact(q, v, jy=jy)
             if speed is not None:
-                total = total + 0.25 * (speed / self.target_speed - 1).square()
+                speed_error = 0.25 * (speed / self.target_speed - 1).square()
+                total = total + speed_error
                 if speed_trace is not None:
                     speed_trace.append(speed)
             if force_trace is not None:
                 force_trace.append(force)
+            force_error = (1 - force / self.target_force).square()
+            if clean_tail_weight and step >= horizon // 2:
+                tail_error = tail_error + speed_error + force_error
             total = (
                 total
-                + (1 - force / self.target_force).square()
+                + force_error
                 + (gap.relu() / 0.02).square()
                 + 0.01 * v.square().sum(-1)
             )
+        if clean_tail_weight:
+            total = total + clean_tail_weight * tail_error * ~pulses.any(dim=0)
         return total / horizon
 
 
@@ -496,7 +506,13 @@ def fit_policy(mode, args, *, reseed_generator=None):
             losses = env.losses(policy, args.worlds, args.horizon)
         else:
             pulses = sample_pulses(args.worlds, args.horizon, pulse_rng)
-            losses = env.losses(policy, args.worlds, args.horizon, pulses=pulses)
+            losses = env.losses(
+                policy,
+                args.worlds,
+                args.horizon,
+                pulses=pulses,
+                clean_tail_weight=args.clean_tail_weight,
+            )
         if pulses is None or args.pulse_weight is None:
             loss = aggregate_loss(losses, rms=args.rms)
         else:
@@ -510,8 +526,15 @@ def fit_policy(mode, args, *, reseed_generator=None):
         optimizer.step()
         return {"loss": loss.item()}
 
-    for _ in range(args.updates):
+    averaged = None
+    for index in range(args.updates):
         metrics = controller.run_update(update) if controller else update()
+        if args.average_last and index >= args.updates - args.average_last:
+            if averaged is None:
+                averaged = torch.optim.swa_utils.AveragedModel(policy)
+            averaged.update_parameters(policy)
+    if averaged is not None:
+        policy = averaged.module
     return env, policy, int(metrics.get("adv_steps_taken", 0))
 
 
@@ -588,7 +611,29 @@ def main():
         type=float,
         help="Reduce pulsed and clean training losses separately and assign this fraction to pulsed worlds.",
     )
+    parser.add_argument(
+        "--clean-tail-weight",
+        type=float,
+        default=0.0,
+        help="Extra force and speed tracking weight in the second half of clean sliding rollouts.",
+    )
+    parser.add_argument(
+        "--average-last",
+        type=int,
+        default=0,
+        help="Evaluate the mean policy weights over the last N optimizer updates.",
+    )
     args = parser.parse_args()
+    if not 0 <= args.average_last <= args.updates:
+        parser.error("--average-last must be between zero and the number of updates")
+    if (
+        not math.isfinite(args.clean_tail_weight)
+        or args.clean_tail_weight < 0
+        or (args.clean_tail_weight and not args.train_pulses)
+    ):
+        parser.error(
+            "--clean-tail-weight requires --train-pulses and a finite nonnegative weight"
+        )
     if args.normal_speed and args.task != "slide":
         parser.error("--normal-speed requires --task slide")
     if args.pulse_weight is not None and (

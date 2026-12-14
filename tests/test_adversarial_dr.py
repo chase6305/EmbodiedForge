@@ -691,6 +691,10 @@ def test_normal_speed_observation_uses_current_state(observation):
     "options",
     [
         ["--normal-speed"],
+        ["--clean-tail-weight", "1"],
+        ["--task", "slide", "--train-pulses", "--clean-tail-weight", "inf"],
+        ["--average-last", "-1"],
+        ["--updates", "3", "--average-last", "4"],
         ["--pulse-weight", "0.25"],
         ["--task", "slide", "--train-pulses", "--pulse-weight", "nan"],
         ["--task", "slide", "--train-pulses", "--pulse-weight", "1"],
