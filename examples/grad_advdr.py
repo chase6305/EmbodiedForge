@@ -315,6 +315,7 @@ def recovery_metrics(force, speed, env):
     elapsed = torch.where(recovered, first, len(force))
     return {
         "pulse_recovery_rate": recovered.float().mean().item(),
+        "pulse_terminal_rate": windows[-1].float().mean().item(),
         "pulse_capped_time_s": elapsed.float().mean().item() * env.dt,
         "pulse_separation_rate": (force <= 0).any(dim=0).float().mean().item(),
         "pulse_peak_force": force.max().item(),
@@ -323,14 +324,49 @@ def recovery_metrics(force, speed, env):
     }
 
 
+def parameter_grid(env):
+    return torch.cartesian_prod(
+        *(torch.linspace(lo, hi, 5) for lo, hi in env.physics_param_bounds().values())
+    )
+
+
+@torch.no_grad()
+def evaluate_pulse(env, policy, grid, start, window, magnitude):
+    """Evaluate a pulse at a zero-based step with a fixed observation window."""
+    if start < 0 or window < 3 or not math.isfinite(magnitude) or magnitude <= 0:
+        raise ValueError("Expected start >= 0, window >= 3 and positive finite force")
+    horizon = start + window
+    pulses = grid.new_zeros(horizon, len(grid))
+    pulses[start] = magnitude
+    trace, speeds = [], []
+    previous = env.params
+    try:
+        env.set_physics_params(
+            dict(zip(env.physics_param_bounds(), grid.T, strict=True))
+        )
+        losses = env.losses(
+            policy,
+            len(grid),
+            horizon,
+            force_trace=trace,
+            speed_trace=speeds,
+            pulses=pulses,
+        )
+    finally:
+        env.set_physics_params(previous)
+    metrics = recovery_metrics(
+        torch.stack(trace)[start:], torch.stack(speeds)[start:], env
+    )
+    metrics["pulse_grid_max_loss"] = losses.max().item()
+    return metrics
+
+
 @torch.no_grad()
 def evaluate(env, policy, horizon, *, eval_pulse=0):
     env.set_physics_params(None)
     nominal = env.losses(policy, 1, horizon).item()
     bounds = env.physics_param_bounds()
-    grid = torch.cartesian_prod(
-        *(torch.linspace(lo, hi, 5) for lo, hi in bounds.values())
-    )
+    grid = parameter_grid(env)
     env.set_physics_params(dict(zip(bounds, grid.T, strict=True)))
     extra = {}
     if isinstance(env, WallPress):
@@ -359,23 +395,9 @@ def evaluate(env, policy, horizon, *, eval_pulse=0):
 
     if eval_pulse:
         start = horizon // 2
-        pulses = torch.zeros(horizon, len(grid))
-        pulses[start] = eval_pulse
-        trace, speeds = [], []
-        disturbed = env.losses(
-            policy,
-            len(grid),
-            horizon,
-            force_trace=trace,
-            speed_trace=speeds,
-            pulses=pulses,
-        )
         extra.update(
-            recovery_metrics(
-                torch.stack(trace)[start:], torch.stack(speeds)[start:], env
-            )
+            evaluate_pulse(env, policy, grid, start, horizon - start, eval_pulse)
         )
-        extra["pulse_grid_max_loss"] = disturbed.max().item()
 
     # Midpoints of eight bins per axis exclude the training corners and original grid.
     fractions = (torch.arange(8) + 0.5) / 8
@@ -413,7 +435,8 @@ def grouped_loss(losses, pulsed, *, rms, pulse_weight):
     ) * aggregate_loss(clean, rms=rms)
 
 
-def train(mode, args):
+def fit_policy(mode, args):
+    """Train once so different test conditions can use exactly the same policy."""
     torch.manual_seed(args.seed)
     if args.task == "slide":
         env = WallSlide(
@@ -485,9 +508,14 @@ def train(mode, args):
 
     for _ in range(args.updates):
         metrics = controller.run_update(update) if controller else update()
+    return env, policy, int(metrics.get("adv_steps_taken", 0))
+
+
+def train(mode, args):
+    env, policy, steps = fit_policy(mode, args)
     return {
         **evaluate(env, policy, args.horizon, eval_pulse=args.eval_pulse),
-        "adv_steps": int(metrics.get("adv_steps_taken", 0)),
+        "adv_steps": steps,
     }
 
 
