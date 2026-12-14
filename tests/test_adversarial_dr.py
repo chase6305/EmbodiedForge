@@ -360,3 +360,91 @@ def test_arm_joint_backward_and_grid_evaluation():
     assert set(evaluation["worst_params"]) == {"payload", "gain", "damping"}
     assert 0 < evaluation["nominal_loss"] <= evaluation["grid_max_loss"]
     assert 0 < evaluation["interior_mean_loss"] <= evaluation["interior_max_loss"]
+
+
+def test_wall_contact_is_unilateral_and_conservative():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    env = runpy.run_path(str(example))["WallPress"]("error")
+    q = torch.tensor(
+        [[0.0, 0.0], [0.2, -0.12], [-0.1, 0.4]], dtype=torch.double, requires_grad=True
+    )
+    gap, force, torque = env.contact(q)
+    assert gap[0] > 0 and force[0] == 0 and not torque[0].any()
+    assert (gap[1:] < 0).all() and (force[1:] > 0).all()
+    height = (q[:, 0].sin() + q.sum(1).sin()) / 2
+    potential = (
+        0.5 * env.params["stiffness"] * (height - env.wall_y).clamp_min(0).square()
+    )
+    (expected,) = torch.autograd.grad(-potential.sum(), q)
+    torch.testing.assert_close(torque, expected)
+
+
+@pytest.mark.parametrize("integral", [False, True])
+def test_wall_press_gradients_through_contact(integral):
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    env = runpy.run_path(str(example))["WallPress"]("history", integral=integral)
+    inputs = [
+        torch.tensor(x, dtype=torch.double, requires_grad=True)
+        for x in ([0.2, 0.6], [140.0, 290.0], [1.2, 0.8], 0.04)
+    ]
+
+    def rollout(payload, stiffness, gain, weight):
+        env.set_physics_params(dict(payload=payload, stiffness=stiffness, gain=gain))
+
+        def policy(obs):
+            return (
+                weight * obs[:, :2]
+                - 0.2 * obs[:, 2:4]
+                + 0.02 * obs[:, 4:6]
+                + 0.01 * obs[:, 6:8]
+                + 0.03 * obs[:, 8:].sum(-1, keepdim=True)
+            )
+
+        trace = []
+        losses = env.losses(policy, 2, 20, force_trace=trace)
+        assert not trace[0].any() and (torch.stack(trace).amax(0) > 0).all()
+        return losses
+
+    assert torch.autograd.gradcheck(rollout, tuple(inputs), rtol=1e-5, atol=1e-7)
+
+
+def test_press_grid_reports_zero_contact_when_motors_idle():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    module = runpy.run_path(str(example))
+    env = module["WallPress"]("delta")
+    metrics = module["evaluate"](
+        env, lambda obs: torch.full_like(obs[:, :2], -env.motor_bias), 8
+    )
+    assert metrics["grid_peak_force"] == metrics["grid_tail_contact"] == 0
+    assert metrics["grid_tail_force_mae"] == env.target_force
+
+
+def test_press_integral_is_bounded_and_cleared_on_separation():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    env = runpy.run_path(str(example))["WallPress"]("error", integral=True)
+    previous = torch.tensor([0.08, 0.095, -0.09, 0.02, 0.0])
+    force = torch.tensor([0.0, 1.0, 4.0, 2.0, 1.0])
+    expected = torch.tensor([0.0, 0.1, -0.1, 0.02, 0.01])
+    torch.testing.assert_close(env.integrate_error(previous, force), expected)
+
+
+@pytest.mark.parametrize(
+    "observation,size", [("error", 5), ("delta", 7), ("history", 9)]
+)
+def test_press_policy_receives_current_integral(observation, size):
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    env = runpy.run_path(str(example))["WallPress"](observation, integral=True)
+    seen = []
+
+    def policy(obs):
+        seen.append(obs)
+        return torch.zeros_like(obs[:, :2])
+
+    trace = []
+    env.losses(policy, 1, 24, force_trace=trace)
+    assert env.input_size == size
+    assert seen[0].shape == (1, size) and seen[0][0, -1] == 0
+    first = next(i for i, f in enumerate(trace) if f.item() > 0)
+    torch.testing.assert_close(seen[first + 1][:, -1], (1 - trace[first] / 2) * 0.2)
+    env.losses(policy, 1, 1)
+    assert seen[-1][0, -1] == 0

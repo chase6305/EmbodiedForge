@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 
 import torch
 
@@ -70,6 +71,7 @@ class PlanarArm(PhysicsBatch):
     output_size = 2
 
     def __init__(self, observation):
+        self.observation = observation
         self.input_size = {"error": 4, "delta": 6, "history": 8}[observation]
         self.set_physics_params(None)
 
@@ -80,9 +82,13 @@ class PlanarArm(PhysicsBatch):
             "gain": (torch.tensor(0.7), torch.tensor(1.3)),
         }
 
-    def acceleration(self, q, v, command):
+    def joint_damping(self):
+        return self.params["damping"]
+
+    def acceleration(self, q, v, command, *, external=None):
         # M(q) qdd = torque - viscous drag - Coriolis/centrifugal terms.
         p = self.params
+        damping = self.joint_damping()
         m = p["payload"]
         elbow = q[:, 1]
         shoulder_rate, elbow_rate = v.unbind(-1)
@@ -96,14 +102,17 @@ class PlanarArm(PhysicsBatch):
         d = distal + 0.04
         r1 = (
             4 * p["gain"] * command[:, 0]
-            - p["damping"] * shoulder_rate
+            - damping * shoulder_rate
             + h * elbow_rate * (2 * shoulder_rate + elbow_rate)
         )
         r2 = (
             2 * p["gain"] * command[:, 1]
-            - p["damping"] * elbow_rate
+            - damping * elbow_rate
             - h * shoulder_rate.square()
         )
+        if external is not None:
+            r1 = r1 + external[:, 0]
+            r2 = r2 + external[:, 1]
         return (
             torch.stack((d * r1 - b * r2, a * r2 - b * r1), dim=-1)
             / (a * d - b.square())[:, None]
@@ -116,9 +125,9 @@ class PlanarArm(PhysicsBatch):
         total = 0
         for _ in range(horizon):
             features = [target - q, v / 4]
-            if self.input_size >= 6:
+            if self.observation in ("delta", "history"):
                 features.append(delta)
-            if self.input_size == 8:
+            if self.observation == "history":
                 features.append(command)
             command = policy(torch.cat(features, dim=-1)).tanh()
             delta = 0.04 * self.acceleration(q, v, command)
@@ -127,6 +136,80 @@ class PlanarArm(PhysicsBatch):
             total = total + (
                 (target - q).square() + 0.01 * v.square() + 0.002 * command.square()
             ).mean(-1)
+        return total / horizon
+
+
+class WallPress(PlanarArm):
+    """Press a frictionless, unilateral spring wall with the arm tip."""
+
+    def __init__(self, observation, *, integral=False):
+        super().__init__(observation)
+        self.integral = integral
+        self.input_size += int(integral)
+
+    wall_y = 0.015
+    target_force = 2.0
+    dt = 0.02
+    motor_bias = math.atanh(0.5)
+
+    def physics_param_bounds(self):
+        return {
+            "payload": (torch.tensor(0.0), torch.tensor(0.8)),
+            "stiffness": (torch.tensor(120.0), torch.tensor(320.0)),
+            "gain": (torch.tensor(0.7), torch.tensor(1.3)),
+        }
+
+    def joint_damping(self):
+        return 0.45
+
+    def contact(self, q):
+        shoulder = q[:, 0]
+        distal = q.sum(-1)
+        gap = self.wall_y - 0.5 * (shoulder.sin() + distal.sin())
+        force = self.params["stiffness"] * (-gap).relu()
+        tip_jacobian = 0.5 * torch.stack(
+            (shoulder.cos() + distal.cos(), distal.cos()), dim=-1
+        )
+        return gap, force, -force[:, None] * tip_jacobian
+
+    def integrate_error(self, accumulated, force):
+        """Reset on separation and bound the per-world integral to prevent windup."""
+        updated = accumulated + self.dt * (1 - force / self.target_force)
+        return torch.where(force > 0, updated, 0.0).clamp(-0.1, 0.1)
+
+    def losses(self, policy, worlds, horizon, *, force_trace=None):
+        q = self.params["payload"].new_zeros(worlds, 2)
+        v = delta = command = q
+        gap, force, torque = self.contact(q)
+        accumulated = torch.zeros_like(force)
+        total = 0
+        for _ in range(horizon):
+            features = [
+                gap[:, None] / 0.02,
+                1 - force[:, None] / self.target_force,
+                v / 4,
+            ]
+            if self.observation in ("delta", "history"):
+                features.append(delta)
+            if self.observation == "history":
+                features.append(command)
+            if self.integral:
+                accumulated = self.integrate_error(accumulated, force)
+                features.append(accumulated[:, None] / 0.1)
+            # Bias both motors toward the nominal static torque at first contact.
+            command = (policy(torch.cat(features, dim=-1)) + self.motor_bias).tanh()
+            delta = self.dt * self.acceleration(q, v, command, external=torque)
+            v = v + delta
+            q = q + self.dt * v
+            gap, force, torque = self.contact(q)
+            if force_trace is not None:
+                force_trace.append(force)
+            total = (
+                total
+                + (1 - force / self.target_force).square()
+                + (gap.relu() / 0.02).square()
+                + 0.01 * v.square().sum(-1)
+            )
         return total / horizon
 
 
@@ -139,7 +222,19 @@ def evaluate(env, policy, horizon):
         *(torch.linspace(lo, hi, 5) for lo, hi in bounds.values())
     )
     env.set_physics_params(dict(zip(bounds, grid.T, strict=True)))
-    losses = env.losses(policy, len(grid), horizon)
+    extra = {}
+    if isinstance(env, WallPress):
+        trace = []
+        losses = env.losses(policy, len(grid), horizon, force_trace=trace)
+        forces = torch.stack(trace)
+        tail = forces[-max(1, horizon // 4) :]
+        extra = {
+            "grid_peak_force": forces.max().item(),
+            "grid_tail_force_mae": (tail - env.target_force).abs().mean().item(),
+            "grid_tail_contact": (tail > 0).float().mean().item(),
+        }
+    else:
+        losses = env.losses(policy, len(grid), horizon)
 
     # Midpoints of eight bins per axis exclude the training corners and original grid.
     fractions = (torch.arange(8) + 0.5) / 8
@@ -149,6 +244,7 @@ def evaluate(env, policy, horizon):
     env.set_physics_params(dict(zip(bounds, interior.T, strict=True)))
     interior_losses = env.losses(policy, len(interior), horizon)
     return {
+        **extra,
         "interior_mean_loss": interior_losses.mean().item(),
         "interior_max_loss": interior_losses.max().item(),
         "worst_params": dict(zip(bounds, grid[losses.argmax()].tolist(), strict=True)),
@@ -167,7 +263,10 @@ def aggregate_loss(losses, *, rms):
 
 def train(mode, args):
     torch.manual_seed(args.seed)
-    env = (PlanarArm if args.task == "arm" else Cart)(args.observation)
+    if args.task == "press":
+        env = WallPress(args.observation, integral=args.force_integral)
+    else:
+        env = (PlanarArm if args.task == "arm" else Cart)(args.observation)
     policy = torch.nn.Sequential(
         torch.nn.Linear(env.input_size, 16),
         torch.nn.Tanh(),
@@ -220,7 +319,7 @@ def train(mode, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--task", choices=("cart", "arm"), default="cart")
+    parser.add_argument("--task", choices=("cart", "arm", "press"), default="cart")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--worlds", type=int, default=64)
     parser.add_argument("--updates", type=int, default=200)
@@ -244,7 +343,14 @@ def main():
         default="error",
         help="Use base feedback, add previous velocity change, or also add previous normalized action.",
     )
+    parser.add_argument(
+        "--force-integral",
+        action="store_true",
+        help="Include the bounded force error integral during wall contact.",
+    )
     args = parser.parse_args()
+    if args.force_integral and args.task != "press":
+        parser.error("--force-integral requires --task press")
     if min(args.worlds, args.updates, args.horizon) < 1:
         parser.error("worlds, updates and horizon must be positive")
     torch.set_num_threads(1)
