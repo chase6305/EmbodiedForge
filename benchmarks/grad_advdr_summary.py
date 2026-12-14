@@ -10,7 +10,6 @@ from statistics import fmean, stdev
 
 
 def seed_metrics(record, check_interior=False):
-
     result = {
         name: record["clean"][name]
         for name in (
@@ -51,8 +50,7 @@ def suite_metrics(record, steps, forces):
     return result
 
 
-def summarize(rows):
-    """Compute paired differences and their standard error over independent seeds."""
+def collect(rows):
     reference = None
     pairs = {}
     for row in rows:
@@ -75,25 +73,55 @@ def summarize(rows):
     if not pairs:
         raise ValueError("No paired records")
 
+    return reference[0], reference[1], pairs
+
+
+def compare(pairs, left, right):
     metrics = {}
     for name in next(iter(pairs.values()))[0]:
-        differences = [a[name] - u[name] for u, a in pairs.values()]
+        differences = [b[name] - a[name] for a, b in pairs.values()]
         metrics[name] = {
-            "uniform": fmean(u[name] for u, _ in pairs.values()),
-            "adv": fmean(a[name] for _, a in pairs.values()),
-            "adv_minus_uniform": fmean(differences),
+            left: fmean(a[name] for a, _ in pairs.values()),
+            right: fmean(b[name] for _, b in pairs.values()),
+            f"{right}_minus_{left}": fmean(differences),
             "paired_se": stdev(differences) / math.sqrt(len(pairs))
             if len(pairs) > 1
             else None,
-            "adv_higher": sum(d > 0 for d in differences),
-            "adv_lower": sum(d < 0 for d in differences),
+            f"{right}_higher": sum(d > 0 for d in differences),
+            f"{right}_lower": sum(d < 0 for d in differences),
         }
-    return {
+    return metrics
+
+
+def summarize(rows, *, baseline=None):
+    """Pair methods within a recipe and optionally pair recipes within each method."""
+    config, version, pairs = collect(rows)
+    report = {
         "seeds": sorted(pairs),
-        "config": reference[0],
-        "torch": reference[1],
-        "metrics": metrics,
+        "config": config,
+        "torch": version,
+        "metrics": compare(pairs, "uniform", "adv"),
     }
+    if baseline is not None:
+        old_config, old_version, old = collect(baseline)
+        if old.keys() != pairs.keys():
+            raise ValueError("Baseline must have the same training seeds")
+        if version != old_version or config.get(
+            "check_interior", False
+        ) != old_config.get("check_interior", False):
+            raise ValueError(
+                "Baseline must use the same Torch version and evaluation suite"
+            )
+        report["baseline_config"] = old_config
+        report["changes"] = {
+            mode: compare(
+                {seed: (old[seed][i], pair[i]) for seed, pair in pairs.items()},
+                "baseline",
+                "candidate",
+            )
+            for i, mode in enumerate(("uniform", "adv"))
+        }
+    return report
 
 
 def records(paths):
@@ -106,5 +134,16 @@ def records(paths):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", type=Path, nargs="+")
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        nargs="+",
+        help="Reference JSONL shards using the same seeds and evaluation suite",
+    )
     args = parser.parse_args()
-    print(json.dumps(summarize(records(args.paths)), indent=2, allow_nan=False))
+    baseline = records(args.baseline) if args.baseline else None
+    print(
+        json.dumps(
+            summarize(records(args.paths), baseline=baseline), indent=2, allow_nan=False
+        )
+    )

@@ -162,6 +162,18 @@ def test_summary_pairs_seeds_and_validates_shards(demo):
     assert m["adv_minus_uniform"] == pytest.approx(0.0625)
     assert m["paired_se"] == pytest.approx(0.1875)
     assert m["adv_higher"] == m["adv_lower"] == 1
+    baseline = [
+        {**row, "config": {**row["config"], "updates": 80}, "adv": row["uniform"]}
+        for row in reversed(rows)
+    ]
+    changes = summarize(rows, baseline=baseline)["changes"]
+    assert changes["adv"]["pulse_terminal_rate"][
+        "candidate_minus_baseline"
+    ] == pytest.approx(0.0625)
+    assert changes["adv"]["pulse_terminal_rate"]["paired_se"] == pytest.approx(0.1875)
+    assert changes["uniform"]["pulse_terminal_rate"]["paired_se"] == 0
+    with pytest.raises(ValueError, match="same training seeds"):
+        summarize(rows, baseline=baseline[:1])
     with pytest.raises(ValueError, match="Duplicate"):
         summarize(rows * 2)
     rows[0]["config"]["updates"] = 1

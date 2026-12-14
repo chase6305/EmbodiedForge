@@ -164,6 +164,13 @@ python -m benchmarks.grad_advdr_summary runs/grad-advdr/pairs.jsonl
 
 先对每个种子的九个条件等权平均，再按种子计算 Grad-AdvDR 减去 Uniform-DR 的差值。`paired_se` 是种子差值的样本标准差除以种子数的平方根，只有一个种子时为 `null`。同一个策略的网格点和脉冲条件不计为独立训练样本。`adv_higher` 和 `adv_lower` 分别统计数值升高和降低的种子数。损失和误差越低越好，恢复率和末段达标率越高越好。`terminal_16_14N` 等字段保留每个条件的结果。
 
+如果需要比较训练配方，可在候选文件后加 `--baseline` 和对照文件列表。工具按种子编号配对，要求两边的种子集合、Torch 版本与评估套件完全一致。`changes.adv` 和 `changes.uniform` 分别报告同一方法下候选减去对照的差值。两边可以采用不同的训练预算，解读时应核对 `config` 与 `baseline_config`。
+
+```bash
+python -m benchmarks.grad_advdr_recovery --first-seed 200 --seeds 2 --adv-frac 0.25 --clean-tail-weight 2 --average-last 40 --small-residual-init --output runs/grad-advdr/candidate.jsonl
+python -m benchmarks.grad_advdr_summary runs/grad-advdr/candidate.jsonl --baseline runs/grad-advdr/pairs.jsonl
+```
+
 ## 提高高损失环境的权重
 
 添加 `--rms` 后，三组训练都先对时间步取平均，得到每个环境的非负损失，再对环境取均方根。评估指标保持原样。对于非零的均方根损失，每个环境的梯度权重与该环境的损失成正比，因此策略会更关注跟踪误差大的环境。这个选择可能牺牲标称表现，默认仍使用算术平均。仅在损失非负时使用此方法，直接对有正负号的回报取均方根会改变优化方向。
