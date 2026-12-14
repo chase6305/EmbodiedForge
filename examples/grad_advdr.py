@@ -1,0 +1,127 @@
+"""Compare equal-budget differentiable control of a damped cart on CPU."""
+
+from __future__ import annotations
+
+import argparse
+import json
+
+import torch
+
+from embodiedforge.learning.adversarial_dr import AdversarialDRCfg, GradAdvDRController
+
+
+class Cart:
+    """Track unit speed from rest with bounded motor force and viscous drag."""
+
+    def __init__(self):
+        self.set_physics_params(None)
+
+    def physics_param_bounds(self):
+        return {
+            "mass": (torch.tensor(0.5), torch.tensor(1.8)),
+            "drag": (torch.tensor(0.1), torch.tensor(1.0)),
+            "gain": (torch.tensor(0.65), torch.tensor(1.35)),
+        }
+
+    def set_physics_params(self, params):
+        self.params = (
+            params
+            if params is not None
+            else {
+                k: (lo + hi) / 2 for k, (lo, hi) in self.physics_param_bounds().items()
+            }
+        )
+
+    def losses(self, policy, worlds, horizon):
+        p = self.params
+        velocity = p["mass"].new_zeros(worlds)
+        total = 0
+        for _ in range(horizon):
+            error = 1 - velocity
+            action = 4 * policy(error[:, None]).squeeze(-1).tanh()
+            acceleration = (p["gain"] * action - p["drag"] * velocity) / p["mass"]
+            velocity = velocity + 0.1 * acceleration
+            total = total + (1 - velocity).square() + 0.002 * action.square()
+        return total / horizon
+
+
+@torch.no_grad()
+def evaluate(env, policy, horizon):
+    env.set_physics_params(None)
+    nominal = env.losses(policy, 1, horizon).item()
+    bounds = env.physics_param_bounds()
+    grid = torch.cartesian_prod(
+        *(torch.linspace(lo, hi, 5) for lo, hi in bounds.values())
+    )
+    env.set_physics_params(dict(zip(bounds, grid.T, strict=True)))
+    losses = env.losses(policy, len(grid), horizon)
+    return {
+        "nominal_loss": nominal,
+        "grid_mean_loss": losses.mean().item(),
+        "grid_max_loss": losses.max().item(),
+    }
+
+
+def train(mode, args):
+    torch.manual_seed(args.seed)
+    env = Cart()
+    policy = torch.nn.Sequential(
+        torch.nn.Linear(1, 16), torch.nn.Tanh(), torch.nn.Linear(16, 1)
+    )
+    optimizer = torch.optim.Adam(policy.parameters(), lr=0.015)
+    controller = None
+    if mode != "nominal":
+        cfg = AdversarialDRCfg(
+            adv_frac=args.adv_frac if mode == "adv" else 0,
+            alpha=args.alpha,
+            warmup_updates=args.updates // 5,
+            interval=args.interval,
+        )
+        controller = GradAdvDRController(
+            env, args.worlds, cfg, generator=torch.Generator().manual_seed(args.seed)
+        )
+
+    def update():
+        optimizer.zero_grad(set_to_none=True)
+        loss = env.losses(policy, args.worlds, args.horizon).mean()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(
+            policy.parameters(), 1.0, error_if_nonfinite=True
+        )
+        optimizer.step()
+        return {"loss": loss.item()}
+
+    for _ in range(args.updates):
+        metrics = controller.run_update(update) if controller else update()
+    return {
+        **evaluate(env, policy, args.horizon),
+        "adv_steps": int(metrics.get("adv_steps_taken", 0)),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--worlds", type=int, default=64)
+    parser.add_argument("--updates", type=int, default=200)
+    parser.add_argument("--horizon", type=int, default=16)
+    parser.add_argument("--adv-frac", type=float, default=0.5)
+    parser.add_argument("--alpha", type=float, default=0.05)
+    parser.add_argument("--interval", type=int, default=2)
+    args = parser.parse_args()
+    if min(args.worlds, args.updates, args.horizon) < 1:
+        parser.error("worlds, updates and horizon must be positive")
+    torch.set_num_threads(1)
+    print(
+        json.dumps(
+            {
+                "config": vars(args),
+                **{mode: train(mode, args) for mode in ("nominal", "uniform", "adv")},
+            },
+            indent=2,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

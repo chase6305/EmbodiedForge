@@ -7,6 +7,7 @@
 | 理解模块、执行路径与扩展约束 | [架构与模块边界](architecture.md) |
 | 使用和扩展公共接口 | [接口与模块](interfaces.md) · [实现与扩展](implementation.md) |
 | 运行、恢复和评估训练 | [训练与部署](training-deployment.md) · [English](training-deployment.en.md) |
+| 可微控制与对抗域随机化 | [Grad-AdvDR 示例与接入](grad-advdr.md) |
 | 查询运行身份与状态 | [公共运行记录](run-records.md) |
 | 复用 Go1/H1 的评估与 transition 接口 | [环境适配与评估](environment-adapters.md) |
 | 查看和回放机器人 | [查看器](viewers.md) · [机器人回放](robot-web-replay.md) · [Go1 在线策略](go1-live-web.md) |

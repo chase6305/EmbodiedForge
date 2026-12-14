@@ -1,0 +1,178 @@
+"""Projected adversarial domain randomization for differentiable rollouts."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
+
+import torch
+from torch import Tensor
+
+
+@runtime_checkable
+class DifferentiablePhysics(Protocol):
+    """Bounds are unbatched. Bind supplied tensors without copying or detaching."""
+
+    def physics_param_bounds(self) -> Mapping[str, tuple[Tensor, Tensor]]: ...
+
+    def set_physics_params(self, params: Mapping[str, Tensor] | None) -> None:
+        """Bind (worlds, *parameter_shape) tensors, or restore defaults with None."""
+        ...
+
+
+@dataclass(frozen=True)
+class AdversarialDRCfg:
+    """Set adv_frac to zero for uniform DR or reseed_every to zero to disable reseeding."""
+
+    adv_frac: float = 0.5
+    alpha: float = 0.05
+    warmup_updates: int = 0
+    interval: int = 2
+    reseed_every: int = 4
+    reseed_frac: float = 0.25
+    eps: float = 1e-12
+
+    def __post_init__(self):
+        if not 0 < self.alpha <= 1:
+            raise ValueError("alpha must be in (0, 1]")
+        for name in ("adv_frac", "reseed_frac"):
+            if not 0 <= getattr(self, name) <= 1:
+                raise ValueError(f"{name} must be in [0, 1]")
+        for name in ("warmup_updates", "interval", "reseed_every"):
+            value = getattr(self, name)
+            if type(value) is not int or value < int(name == "interval"):
+                raise ValueError(f"Invalid {name}: {value}")
+        if not math.isfinite(self.eps) or self.eps < 0:
+            raise ValueError("eps must be finite and nonnegative")
+
+
+class GradAdvDRController:
+    """Own a persistent adversarial prefix and refresh uniform anchors per update.
+
+    The callback must perform one rollout and backward, reporting skipped_update
+    when the actor step is rejected. Never include physics in the actor optimizer.
+    """
+
+    def __init__(
+        self,
+        env: DifferentiablePhysics,
+        worlds: int,
+        cfg: AdversarialDRCfg,
+        *,
+        generator: torch.Generator | None = None,
+    ):
+        if type(worlds) is not int or worlds < 1:
+            raise ValueError("worlds must be a positive integer")
+        self.env = env
+        self.cfg = cfg
+        self.generator = generator
+        self.worlds = worlds
+        self.n_adv = int(worlds * cfg.adv_frac)
+        if cfg.adv_frac and not self.n_adv:
+            raise ValueError("adv_frac selects zero worlds")
+        self.bounds = {}
+        for key, (lo, hi) in env.physics_param_bounds().items():
+            if (
+                not lo.is_floating_point()
+                or lo.dtype != hi.dtype
+                or lo.device != hi.device
+                or lo.shape != hi.shape
+                or not lo.numel()
+                or not torch.isfinite(hi - lo).all()
+                or not (lo <= hi).all()
+            ):
+                raise ValueError(f"Invalid physics bounds for {key}")
+            self.bounds[key] = (lo.detach().clone(), hi.detach().clone())
+        if not self.bounds or len({lo.device for lo, _ in self.bounds.values()}) != 1:
+            raise ValueError("Provide physics bounds on one device")
+        self.batch: dict[str, Tensor] = {}
+        self.updates = 0
+        self.steps = 0
+
+    def _sample(self):
+        result = {}
+        for key, (lo, hi) in self.bounds.items():
+            u = torch.rand(
+                (self.worlds, *lo.shape),
+                device=lo.device,
+                dtype=lo.dtype,
+                generator=self.generator,
+            )
+            result[key] = torch.lerp(lo, hi, u).clamp(lo, hi)
+        return result
+
+    @torch.no_grad()
+    def _ascend(self, leaves: dict[str, Tensor]) -> dict[str, float]:
+        cfg = self.cfg
+        n = self.n_adv
+        missing = [key for key, x in leaves.items() if x.grad is None]
+        if missing:
+            raise RuntimeError(f"Disconnected physics gradients: {missing}")
+        counts = []
+        metrics = {}
+        for key, x in leaves.items():
+            lo, hi = self.bounds[key]
+            g = x.grad[:n]
+            valid = torch.isfinite(g) & (g.abs() > cfg.eps) & (lo < hi)
+            counts.append(valid.sum())
+            direction = torch.where(valid, g.sign(), 0)
+            phi = self.batch[key][:n]
+            phi.copy_((phi + cfg.alpha * (hi - lo) * direction).clamp(lo, hi))
+        active = int(torch.stack(counts).sum())
+        metrics["adv_active_components"] = float(active)
+        if not active:
+            return metrics
+        self.steps += 1
+        count = math.ceil(n * cfg.reseed_frac)
+        if count and cfg.reseed_every and self.steps % cfg.reseed_every == 0:
+            fresh = self._sample()
+            indices = torch.randperm(
+                n, device=next(iter(fresh.values())).device, generator=self.generator
+            )[:count]
+            for key, values in self.batch.items():
+                values[indices] = fresh[key][indices]
+            metrics["adv_reseeded"] = float(count)
+        return metrics
+
+    def run_update(self, update: Callable[[], Mapping[str, float]]) -> dict[str, float]:
+        """Call update once. Always unbind autograd leaves, including on errors."""
+        cfg = self.cfg
+        age = self.updates - cfg.warmup_updates
+        n = self.n_adv if age >= 0 else 0
+        attack = bool(n and age % cfg.interval == 0)
+        fresh = self._sample()
+        if n and self.batch:
+            for key, x in fresh.items():
+                x[:n].copy_(self.batch[key][:n])
+        self.batch = fresh
+        params = (
+            {k: x.clone().requires_grad_() for k, x in fresh.items()}
+            if attack
+            else fresh
+        )
+        try:
+            self.env.set_physics_params(params)
+            metrics = dict(update())
+            if attack and not metrics.get("skipped_update", 0):
+                metrics.update(self._ascend(params))
+        finally:
+            if attack:
+                self.env.set_physics_params(self.batch)
+        self.updates += 1
+        metrics["adv_steps_taken"] = float(self.steps)
+        if attack:
+            for key, x in self.batch.items():
+                values = x[:n].flatten().float()
+                q25, q75 = torch.quantile(
+                    values, values.new_tensor([0.25, 0.75])
+                ).tolist()
+                metrics.update(
+                    {
+                        f"adv/{key}/mean": values.mean().item(),
+                        f"adv/{key}/q25": q25,
+                        f"adv/{key}/q75": q75,
+                    }
+                )
+        return metrics
