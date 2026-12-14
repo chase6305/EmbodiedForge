@@ -135,9 +135,10 @@ def test_config_validation(kwargs):
         make(**kwargs)
 
 
-def test_cart_multistep_gradients_match_central_differences():
+@pytest.mark.parametrize("observation", ["error", "delta", "history"])
+def test_cart_multistep_gradients_match_central_differences(observation):
     example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
-    env = runpy.run_path(str(example))["Cart"]()
+    env = runpy.run_path(str(example))["Cart"](observation)
     params = {k: v.double().repeat(2).requires_grad_() for k, v in env.params.items()}
     with torch.no_grad():
         params["mass"][1] = 1.6
@@ -145,7 +146,9 @@ def test_cart_multistep_gradients_match_central_differences():
 
     def objective():
         env.set_physics_params(params)
-        return env.losses(lambda error: weight * error, 2, 16).mean()
+        return env.losses(
+            lambda obs: weight * obs.sum(dim=1, keepdim=True), 2, 16
+        ).mean()
 
     objective().backward()
     with torch.no_grad():
@@ -228,3 +231,48 @@ def test_cart_corners_use_only_reserved_worlds():
     assert grid.unique(dim=0).shape == (8, 3)
     for key, (lo, hi) in env.physics_param_bounds().items():
         assert ((corners[key] == lo) | (corners[key] == hi)).all()
+
+
+def test_cart_interior_evaluation_excludes_grid_and_corners():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    module = runpy.run_path(str(example))
+    env = module["Cart"]()
+    batches = []
+
+    def record(policy, worlds, horizon):
+        batches.append(env.params)
+        return torch.arange(worlds, dtype=torch.float32)
+
+    env.losses = record
+    metrics = module["evaluate"](env, None, 1)
+    _, grid, interior = batches
+    for name, (lo, hi) in env.physics_param_bounds().items():
+        values = interior[name]
+        assert (values > lo).all() and (values < hi).all()
+        assert not torch.isin(values, grid[name]).any()
+    assert torch.stack(list(interior.values()), dim=1).unique(dim=0).shape == (512, 3)
+    assert metrics["interior_mean_loss"] == 255.5
+    assert metrics["interior_max_loss"] == 511
+    assert metrics["grid_max_loss"] == 124
+
+
+@pytest.mark.parametrize("mode,size", [("error", 1), ("delta", 2), ("history", 3)])
+def test_cart_observations_are_causal_and_reset(mode, size):
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    env = runpy.run_path(str(example))["Cart"](mode)
+    env.set_physics_params(
+        {"mass": torch.tensor([1.0, 2.0]), "gain": torch.ones(2), "drag": torch.ones(2)}
+    )
+    seen = []
+
+    def policy(obs):
+        seen.append(obs)
+        return torch.full_like(obs[:, :1], 0.5).atanh()
+
+    env.losses(policy, 2, 2)
+    env.losses(policy, 2, 1)
+    first = torch.tensor([[1.0, 0.0, 0.0], [1.0, 0.0, 0.0]])[:, :size]
+    second = torch.tensor([[0.8, 0.2, 0.5], [0.9, 0.1, 0.5]])[:, :size]
+    torch.testing.assert_close(seen[0], first)
+    torch.testing.assert_close(seen[1], second)
+    torch.testing.assert_close(seen[2], first)

@@ -13,7 +13,8 @@ from embodiedforge.learning.adversarial_dr import AdversarialDRCfg, GradAdvDRCon
 class Cart:
     """Track unit speed from rest with bounded motor force and viscous drag."""
 
-    def __init__(self):
+    def __init__(self, observation="error"):
+        self.input_size = {"error": 1, "delta": 2, "history": 3}[observation]
         self.set_physics_params(None)
 
     def physics_param_bounds(self):
@@ -42,12 +43,19 @@ class Cart:
     def losses(self, policy, worlds, horizon):
         p = self.params
         velocity = p["mass"].new_zeros(worlds)
+        delta = action = velocity
         total = 0
         for _ in range(horizon):
             error = 1 - velocity
-            action = 4 * policy(error[:, None]).squeeze(-1).tanh()
+            obs = error[:, None]
+            if self.input_size == 2:
+                obs = torch.stack((error, delta), dim=-1)
+            elif self.input_size == 3:
+                obs = torch.stack((error, delta, action / 4), dim=-1)
+            action = 4 * policy(obs).squeeze(-1).tanh()
             acceleration = (p["gain"] * action - p["drag"] * velocity) / p["mass"]
-            velocity = velocity + 0.1 * acceleration
+            delta = 0.1 * acceleration
+            velocity = velocity + delta
             total = total + (1 - velocity).square() + 0.002 * action.square()
         return total / horizon
 
@@ -62,7 +70,17 @@ def evaluate(env, policy, horizon):
     )
     env.set_physics_params(dict(zip(bounds, grid.T, strict=True)))
     losses = env.losses(policy, len(grid), horizon)
+
+    # Midpoints of eight bins per axis exclude the training corners and original grid.
+    fractions = (torch.arange(8) + 0.5) / 8
+    interior = torch.cartesian_prod(
+        *(torch.lerp(lo, hi, fractions) for lo, hi in bounds.values())
+    )
+    env.set_physics_params(dict(zip(bounds, interior.T, strict=True)))
+    interior_losses = env.losses(policy, len(interior), horizon)
     return {
+        "interior_mean_loss": interior_losses.mean().item(),
+        "interior_max_loss": interior_losses.max().item(),
         "worst_params": dict(zip(bounds, grid[losses.argmax()].tolist(), strict=True)),
         "nominal_loss": nominal,
         "grid_mean_loss": losses.mean().item(),
@@ -79,9 +97,9 @@ def aggregate_loss(losses, *, rms):
 
 def train(mode, args):
     torch.manual_seed(args.seed)
-    env = Cart()
+    env = Cart(args.observation)
     policy = torch.nn.Sequential(
-        torch.nn.Linear(1, 16), torch.nn.Tanh(), torch.nn.Linear(16, 1)
+        torch.nn.Linear(env.input_size, 16), torch.nn.Tanh(), torch.nn.Linear(16, 1)
     )
     optimizer = torch.optim.Adam(policy.parameters(), lr=0.015)
     controller = None
@@ -146,6 +164,12 @@ def main():
         "--corners",
         action="store_true",
         help="Reserve eight uniform slots for the cart parameter corners in both randomized methods.",
+    )
+    parser.add_argument(
+        "--observation",
+        choices=("error", "delta", "history"),
+        default="error",
+        help="Use speed error, add previous speed change, or also add previous normalized action.",
     )
     args = parser.parse_args()
     if min(args.worlds, args.updates, args.horizon) < 1:
