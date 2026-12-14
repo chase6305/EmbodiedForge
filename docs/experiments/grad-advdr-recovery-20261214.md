@@ -36,6 +36,54 @@
 
 第 16 步施加 18 N 是小初始化对抗组末段稳定率最低的标准条件。该条件下 89.96% 的轨迹曾出现零接触力，84.80% 的轨迹最终连续三步达标。这两个比例的分母都是该条件下的全部轨迹，可以同时发生。对要求持续接触的任务，仍需单独约束接触中断。
 
+### 延长观察窗口
+
+针对第 16 步的 18 N 脉冲，把观察窗口从 16 步延长到 32 步（0.64 秒）。使用相同的 64 个种子重新训练，对每份策略核对前 16 步的恢复指标，均与原始记录一致。这是针对已知困难条件的补充分析，单独报告，未计入上表或数据包的九条件均值。
+
+| 对抗组 | 前 16 步平均零接触时长 | 第 16 步末段稳定 | 第 32 步末段稳定 | 从原窗口最后三步起一直达标 |
+| --- | ---: | ---: | ---: | ---: |
+| 基准 | 109.71 ms | 79.37% | 87.96% | 75.13% |
+| 小初始化 | 111.64 ms | 84.80% | 92.04% | 81.31% |
+
+最后一列要求脉冲后第 14 至 32 个采样点全部达标，分母为所有轨迹。小初始化组在这一项上提高了 6.18 个百分点，但首次窗口内累计的零接触时长没有缩短。以下代码按种子复测这四项指标，`cfg` 可由下方复现命令生成的 JSONL 记录构造。
+
+```python
+import argparse
+import json
+from statistics import fmean
+
+import torch
+from examples.grad_advdr import fit_policy, parameter_grid, recovery_metrics
+
+torch.set_num_threads(1)
+for name in ("baseline", "small"):
+    results = []
+    with open(f"runs/grad-advdr/replication/{name}.jsonl") as source:
+        for line in source:
+            row = json.loads(line)
+            cfg = argparse.Namespace(**row["config"])
+            rng = torch.Generator().manual_seed(cfg.reseed_seed)
+            env, policy, _ = fit_policy("adv", cfg, reseed_generator=rng)
+            with torch.no_grad():
+                grid = parameter_grid(env)
+                env.set_physics_params(dict(zip(env.physics_param_bounds(), grid.T, strict=True)))
+                pulses = torch.zeros(48, len(grid))
+                pulses[16] = 18
+                forces, speeds = [], []
+                env.losses(policy, len(grid), 48, pulses=pulses, force_trace=forces, speed_trace=speeds)
+                f, v = torch.stack(forces)[16:], torch.stack(speeds)[16:]
+                original = row["adv"]["cases"][5]
+                assert original["step"] == 16 and original["newtons"] == 18
+                for key, value in recovery_metrics(f[:16], v[:16], env).items():
+                    assert original[key] == value
+                ok = ((f - env.target_force).abs() <= 0.4) & ((v - env.target_speed).abs() <= 0.04)
+                results.append([
+                    320 * (f[:16] <= 0).float().mean().item(),
+                    *[window.all(0).float().mean().item() for window in (ok[13:16], ok[-3:], ok[13:])],
+                ])
+    print(name, [fmean(column) for column in zip(*results, strict=True)])
+```
+
 ## 训练预算
 
 保持小初始化和 25% 对抗占比，平均最后约三分之一的权重，预热占训练轮次的五分之一。下表为同一批 64 个种子的 Grad-AdvDR 结果。预算对比属于在同一批数据上的后续分析。六种训练配置、两种方法共得到 768 份独立训练的策略，各配置之间按种子配对。
