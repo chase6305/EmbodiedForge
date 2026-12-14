@@ -185,14 +185,23 @@ class WallPress(PlanarArm):
         updated = accumulated + self.dt * (1 - force / self.target_force)
         return torch.where(force > 0, updated, 0.0).clamp(-0.1, 0.1)
 
-    def losses(self, policy, worlds, horizon, *, force_trace=None, speed_trace=None):
+    def losses(
+        self,
+        policy,
+        worlds,
+        horizon,
+        *,
+        force_trace=None,
+        speed_trace=None,
+        pulses=None,
+    ):
         q = self.params["payload"].new_zeros(worlds, 2)
         v = delta = command = q
         q = q + q.new_tensor(self.initial_angles)
         gap, force, torque, speed, bias = self.contact(q, v)
         accumulated = torch.zeros_like(force)
         total = 0
-        for _ in range(horizon):
+        for step in range(horizon):
             features = [
                 gap[:, None] / 0.02,
                 1 - force[:, None] / self.target_force,
@@ -209,6 +218,11 @@ class WallPress(PlanarArm):
                 features.append((speed / self.target_speed - 1)[:, None])
             output = policy(torch.cat(features, dim=-1))
             command = (bias + self.output_scale * output).tanh()
+            if pulses is not None:
+                # Apply an unobserved outward endpoint force after choosing the action.
+                distal_cos = q.sum(-1).cos()
+                jy = 0.5 * torch.stack((q[:, 0].cos() + distal_cos, distal_cos), dim=-1)
+                torque = torque - pulses[step, :, None] * jy
             delta = self.dt * self.acceleration(q, v, command, external=torque)
             v = v + delta
             q = q + self.dt * v
@@ -234,10 +248,13 @@ class WallSlide(WallPress):
     initial_angles = (-0.6, 1.2)
     target_speed = -0.12
 
-    def __init__(self, observation, *, integral=False, residual=False):
+    def __init__(
+        self, observation, *, integral=False, residual=False, recovery_damping=0.0
+    ):
         super().__init__(observation, integral=integral)
         self.input_size += 1
         self.residual = residual
+        self.recovery_damping = recovery_damping
         self.output_scale = 0.35 if residual else 1.0
 
     def physics_param_bounds(self):
@@ -255,13 +272,45 @@ class WallSlide(WallPress):
         if self.residual:
             # Use only measured state and nominal friction in the controller.
             fx = 6 * (self.target_speed - speed) - 0.5 * force
-            fy = self.target_force - 9 * (jy * v).sum(-1)
+            normal_speed = (jy * v).sum(-1)
+            fy = self.target_force - 9 * normal_speed
+            if self.recovery_damping:
+                fy = fy + self.recovery_damping * (-normal_speed - 0.05).relu()
             bias = (jx * fx[:, None] + jy * fy[:, None]) / v.new_tensor([4.0, 2.0])
         return gap, force, torque, speed, bias
 
 
+def sample_pulses(worlds, horizon, generator):
+    """One outward force pulse on half the worlds in expectation."""
+    step = torch.randint(horizon // 3, 2 * horizon // 3, (worlds,), generator=generator)
+    magnitude = 6 + 6 * torch.rand(worlds, generator=generator)
+    enabled = torch.rand(worlds, generator=generator) < 0.5
+    return torch.zeros(horizon, worlds).scatter_(
+        0, step[None], (enabled * magnitude)[None]
+    )
+
+
+def recovery_metrics(force, speed, env):
+    """Post-pulse traces include the first sample affected by the disturbance."""
+    good = ((force - env.target_force).abs() <= 0.4) & (
+        (speed - env.target_speed).abs() <= 0.04
+    )
+    windows = good.unfold(0, 3, 1).all(-1)
+    recovered = windows.any(dim=0)
+    first = windows.int().argmax(dim=0) + 3
+    elapsed = torch.where(recovered, first, len(force))
+    return {
+        "pulse_recovery_rate": recovered.float().mean().item(),
+        "pulse_capped_time_s": elapsed.float().mean().item() * env.dt,
+        "pulse_separation_rate": (force <= 0).any(dim=0).float().mean().item(),
+        "pulse_peak_force": force.max().item(),
+        "pulse_force_mae": (force - env.target_force).abs().mean().item(),
+        "pulse_speed_mae": (speed - env.target_speed).abs().mean().item(),
+    }
+
+
 @torch.no_grad()
-def evaluate(env, policy, horizon):
+def evaluate(env, policy, horizon, *, eval_pulse=0):
     env.set_physics_params(None)
     nominal = env.losses(policy, 1, horizon).item()
     bounds = env.physics_param_bounds()
@@ -294,6 +343,26 @@ def evaluate(env, policy, horizon):
     else:
         losses = env.losses(policy, len(grid), horizon)
 
+    if eval_pulse:
+        start = horizon // 2
+        pulses = torch.zeros(horizon, len(grid))
+        pulses[start] = eval_pulse
+        trace, speeds = [], []
+        disturbed = env.losses(
+            policy,
+            len(grid),
+            horizon,
+            force_trace=trace,
+            speed_trace=speeds,
+            pulses=pulses,
+        )
+        extra.update(
+            recovery_metrics(
+                torch.stack(trace)[start:], torch.stack(speeds)[start:], env
+            )
+        )
+        extra["pulse_grid_max_loss"] = disturbed.max().item()
+
     # Midpoints of eight bins per axis exclude the training corners and original grid.
     fractions = (torch.arange(8) + 0.5) / 8
     interior = torch.cartesian_prod(
@@ -323,7 +392,10 @@ def train(mode, args):
     torch.manual_seed(args.seed)
     if args.task == "slide":
         env = WallSlide(
-            args.observation, integral=args.force_integral, residual=args.residual
+            args.observation,
+            integral=args.force_integral,
+            residual=args.residual,
+            recovery_damping=args.recovery_damping,
         )
     elif args.task == "press":
         env = WallPress(args.observation, integral=args.force_integral)
@@ -352,6 +424,10 @@ def train(mode, args):
     if controller and args.corners:
         corners = env.corner_params(args.worlds - controller.n_adv)
 
+    pulse_rng = (
+        torch.Generator().manual_seed(args.seed + 1) if args.train_pulses else None
+    )
+
     def update():
         optimizer.zero_grad(set_to_none=True)
         if corners is not None:
@@ -362,7 +438,11 @@ def train(mode, args):
                     for key, column in corners.items()
                 }
             )
-        losses = env.losses(policy, args.worlds, args.horizon)
+        if pulse_rng is None:
+            losses = env.losses(policy, args.worlds, args.horizon)
+        else:
+            pulses = sample_pulses(args.worlds, args.horizon, pulse_rng)
+            losses = env.losses(policy, args.worlds, args.horizon, pulses=pulses)
         loss = aggregate_loss(losses, rms=args.rms)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(
@@ -374,7 +454,7 @@ def train(mode, args):
     for _ in range(args.updates):
         metrics = controller.run_update(update) if controller else update()
     return {
-        **evaluate(env, policy, args.horizon),
+        **evaluate(env, policy, args.horizon, eval_pulse=args.eval_pulse),
         "adv_steps": int(metrics.get("adv_steps_taken", 0)),
     }
 
@@ -417,7 +497,38 @@ def main():
         action="store_true",
         help="Learn corrections to velocity and force feedback for sliding.",
     )
+    parser.add_argument(
+        "--train-pulses",
+        action="store_true",
+        help="Randomly disturb sliding rollouts with one-step outward forces.",
+    )
+    parser.add_argument(
+        "--eval-pulse",
+        type=float,
+        default=0,
+        help="Also test a midpoint outward force (N) on the sliding grid.",
+    )
+    parser.add_argument(
+        "--recovery-damping",
+        type=float,
+        default=0.0,
+        help="Additional damping in N s/m when separating faster than 0.05 m/s.",
+    )
     args = parser.parse_args()
+    if (
+        not math.isfinite(args.recovery_damping)
+        or args.recovery_damping < 0
+        or (args.recovery_damping and not args.residual)
+    ):
+        parser.error(
+            "--recovery-damping requires --residual and a finite nonnegative gain"
+        )
+    if not math.isfinite(args.eval_pulse) or args.eval_pulse < 0:
+        parser.error("--eval-pulse must be finite and nonnegative")
+    if (args.train_pulses or args.eval_pulse) and (
+        args.task != "slide" or args.horizon < 6
+    ):
+        parser.error("Pulse experiments require --task slide and --horizon >= 6")
     if args.residual and args.task != "slide":
         parser.error("--residual requires --task slide")
     if args.force_integral and args.task not in ("press", "slide"):

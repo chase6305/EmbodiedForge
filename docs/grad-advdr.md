@@ -93,6 +93,30 @@ python examples/grad_advdr.py --task slide --seed 120 --updates 120 --horizon 32
 - `grid_tail_speed_mae` 表示末段切向速度的平均绝对误差（m/s）。
 - `grid_contact_loss` 表示曾从正法向力变为零的网格环境比例。同一环境多次脱离只计一次。从未接触的环境不计为脱离，需同时查看 `grid_tail_contact` 和力误差。
 
+## 突发外力后的滑动恢复
+
+以下两条命令使用相同的评估扰动。第一条测量原策略，第二条同时启用随机扰动训练和分离时的额外阻尼。单独使用其中一个选项可以分别检验效果。
+
+```bash
+python examples/grad_advdr.py --task slide --seed 160 --horizon 32 --updates 120 --rms --corners --force-integral --residual --eval-pulse 14
+python examples/grad_advdr.py --task slide --seed 160 --horizon 32 --updates 120 --rms --corners --force-integral --residual --eval-pulse 14 --train-pulses --recovery-damping 35
+```
+
+- `--train-pulses` 在每次训练更新中给各环境独立设置 50% 的扰动概率。触发时在时域中间三分之一随机选择一步，沿负 y 方向施加 6–12 N 的均匀随机末端外力，持续 0.02 秒。外力作用于已选定动作的动力学更新，策略不读取扰动计划。采样使用独立随机数生成器，训练的 rollout 数量不变。
+- `--recovery-damping K` 在残差控制器的法向指令上增加 `K × max(0, −vy − 0.05)`，K 的单位为 N·s/m。它只响应超过 0.05 m/s 的离墙速度，无需知道外力是否触发。默认 K 为零。
+- `--eval-pulse 14` 在 625 个网格环境中额外执行一次评估，在时域中点施加单步 14 N 外力。该幅度超出训练扰动范围。原网格与内部点的指标仍按无扰动轨迹计算。两个扰动选项均仅用于 `slide`，时域至少 6 步。
+
+从受到外力影响的第一步开始，若法向力在 2 ± 0.4 N 内且切向速度在 −0.12 ± 0.04 m/s 内连续保持三步，记为恢复。该定义不要求先脱离墙面，也不保证此后持续稳定。
+
+| JSON 字段 | 含义 |
+| --- | --- |
+| `pulse_recovery_rate` | 观察窗口内满足恢复条件的环境比例 |
+| `pulse_capped_time_s` | 从外力施加到首次满足连续三步条件的平均时间。未恢复的环境按整个窗口时长计入，32 步实验的上限为 0.32 秒 |
+| `pulse_separation_rate` | 窗口内至少一步法向力为零的环境比例，包含外力施加前已离墙的情况 |
+| `pulse_peak_force` | 窗口内最大接触力（N） |
+| `pulse_force_mae`、`pulse_speed_mae` | 窗口内的法向力和切向速度平均绝对误差 |
+| `pulse_grid_max_loss` | 带扰动的完整轨迹在网格上的最大损失，包含扰动前的部分 |
+
 ## 提高高损失环境的权重
 
 添加 `--rms` 后，三组训练都先对时间步取平均，得到每个环境的非负损失，再对环境取均方根。评估指标保持原样。对于非零的均方根损失，每个环境的梯度权重与该环境的损失成正比，因此策略会更关注跟踪误差大的环境。这个选择可能牺牲标称表现，默认仍使用算术平均。仅在损失非负时使用此方法，直接对有正负号的回报取均方根会改变优化方向。

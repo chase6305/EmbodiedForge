@@ -536,3 +536,107 @@ def test_slide_contact_loss_counts_each_world_once():
     metrics = module["evaluate"](env, None, 8)
     assert metrics["grid_contact_loss"] == pytest.approx(1 / 625)
     assert metrics["grid_tail_speed_mae"] == pytest.approx(0.02)
+
+
+def test_slide_pulse_sampling_is_bounded_and_reproducible():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    sample = runpy.run_path(str(example))["sample_pulses"]
+    a = sample(128, 32, torch.Generator().manual_seed(11))
+    b = sample(128, 32, torch.Generator().manual_seed(11))
+    torch.testing.assert_close(a, b)
+    assert a.shape == (32, 128)
+    assert not a[:10].any() and not a[21:].any()
+    assert (a.count_nonzero(dim=0) <= 1).all()
+    assert 0 < a.count_nonzero() < 128
+    assert a[a > 0].min() >= 6 and a.max() <= 12
+
+
+def test_recovery_requires_consecutive_force_and_speed_samples():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    module = runpy.run_path(str(example))
+    env = module["WallSlide"]("error")
+    force = torch.full((6, 3), 2.0)
+    speed = torch.full_like(force, env.target_speed)
+    force[0, 1] = 0
+    speed[1, 1] = 0
+    speed[2, 2] = 0
+    force[4, 2] = 3
+    metrics = module["recovery_metrics"](force, speed, env)
+    assert metrics["pulse_recovery_rate"] == pytest.approx(2 / 3)
+    assert metrics["pulse_capped_time_s"] == pytest.approx((3 + 5 + 6) * env.dt / 3)
+    assert metrics["pulse_separation_rate"] == pytest.approx(1 / 3)
+    assert metrics["pulse_peak_force"] == 3
+
+
+def test_slide_pulse_is_causal_and_local_to_one_world():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    env = runpy.run_path(str(example))["WallSlide"]("error", residual=True)
+    observations = []
+
+    def policy(obs):
+        observations.append(obs)
+        return torch.zeros_like(obs[:, :2])
+
+    pulses = torch.zeros(16, 2)
+    pulses[10, 0] = 14
+    forces = []
+    losses = env.losses(policy, 2, 16, pulses=pulses, force_trace=forces)
+    baseline = env.losses(policy, 2, 16)
+    for obs in observations[:11]:
+        torch.testing.assert_close(obs[0], obs[1])
+    assert forces[10][0] < forces[10][1]
+    torch.testing.assert_close(losses[1], baseline[1])
+    assert losses[0] != baseline[0]
+
+
+def test_recovery_damping_only_opposes_fast_separation():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    cls = runpy.run_path(str(example))["WallSlide"]
+    base = cls("error", residual=True)
+    damped = cls("error", residual=True, recovery_damping=35)
+    q = torch.zeros(3, 2)
+    v = torch.tensor([[0.2, 0.0], [-0.04, 0.0], [-0.15, 0.0]])
+    bias = damped.contact(q, v)[-1] - base.contact(q, v)[-1]
+    torch.testing.assert_close(bias[:2], torch.zeros(2, 2))
+    torch.testing.assert_close(bias[2], torch.full((2,), 0.875))
+
+
+def test_pulse_evaluation_keeps_clean_metrics_unchanged():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    module = runpy.run_path(str(example))
+    env = module["WallSlide"]("error", residual=True, recovery_damping=35)
+
+    def policy(obs):
+        return torch.zeros_like(obs[:, :2])
+
+    clean = module["evaluate"](env, policy, 12)
+    both = module["evaluate"](env, policy, 12, eval_pulse=14)
+    assert clean == {k: v for k, v in both.items() if not k.startswith("pulse_")}
+    assert 0 <= both["pulse_recovery_rate"] <= 1
+    assert 3 * env.dt <= both["pulse_capped_time_s"] <= 6 * env.dt
+
+
+def test_pulse_physics_gradients_match_finite_differences():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    env = runpy.run_path(str(example))["WallSlide"](
+        "error", residual=True, recovery_damping=35
+    )
+    pulses = torch.zeros(16, 1, dtype=torch.double)
+    pulses[8] = 10
+
+    def rollout(load, friction, weight):
+        env.set_physics_params(
+            dict(
+                payload=load,
+                stiffness=load.new_tensor([180.0]),
+                gain=load.new_tensor([1.1]),
+                friction=friction,
+            )
+        )
+        return env.losses(lambda obs: weight * obs[:, :2], 1, 16, pulses=pulses)
+
+    args = tuple(
+        torch.tensor([x], dtype=torch.double, requires_grad=True)
+        for x in (0.45, 0.3, 0.1)
+    )
+    assert torch.autograd.gradcheck(rollout, args, rtol=1e-5, atol=1e-7)
