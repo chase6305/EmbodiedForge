@@ -219,3 +219,35 @@ def test_averaging_uses_only_last_post_update_policies(demo, monkeypatch):
     assert len(snapshots) == 4 and steps == 2
     for p, a, b in zip(policy.parameters(), *snapshots[-2:], strict=True):
         torch.testing.assert_close(p, (a + b) / 2)
+
+
+def test_interior_check_uses_distinct_grid_and_same_policy(demo, monkeypatch):
+    from benchmarks import grad_advdr_recovery as bench
+    from benchmarks.grad_advdr_summary import seed_metrics
+
+    env = demo.WallSlide("error", residual=True)
+
+    def policy(obs):
+        return torch.zeros_like(obs[:, :2])
+
+    standard = demo.parameter_grid(env)
+    seen = []
+
+    def observe(e, p, grid, start, window, magnitude):
+        assert p is policy and window == 16
+        if start in (12, 20, 28):
+            assert grid.shape == (256, 4)
+            assert not any(
+                torch.isin(a, b).any() for a, b in zip(grid.T, standard.T, strict=True)
+            )
+            seen.append((start, magnitude))
+        return demo.evaluate_pulse(e, p, grid, start, window, magnitude)
+
+    monkeypatch.setattr(bench, "evaluate_pulse", observe)
+    record = bench.benchmark_policy(env, policy, check_interior=True)
+    assert seen == [(s, f) for s in (12, 20, 28) for f in (10, 16, 20)]
+    metrics = seed_metrics(record, True)
+    assert (
+        metrics["interior_pulse_terminal_rate"] == record["interior"]["mean_terminal"]
+    )
+    assert metrics["pulse_terminal_rate"] == pytest.approx(record["mean_terminal"])

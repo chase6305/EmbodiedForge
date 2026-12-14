@@ -148,6 +148,8 @@ python -m benchmarks.grad_advdr_recovery --first-seed 200 --seeds 2 --output run
 - `mean_terminal` 是九个条件下最后三步均达标的平均比例。该值小于等于 `mean_recovery`，可以暴露恢复后又偏离目标的情况。
 - `worst_terminal` 是该种子九个条件中最低的末段达标率。不同种子的最差条件可能不同。
 
+基准加上 `--check-interior` 时，每份策略还会在另一组 256 个参数组合上复测。各轴取四等分区间的中点，避开原网格的所有坐标。脉冲改为第 12、20、28 步的 10、16、20 N，仍观察 16 步。结果保存在 `interior` 下，汇总使用 `interior_pulse_*` 和 `interior_terminal_*` 字段，单独报告。这组受扰评估与无扰的 4096 点内部网格不同。
+
 训练可选项可单独使用，默认值均为 0。示例和基准都支持这两个参数。
 
 - `--clean-tail-weight 2` 对训练中未受扰的环境，从第 `horizon // 2` 步开始，额外加两倍的力与速度跟踪损失。仍按完整步数归一化，间隙和关节速度惩罚不变。要求开启 `--train-pulses`，基准已开启。评估始终使用原损失。

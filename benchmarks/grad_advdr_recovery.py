@@ -13,17 +13,36 @@ import torch
 from examples.grad_advdr import evaluate, evaluate_pulse, fit_policy, parameter_grid
 
 
-def benchmark_policy(env, policy):
+def benchmark_policy(env, policy, *, check_interior=False):
     """Evaluate early, midpoint and late disturbances over equal recovery windows."""
     clean = evaluate(env, policy, 32)
     grid = parameter_grid(env)
+    result = {
+        "clean": clean,
+        **pulse_suite(env, policy, grid, (8, 16, 24), (8, 14, 18)),
+    }
+    if check_interior:
+        # Centers of four cells per axis exclude every standard grid coordinate.
+        fractions = (torch.arange(4) + 0.5) / 4
+        interior = torch.cartesian_prod(
+            *(
+                torch.lerp(lo, hi, fractions)
+                for lo, hi in env.physics_param_bounds().values()
+            )
+        )
+        result["interior"] = pulse_suite(
+            env, policy, interior, (12, 20, 28), (10, 16, 20)
+        )
+    return result
+
+
+def pulse_suite(env, policy, grid, steps, forces):
     cases = []
-    for step in (8, 16, 24):
-        for force in (8, 14, 18):
+    for step in steps:
+        for force in forces:
             metrics = evaluate_pulse(env, policy, grid, step, 16, force)
             cases.append({"step": step, "newtons": force, **metrics})
     return {
-        "clean": clean,
         "cases": cases,
         "mean_recovery": mean(c["pulse_recovery_rate"] for c in cases),
         "mean_terminal": mean(c["pulse_terminal_rate"] for c in cases),
@@ -55,7 +74,7 @@ def recipe(seed, updates, *, clean_tail_weight=0.0, average_last=0, adv_frac=0.5
     )
 
 
-def run_pair(seed, updates, **options):
+def run_pair(seed, updates, *, check_interior=False, **options):
     cfg = recipe(seed, updates, **options)
     results = {}
     reseed_seed = seed + 2
@@ -63,9 +82,16 @@ def run_pair(seed, updates, **options):
         env, policy, steps = fit_policy(
             mode, cfg, reseed_generator=torch.Generator().manual_seed(reseed_seed)
         )
-        results[mode] = {"adv_steps": steps, **benchmark_policy(env, policy)}
+        results[mode] = {
+            "adv_steps": steps,
+            **benchmark_policy(env, policy, check_interior=check_interior),
+        }
     return {
-        "config": {**vars(cfg), "reseed_seed": reseed_seed},
+        "config": {
+            **vars(cfg),
+            "reseed_seed": reseed_seed,
+            "check_interior": check_interior,
+        },
         "torch": torch.__version__,
         **results,
     }
@@ -80,6 +106,11 @@ def main():
     parser.add_argument("--adv-frac", type=float, default=0.5)
     parser.add_argument("--clean-tail-weight", type=float, default=0.0)
     parser.add_argument("--average-last", type=int, default=0)
+    parser.add_argument(
+        "--check-interior",
+        action="store_true",
+        help="Also test shifted disturbances on 256 off-grid physics combinations.",
+    )
     args = parser.parse_args()
     if not 0 <= args.average_last <= args.updates:
         parser.error("--average-last must be between zero and the number of updates")
@@ -103,6 +134,7 @@ def main():
                 adv_frac=args.adv_frac,
                 clean_tail_weight=args.clean_tail_weight,
                 average_last=args.average_last,
+                check_interior=args.check_interior,
             )
             print(json.dumps(row, allow_nan=False), file=stream, flush=True)
             print(

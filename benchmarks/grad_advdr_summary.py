@@ -9,11 +9,8 @@ from pathlib import Path
 from statistics import fmean, stdev
 
 
-def seed_metrics(record):
-    cases = {(c["step"], c["newtons"]): c for c in record["cases"]}
-    expected = {(s, f) for s in (8, 16, 24) for f in (8, 14, 18)}
-    if cases.keys() != expected or len(record["cases"]) != len(expected):
-        raise ValueError("Expected exactly one record per disturbance")
+def seed_metrics(record, check_interior=False):
+
     result = {
         name: record["clean"][name]
         for name in (
@@ -24,6 +21,21 @@ def seed_metrics(record):
             "interior_max_loss",
         )
     }
+    result.update(suite_metrics(record, (8, 16, 24), (8, 14, 18)))
+    if check_interior:
+        extra = suite_metrics(record["interior"], (12, 20, 28), (10, 16, 20))
+        result.update({f"interior_{key}": value for key, value in extra.items()})
+    if not all(math.isfinite(x) for x in result.values()):
+        raise ValueError("Non-finite metric")
+    return result
+
+
+def suite_metrics(record, steps, forces):
+    cases = {(c["step"], c["newtons"]): c for c in record["cases"]}
+    expected = {(s, f) for s in steps for f in forces}
+    if cases.keys() != expected or len(record["cases"]) != len(expected):
+        raise ValueError("Expected exactly one record per disturbance")
+    result = {}
     for name in (
         "pulse_recovery_rate",
         "pulse_terminal_rate",
@@ -36,8 +48,6 @@ def seed_metrics(record):
     result["worst_terminal"] = min(c["pulse_terminal_rate"] for c in cases.values())
     for (step, force), case in sorted(cases.items()):
         result[f"terminal_{step}_{force}N"] = case["pulse_terminal_rate"]
-    if not all(math.isfinite(x) for x in result.values()):
-        raise ValueError("Non-finite metric")
     return result
 
 
@@ -57,7 +67,11 @@ def summarize(rows):
             reference = current
         if reference != current:
             raise ValueError("Training configuration or Torch version differs")
-        pairs[seed] = (seed_metrics(row["uniform"]), seed_metrics(row["adv"]))
+        extra = config.get("check_interior", False)
+        pairs[seed] = (
+            seed_metrics(row["uniform"], extra),
+            seed_metrics(row["adv"], extra),
+        )
     if not pairs:
         raise ValueError("No paired records")
 
