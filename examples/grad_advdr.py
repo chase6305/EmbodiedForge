@@ -15,7 +15,8 @@ class PhysicsBatch:
     def corner_params(self, available):
         bounds = self.physics_param_bounds()
         if available < 2 ** len(bounds):
-            raise ValueError("Corner coverage requires eight non-adversarial worlds")
+            count = 2 ** len(bounds)
+            raise ValueError(f"Corner coverage requires {count} non-adversarial worlds")
         grid = torch.cartesian_prod(*(torch.stack(pair) for pair in bounds.values()))
         return dict(zip(bounds, grid.T, strict=True))
 
@@ -147,6 +148,8 @@ class WallPress(PlanarArm):
         self.integral = integral
         self.input_size += int(integral)
 
+    initial_angles = (0.0, 0.0)
+    output_scale = 1.0
     wall_y = 0.015
     target_force = 2.0
     dt = 0.02
@@ -162,25 +165,31 @@ class WallPress(PlanarArm):
     def joint_damping(self):
         return 0.45
 
-    def contact(self, q):
+    def contact(self, q, v):
         shoulder = q[:, 0]
         distal = q.sum(-1)
-        gap = self.wall_y - 0.5 * (shoulder.sin() + distal.sin())
+        s1, s2 = shoulder.sin(), distal.sin()
+        gap = self.wall_y - 0.5 * (s1 + s2)
         force = self.params["stiffness"] * (-gap).relu()
         tip_jacobian = 0.5 * torch.stack(
             (shoulder.cos() + distal.cos(), distal.cos()), dim=-1
         )
-        return gap, force, -force[:, None] * tip_jacobian
+        torque = -force[:, None] * tip_jacobian
+        return self.surface_response(v, gap, force, torque, tip_jacobian, s1, s2)
+
+    def surface_response(self, v, gap, force, torque, jy, s1, s2):
+        return gap, force, torque, None, self.motor_bias
 
     def integrate_error(self, accumulated, force):
         """Reset on separation and bound the per-world integral to prevent windup."""
         updated = accumulated + self.dt * (1 - force / self.target_force)
         return torch.where(force > 0, updated, 0.0).clamp(-0.1, 0.1)
 
-    def losses(self, policy, worlds, horizon, *, force_trace=None):
+    def losses(self, policy, worlds, horizon, *, force_trace=None, speed_trace=None):
         q = self.params["payload"].new_zeros(worlds, 2)
         v = delta = command = q
-        gap, force, torque = self.contact(q)
+        q = q + q.new_tensor(self.initial_angles)
+        gap, force, torque, speed, bias = self.contact(q, v)
         accumulated = torch.zeros_like(force)
         total = 0
         for _ in range(horizon):
@@ -196,12 +205,18 @@ class WallPress(PlanarArm):
             if self.integral:
                 accumulated = self.integrate_error(accumulated, force)
                 features.append(accumulated[:, None] / 0.1)
-            # Bias both motors toward the nominal static torque at first contact.
-            command = (policy(torch.cat(features, dim=-1)) + self.motor_bias).tanh()
+            if speed is not None:
+                features.append((speed / self.target_speed - 1)[:, None])
+            output = policy(torch.cat(features, dim=-1))
+            command = (bias + self.output_scale * output).tanh()
             delta = self.dt * self.acceleration(q, v, command, external=torque)
             v = v + delta
             q = q + self.dt * v
-            gap, force, torque = self.contact(q)
+            gap, force, torque, speed, bias = self.contact(q, v)
+            if speed is not None:
+                total = total + 0.25 * (speed / self.target_speed - 1).square()
+                if speed_trace is not None:
+                    speed_trace.append(speed)
             if force_trace is not None:
                 force_trace.append(force)
             total = (
@@ -211,6 +226,38 @@ class WallPress(PlanarArm):
                 + 0.01 * v.square().sum(-1)
             )
         return total / horizon
+
+
+class WallSlide(WallPress):
+    """Slide toward decreasing x while regulating the wall-normal force."""
+
+    initial_angles = (-0.6, 1.2)
+    target_speed = -0.12
+
+    def __init__(self, observation, *, integral=False, residual=False):
+        super().__init__(observation, integral=integral)
+        self.input_size += 1
+        self.residual = residual
+        self.output_scale = 0.35 if residual else 1.0
+
+    def physics_param_bounds(self):
+        return {
+            **super().physics_param_bounds(),
+            "friction": (torch.tensor(0.1), torch.tensor(0.9)),
+        }
+
+    def surface_response(self, v, gap, force, torque, jy, s1, s2):
+        jx = -0.5 * torch.stack((s1 + s2, s2), dim=-1)
+        speed = (jx * v).sum(-1)
+        friction = -self.params["friction"] * force * torch.tanh(speed / 0.04)
+        torque = torque + friction[:, None] * jx
+        bias = self.motor_bias
+        if self.residual:
+            # Use only measured state and nominal friction in the controller.
+            fx = 6 * (self.target_speed - speed) - 0.5 * force
+            fy = self.target_force - 9 * (jy * v).sum(-1)
+            bias = (jx * fx[:, None] + jy * fy[:, None]) / v.new_tensor([4.0, 2.0])
+        return gap, force, torque, speed, bias
 
 
 @torch.no_grad()
@@ -225,7 +272,10 @@ def evaluate(env, policy, horizon):
     extra = {}
     if isinstance(env, WallPress):
         trace = []
-        losses = env.losses(policy, len(grid), horizon, force_trace=trace)
+        speeds = []
+        losses = env.losses(
+            policy, len(grid), horizon, force_trace=trace, speed_trace=speeds
+        )
         forces = torch.stack(trace)
         tail = forces[-max(1, horizon // 4) :]
         extra = {
@@ -233,6 +283,14 @@ def evaluate(env, policy, horizon):
             "grid_tail_force_mae": (tail - env.target_force).abs().mean().item(),
             "grid_tail_contact": (tail > 0).float().mean().item(),
         }
+        if speeds:
+            speed = torch.stack(speeds)[-len(tail) :]
+            extra["grid_tail_speed_mae"] = (
+                (speed - env.target_speed).abs().mean().item()
+            )
+            extra["grid_contact_loss"] = (
+                ((forces[:-1] > 0) & (forces[1:] <= 0)).any(dim=0).float().mean().item()
+            )
     else:
         losses = env.losses(policy, len(grid), horizon)
 
@@ -263,7 +321,11 @@ def aggregate_loss(losses, *, rms):
 
 def train(mode, args):
     torch.manual_seed(args.seed)
-    if args.task == "press":
+    if args.task == "slide":
+        env = WallSlide(
+            args.observation, integral=args.force_integral, residual=args.residual
+        )
+    elif args.task == "press":
         env = WallPress(args.observation, integral=args.force_integral)
     else:
         env = (PlanarArm if args.task == "arm" else Cart)(args.observation)
@@ -319,7 +381,9 @@ def train(mode, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--task", choices=("cart", "arm", "press"), default="cart")
+    parser.add_argument(
+        "--task", choices=("cart", "arm", "press", "slide"), default="cart"
+    )
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--worlds", type=int, default=64)
     parser.add_argument("--updates", type=int, default=200)
@@ -335,7 +399,7 @@ def main():
     parser.add_argument(
         "--corners",
         action="store_true",
-        help="Reserve eight uniform slots for the parameter corners in both randomized methods.",
+        help="Reserve uniform slots for the parameter corners in both randomized methods.",
     )
     parser.add_argument(
         "--observation",
@@ -348,9 +412,16 @@ def main():
         action="store_true",
         help="Include the bounded force error integral during wall contact.",
     )
+    parser.add_argument(
+        "--residual",
+        action="store_true",
+        help="Learn corrections to velocity and force feedback for sliding.",
+    )
     args = parser.parse_args()
-    if args.force_integral and args.task != "press":
-        parser.error("--force-integral requires --task press")
+    if args.residual and args.task != "slide":
+        parser.error("--residual requires --task slide")
+    if args.force_integral and args.task not in ("press", "slide"):
+        parser.error("--force-integral requires --task press or slide")
     if min(args.worlds, args.updates, args.horizon) < 1:
         parser.error("worlds, updates and horizon must be positive")
     torch.set_num_threads(1)

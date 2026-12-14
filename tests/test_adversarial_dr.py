@@ -224,7 +224,7 @@ def test_cart_loss_weights(rms):
 def test_cart_corners_use_only_reserved_worlds():
     example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
     env = runpy.run_path(str(example))["Cart"]()
-    with pytest.raises(ValueError, match="eight"):
+    with pytest.raises(ValueError, match="8"):
         env.corner_params(7)
     corners = env.corner_params(8)
     grid = torch.stack(list(corners.values()), dim=1)
@@ -368,7 +368,7 @@ def test_wall_contact_is_unilateral_and_conservative():
     q = torch.tensor(
         [[0.0, 0.0], [0.2, -0.12], [-0.1, 0.4]], dtype=torch.double, requires_grad=True
     )
-    gap, force, torque = env.contact(q)
+    gap, force, torque, _, _ = env.contact(q, torch.zeros_like(q))
     assert gap[0] > 0 and force[0] == 0 and not torque[0].any()
     assert (gap[1:] < 0).all() and (force[1:] > 0).all()
     height = (q[:, 0].sin() + q.sum(1).sin()) / 2
@@ -448,3 +448,91 @@ def test_press_policy_receives_current_integral(observation, size):
     torch.testing.assert_close(seen[first + 1][:, -1], (1 - trace[first] / 2) * 0.2)
     env.losses(policy, 1, 1)
     assert seen[-1][0, -1] == 0
+
+
+def test_slide_friction_dissipates_power_and_vanishes_in_separation():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    env = runpy.run_path(str(example))["WallSlide"]("error")
+    q = torch.tensor(
+        [[-0.56, 1.2]] * 3 + [[-0.6, 1.2]], dtype=torch.double, requires_grad=True
+    )
+    v = q.new_tensor([[0.0, 1.0], [0.0, -1.0], [0.0, 0.0], [0.0, 1.0]])
+    _, force, combined, speed, _ = env.contact(q, v)
+    assert (force[:3] > 0).all() and force[3] == 0
+    torque = combined - combined[2] * (force > 0)[:, None]
+    x = 0.5 * (q[:, 0].cos() + q.sum(-1).cos())
+    (jac,) = torch.autograd.grad(x.sum(), q)
+    torch.testing.assert_close(speed, (jac * v).sum(-1))
+    power = (torque * v).sum(-1)
+    assert (power[:2] < 0).all()
+    assert not torque[2:].any()
+    torch.testing.assert_close(torque[0], -torque[1])
+    assert (power.abs() <= env.params["friction"] * force * speed.abs()).all()
+
+
+@pytest.mark.parametrize("residual", [False, True])
+def test_slide_four_parameter_corners_and_gradients(residual):
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    env = runpy.run_path(str(example))["WallSlide"](
+        "history", integral=True, residual=residual
+    )
+    with pytest.raises(ValueError, match="16"):
+        env.corner_params(15)
+    corners = env.corner_params(16)
+    assert torch.stack(list(corners.values()), dim=1).unique(dim=0).shape == (16, 4)
+    inputs = [
+        torch.tensor(x, dtype=torch.double, requires_grad=True)
+        for x in ([0.2, 0.6], [140.0, 290.0], [1.2, 0.8], [0.2, 0.7], 0.04)
+    ]
+
+    def rollout(payload, stiffness, gain, friction, weight):
+        env.set_physics_params(
+            dict(payload=payload, stiffness=stiffness, gain=gain, friction=friction)
+        )
+
+        def policy(obs):
+            assert obs.shape == (2, env.input_size)
+            return (
+                weight * obs[:, :2]
+                - 0.2 * obs[:, 2:4]
+                + 0.01 * obs[:, 4:].sum(1, keepdim=True)
+            )
+
+        return env.losses(policy, 2, 20)
+
+    assert torch.autograd.gradcheck(rollout, tuple(inputs), rtol=1e-5, atol=1e-7)
+    assert torch.autograd.grad(rollout(*inputs).sum(), inputs[3])[0].abs().min() > 0
+
+
+def test_slide_feedback_does_not_read_randomized_friction():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    env = runpy.run_path(str(example))["WallSlide"]("error", residual=True)
+    env.params["friction"] = torch.tensor([0.1, 0.9])
+    q = torch.tensor([[-0.56, 1.2]] * 2)
+    v = torch.tensor([[0.0, 0.5]] * 2)
+    _, force, torque, _, bias = env.contact(q, v)
+    assert force.min() > 0
+    torch.testing.assert_close(bias[0], bias[1])
+    assert not torch.allclose(torque[0], torque[1])
+
+
+def test_slide_contact_loss_counts_each_world_once():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    module = runpy.run_path(str(example))
+    env = module["WallSlide"]("error")
+
+    def losses(policy, worlds, horizon, *, force_trace=None, speed_trace=None):
+        if force_trace is not None:
+            assert worlds == 625
+            for step in range(horizon):
+                force = torch.zeros(worlds)
+                force[0] = step % 2
+                force[1] = step >= 2
+                force_trace.append(force)
+                speed_trace.append(torch.full_like(force, -0.1))
+        return torch.zeros(worlds)
+
+    env.losses = losses
+    metrics = module["evaluate"](env, None, 8)
+    assert metrics["grid_contact_loss"] == pytest.approx(1 / 625)
+    assert metrics["grid_tail_speed_mae"] == pytest.approx(0.02)
