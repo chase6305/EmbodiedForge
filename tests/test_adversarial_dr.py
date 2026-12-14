@@ -216,3 +216,15 @@ def test_cart_loss_weights(rms):
     zeros = torch.zeros(2, requires_grad=True)
     aggregate(zeros, rms=rms).backward()
     assert torch.isfinite(zeros.grad).all()
+
+
+def test_cart_corners_use_only_reserved_worlds():
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    env = runpy.run_path(str(example))["Cart"]()
+    with pytest.raises(ValueError, match="eight"):
+        env.corner_params(7)
+    corners = env.corner_params(8)
+    grid = torch.stack(list(corners.values()), dim=1)
+    assert grid.unique(dim=0).shape == (8, 3)
+    for key, (lo, hi) in env.physics_param_bounds().items():
+        assert ((corners[key] == lo) | (corners[key] == hi)).all()

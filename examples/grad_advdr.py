@@ -23,6 +23,13 @@ class Cart:
             "gain": (torch.tensor(0.65), torch.tensor(1.35)),
         }
 
+    def corner_params(self, available):
+        bounds = self.physics_param_bounds()
+        if available < 2 ** len(bounds):
+            raise ValueError("Corner coverage requires eight non-adversarial worlds")
+        grid = torch.cartesian_prod(*(torch.stack(pair) for pair in bounds.values()))
+        return dict(zip(bounds, grid.T, strict=True))
+
     def set_physics_params(self, params):
         self.params = (
             params
@@ -56,6 +63,7 @@ def evaluate(env, policy, horizon):
     env.set_physics_params(dict(zip(bounds, grid.T, strict=True)))
     losses = env.losses(policy, len(grid), horizon)
     return {
+        "worst_params": dict(zip(bounds, grid[losses.argmax()].tolist(), strict=True)),
         "nominal_loss": nominal,
         "grid_mean_loss": losses.mean().item(),
         "grid_max_loss": losses.max().item(),
@@ -89,8 +97,20 @@ def train(mode, args):
             env, args.worlds, cfg, generator=torch.Generator().manual_seed(args.seed)
         )
 
+    corners = None
+    if controller and args.corners:
+        corners = env.corner_params(args.worlds - controller.n_adv)
+
     def update():
         optimizer.zero_grad(set_to_none=True)
+        if corners is not None:
+            # Replace only the uniform suffix. Preserve the adversarial gradient path.
+            env.set_physics_params(
+                {
+                    key: torch.cat((env.params[key][: -len(column)], column))
+                    for key, column in corners.items()
+                }
+            )
         losses = env.losses(policy, args.worlds, args.horizon)
         loss = aggregate_loss(losses, rms=args.rms)
         loss.backward()
@@ -121,6 +141,11 @@ def main():
         "--rms",
         action="store_true",
         help="Use root mean square loss across worlds for every method.",
+    )
+    parser.add_argument(
+        "--corners",
+        action="store_true",
+        help="Reserve eight uniform slots for the cart parameter corners in both randomized methods.",
     )
     args = parser.parse_args()
     if min(args.worlds, args.updates, args.horizon) < 1:
