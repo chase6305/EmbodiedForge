@@ -113,3 +113,60 @@ def test_jsonl_records_are_paired_and_never_overwritten(demo, tmp_path, monkeypa
     with pytest.raises(SystemExit):
         bench.main()
     assert path.read_bytes() == saved
+
+
+def test_summary_pairs_seeds_and_validates_shards(demo):
+    from benchmarks.grad_advdr_summary import summarize
+
+    def record(rate):
+        return {
+            "clean": dict.fromkeys(
+                (
+                    "nominal_loss",
+                    "grid_mean_loss",
+                    "grid_max_loss",
+                    "interior_mean_loss",
+                    "interior_max_loss",
+                ),
+                1.0,
+            ),
+            "cases": [
+                dict(
+                    step=s,
+                    newtons=f,
+                    pulse_terminal_rate=rate,
+                    pulse_recovery_rate=1.0,
+                    pulse_capped_time_s=0.2,
+                    pulse_force_mae=0.1,
+                    pulse_speed_mae=0.03,
+                    pulse_peak_force=3.0,
+                )
+                for s in (8, 16, 24)
+                for f in (8, 14, 18)
+            ],
+        }
+
+    rows = [
+        dict(
+            config=dict(seed=seed, reseed_seed=seed + 2),
+            torch="test",
+            uniform=record(u),
+            adv=record(a),
+        )
+        for seed, u, a in [(2, 0.5, 0.75), (1, 0.75, 0.625)]
+    ]
+    assert summarize(rows[:1])["metrics"]["pulse_terminal_rate"]["paired_se"] is None
+    summary = summarize(rows)
+    assert summary["seeds"] == [1, 2]
+    m = summary["metrics"]["pulse_terminal_rate"]
+    assert m["adv_minus_uniform"] == pytest.approx(0.0625)
+    assert m["paired_se"] == pytest.approx(0.1875)
+    assert m["adv_higher"] == m["adv_lower"] == 1
+    with pytest.raises(ValueError, match="Duplicate"):
+        summarize(rows * 2)
+    rows[0]["config"]["updates"] = 1
+    with pytest.raises(ValueError, match="configuration"):
+        summarize(rows)
+    rows[0]["adv"]["cases"].pop()
+    with pytest.raises(ValueError, match="disturbance"):
+        summarize(rows[:1])
