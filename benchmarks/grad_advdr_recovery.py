@@ -55,10 +55,17 @@ def recipe(seed, updates):
 def run_pair(seed, updates):
     cfg = recipe(seed, updates)
     results = {}
+    reseed_seed = seed + 2
     for mode in ("uniform", "adv"):
-        env, policy, steps = fit_policy(mode, cfg)
+        env, policy, steps = fit_policy(
+            mode, cfg, reseed_generator=torch.Generator().manual_seed(reseed_seed)
+        )
         results[mode] = {"adv_steps": steps, **benchmark_policy(env, policy)}
-    return {"config": vars(cfg), "torch": torch.__version__, **results}
+    return {
+        "config": {**vars(cfg), "reseed_seed": reseed_seed},
+        "torch": torch.__version__,
+        **results,
+    }
 
 
 def main():

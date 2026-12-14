@@ -435,7 +435,7 @@ def grouped_loss(losses, pulsed, *, rms, pulse_weight):
     ) * aggregate_loss(clean, rms=rms)
 
 
-def fit_policy(mode, args):
+def fit_policy(mode, args, *, reseed_generator=None):
     """Train once so different test conditions can use exactly the same policy."""
     torch.manual_seed(args.seed)
     if args.task == "slide":
@@ -466,7 +466,11 @@ def fit_policy(mode, args):
             stats_every=0,
         )
         controller = GradAdvDRController(
-            env, args.worlds, cfg, generator=torch.Generator().manual_seed(args.seed)
+            env,
+            args.worlds,
+            cfg,
+            generator=torch.Generator().manual_seed(args.seed),
+            reseed_generator=reseed_generator,
         )
 
     corners = None

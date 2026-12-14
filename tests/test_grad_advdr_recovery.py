@@ -81,7 +81,8 @@ def test_jsonl_records_are_paired_and_never_overwritten(demo, tmp_path, monkeypa
 
     calls = []
 
-    def fit(mode, cfg):
+    def fit(mode, cfg, *, reseed_generator):
+        assert reseed_generator.initial_seed() == cfg.seed + 2
         calls.append((cfg.seed, mode))
         env = demo.WallSlide("error", residual=True, normal_speed=True)
         return env, lambda obs: torch.zeros_like(obs[:, :2]), 0
@@ -97,6 +98,7 @@ def test_jsonl_records_are_paired_and_never_overwritten(demo, tmp_path, monkeypa
     saved = path.read_bytes()
     row = json.loads(saved)
     assert row["config"]["seed"] == 77
+    assert row["config"]["reseed_seed"] == 79
     assert row["uniform"] == row["adv"]
     cases = row["adv"]["cases"]
     assert len(cases) == 9
