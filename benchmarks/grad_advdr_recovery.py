@@ -50,11 +50,20 @@ def pulse_suite(env, policy, grid, steps, forces):
     }
 
 
-def recipe(seed, updates, *, clean_tail_weight=0.0, average_last=0, adv_frac=0.5):
+def recipe(
+    seed,
+    updates,
+    *,
+    clean_tail_weight=0.0,
+    average_last=0,
+    adv_frac=0.5,
+    small_residual_init=False,
+):
     return argparse.Namespace(
         task="slide",
         observation="error",
         residual=True,
+        small_residual_init=small_residual_init,
         normal_speed=True,
         force_integral=True,
         train_pulses=True,
@@ -111,6 +120,7 @@ def main():
         action="store_true",
         help="Also test shifted disturbances on 256 off-grid physics combinations.",
     )
+    parser.add_argument("--small-residual-init", action="store_true")
     args = parser.parse_args()
     if not 0 <= args.average_last <= args.updates:
         parser.error("--average-last must be between zero and the number of updates")
@@ -135,6 +145,7 @@ def main():
                 clean_tail_weight=args.clean_tail_weight,
                 average_last=args.average_last,
                 check_interior=args.check_interior,
+                small_residual_init=args.small_residual_init,
             )
             print(json.dumps(row, allow_nan=False), file=stream, flush=True)
             print(

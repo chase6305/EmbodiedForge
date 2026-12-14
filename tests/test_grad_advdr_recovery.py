@@ -251,3 +251,20 @@ def test_interior_check_uses_distinct_grid_and_same_policy(demo, monkeypatch):
         metrics["interior_pulse_terminal_rate"] == record["interior"]["mean_terminal"]
     )
     assert metrics["pulse_terminal_rate"] == pytest.approx(record["mean_terminal"])
+
+
+def test_small_residual_only_changes_initial_output_layer(demo, monkeypatch):
+    from benchmarks.grad_advdr_recovery import recipe
+
+    monkeypatch.setattr(torch.optim.Adam, "step", lambda self: None)
+
+    def fit(small):
+        cfg = recipe(9, 1, small_residual_init=small)
+        cfg.horizon = 6
+        return demo.fit_policy("nominal", cfg)[1]
+
+    base, small = fit(False), fit(True)
+    assert torch.equal(small[0].weight, base[0].weight)
+    assert torch.equal(small[0].bias, base[0].bias)
+    assert torch.equal(small[-1].weight, base[-1].weight * 0.1)
+    assert small[-1].bias.count_nonzero() == 0

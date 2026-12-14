@@ -465,6 +465,11 @@ def fit_policy(mode, args, *, reseed_generator=None):
         torch.nn.Tanh(),
         torch.nn.Linear(16, env.output_size),
     )
+    if args.small_residual_init:
+        # Start near the feedback controller while preserving hidden-layer gradients.
+        with torch.no_grad():
+            policy[-1].weight.mul_(0.1)
+            policy[-1].bias.zero_()
     optimizer = torch.optim.Adam(policy.parameters(), lr=0.015)
     controller = None
     if mode != "nominal":
@@ -623,7 +628,14 @@ def main():
         default=0,
         help="Evaluate the mean policy weights over the last N optimizer updates.",
     )
+    parser.add_argument(
+        "--small-residual-init",
+        action="store_true",
+        help="Start with 0.1 times the output weights and zero output bias.",
+    )
     args = parser.parse_args()
+    if args.small_residual_init and not args.residual:
+        parser.error("--small-residual-init requires --residual")
     if not 0 <= args.average_last <= args.updates:
         parser.error("--average-last must be between zero and the number of updates")
     if (
