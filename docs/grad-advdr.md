@@ -132,6 +132,8 @@ python examples/grad_advdr.py --task slide --seed 180 --horizon 32 --updates 120
 
 ### 配对复测不同力度与时刻
 
+[64 个种子的对比与数据包](experiments/grad-advdr-recovery-20261214.md) 覆盖 18 种扰动。120 轮时，使用 `--adv-frac 0.25 --clean-tail-weight 2 --average-last 40 --small-residual-init` 将 Grad-AdvDR 在标准九种条件下的末段稳定率从 83.67% 提高到 90.52%。这项指标要求窗口结束时仍达标，与前文单次脉冲的曾恢复率口径不同。
+
 在仓库根目录运行下列命令。每个种子分别训练一次 Uniform-DR 和 Grad-AdvDR，两个策略使用相同的初始权重、脉冲计划和训练预算。每个训练完成的策略都在全部九种条件下评估，无需逐个条件重新训练。
 
 ```bash

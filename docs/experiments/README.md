@@ -32,6 +32,8 @@
 
 ## 机器人策略与训练研究
 
+[沿墙滑动的扰动恢复实验](grad-advdr-recovery-20261214.md) 比较 64 个种子、18 种扰动和四档训练预算，附逐种子结果和离线交互报告。
+
 | 主题 | 报告 |
 | --- | --- |
 | Go1 指令响应 | [转向](go1-yaw-study.md) · [横移与急停](go1-response-study.md) · [复合指令](go1-maneuver-study.md) · [能力保留](go1-preservation-study.md) · [响应与计算开销](go1-fast-response-study.md) |
