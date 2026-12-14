@@ -33,6 +33,7 @@ class AdversarialDRCfg:
     reseed_every: int = 4
     reseed_frac: float = 0.25
     eps: float = 1e-12
+    stats_every: int = 1
 
     def __post_init__(self):
         if not 0 < self.alpha <= 1:
@@ -40,7 +41,7 @@ class AdversarialDRCfg:
         for name in ("adv_frac", "reseed_frac"):
             if not 0 <= getattr(self, name) <= 1:
                 raise ValueError(f"{name} must be in [0, 1]")
-        for name in ("warmup_updates", "interval", "reseed_every"):
+        for name in ("warmup_updates", "interval", "reseed_every", "stats_every"):
             value = getattr(self, name)
             if type(value) is not int or value < int(name == "interval"):
                 raise ValueError(f"Invalid {name}: {value}")
@@ -162,17 +163,22 @@ class GradAdvDRController:
                 self.env.set_physics_params(self.batch)
         self.updates += 1
         metrics["adv_steps_taken"] = float(self.steps)
-        if attack:
-            for key, x in self.batch.items():
-                values = x[:n].flatten().float()
-                q25, q75 = torch.quantile(
-                    values, values.new_tensor([0.25, 0.75])
-                ).tolist()
-                metrics.update(
-                    {
-                        f"adv/{key}/mean": values.mean().item(),
-                        f"adv/{key}/q25": q25,
-                        f"adv/{key}/q75": q75,
-                    }
-                )
+        if attack and cfg.stats_every and (age // cfg.interval) % cfg.stats_every == 0:
+            metrics.update(self._statistics())
         return metrics
+
+    def _statistics(self) -> dict[str, float]:
+        # Transfer all summaries together to avoid per-parameter host syncs.
+        rows = []
+        for x in self.batch.values():
+            values = x[: self.n_adv].flatten()
+            if values.dtype != torch.float64:
+                values = values.float()
+            q = torch.quantile(values, values.new_tensor([0.25, 0.75]))
+            rows.append(torch.cat((values.mean().reshape(1), q)))
+        summaries = torch.stack(rows).tolist()
+        return {
+            f"adv/{key}/{name}": value
+            for key, row in zip(self.batch, summaries, strict=True)
+            for name, value in zip(("mean", "q25", "q75"), row, strict=True)
+        }

@@ -186,3 +186,33 @@ def test_scale_and_mixed_gradient_mask():
     expected[0] = (expected[0] - 0.2).clamp(min=1)
     torch.testing.assert_close(dr.batch["mass"], expected)
     torch.testing.assert_close(dr.batch["gains"], before["gains"])
+
+
+@pytest.mark.parametrize("every, expected", [(0, []), (1, [1, 3, 5]), (2, [1, 5])])
+def test_stats_schedule_is_independent_of_ascent(every, expected):
+    dr = make(warmup_updates=1, interval=2, stats_every=every)
+
+    def update():
+        loss = sum(x.sum() for x in dr.env.params.values())
+        if loss.requires_grad:
+            loss.backward()
+        return {}
+
+    results = [dr.run_update(update) for _ in range(6)]
+    assert [i for i, m in enumerate(results) if "adv/mass/mean" in m] == expected
+    assert results[-1]["adv_steps_taken"] == 3
+
+
+@pytest.mark.parametrize("rms", [False, True])
+def test_cart_loss_weights(rms):
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    aggregate = runpy.run_path(str(example))["aggregate_loss"]
+    costs = torch.tensor([1.0, 7.0], requires_grad=True)
+    loss = aggregate(costs, rms=rms)
+    loss.backward()
+    assert loss.item() == pytest.approx(5 if rms else 4)
+    expected = [0.1, 0.7] if rms else [0.5, 0.5]
+    torch.testing.assert_close(costs.grad, torch.tensor(expected))
+    zeros = torch.zeros(2, requires_grad=True)
+    aggregate(zeros, rms=rms).backward()
+    assert torch.isfinite(zeros.grad).all()

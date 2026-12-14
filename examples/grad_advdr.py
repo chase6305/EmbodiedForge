@@ -62,6 +62,13 @@ def evaluate(env, policy, horizon):
     }
 
 
+def aggregate_loss(losses, *, rms):
+    """Reduce nonnegative per-world costs while keeping every world in backward."""
+    if rms:
+        return torch.linalg.vector_norm(losses) / losses.numel() ** 0.5
+    return losses.mean()
+
+
 def train(mode, args):
     torch.manual_seed(args.seed)
     env = Cart()
@@ -76,6 +83,7 @@ def train(mode, args):
             alpha=args.alpha,
             warmup_updates=args.updates // 5,
             interval=args.interval,
+            stats_every=0,
         )
         controller = GradAdvDRController(
             env, args.worlds, cfg, generator=torch.Generator().manual_seed(args.seed)
@@ -83,7 +91,8 @@ def train(mode, args):
 
     def update():
         optimizer.zero_grad(set_to_none=True)
-        loss = env.losses(policy, args.worlds, args.horizon).mean()
+        losses = env.losses(policy, args.worlds, args.horizon)
+        loss = aggregate_loss(losses, rms=args.rms)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(
             policy.parameters(), 1.0, error_if_nonfinite=True
@@ -108,6 +117,11 @@ def main():
     parser.add_argument("--adv-frac", type=float, default=0.5)
     parser.add_argument("--alpha", type=float, default=0.05)
     parser.add_argument("--interval", type=int, default=2)
+    parser.add_argument(
+        "--rms",
+        action="store_true",
+        help="Use root mean square loss across worlds for every method.",
+    )
     args = parser.parse_args()
     if min(args.worlds, args.updates, args.horizon) < 1:
         parser.error("worlds, updates and horizon must be positive")
