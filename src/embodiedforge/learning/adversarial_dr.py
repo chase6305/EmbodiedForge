@@ -54,6 +54,8 @@ class GradAdvDRController:
 
     The callback must perform one rollout and backward, reporting skipped_update
     when the actor step is rejected. Never include physics in the actor optimizer.
+    Pass a separate reseed_generator to keep uniform draws aligned across runs
+    with different reseed schedules.
     """
 
     def __init__(
@@ -63,12 +65,14 @@ class GradAdvDRController:
         cfg: AdversarialDRCfg,
         *,
         generator: torch.Generator | None = None,
+        reseed_generator: torch.Generator | None = None,
     ):
         if type(worlds) is not int or worlds < 1:
             raise ValueError("worlds must be a positive integer")
         self.env = env
         self.cfg = cfg
         self.generator = generator
+        self.reseed_generator = reseed_generator
         self.worlds = worlds
         self.n_adv = int(worlds * cfg.adv_frac)
         if cfg.adv_frac and not self.n_adv:
@@ -92,14 +96,14 @@ class GradAdvDRController:
         self.updates = 0
         self.steps = 0
 
-    def _sample(self):
+    def _sample(self, count, generator):
         result = {}
         for key, (lo, hi) in self.bounds.items():
             u = torch.rand(
-                (self.worlds, *lo.shape),
+                (count, *lo.shape),
                 device=lo.device,
                 dtype=lo.dtype,
-                generator=self.generator,
+                generator=generator,
             )
             result[key] = torch.lerp(lo, hi, u).clamp(lo, hi)
         return result
@@ -128,12 +132,15 @@ class GradAdvDRController:
         self.steps += 1
         count = math.ceil(n * cfg.reseed_frac)
         if count and cfg.reseed_every and self.steps % cfg.reseed_every == 0:
-            fresh = self._sample()
+            # Preserve the original draw order for single-stream experiments.
+            paired = self.reseed_generator is not None
+            generator = self.reseed_generator if paired else self.generator
+            fresh = self._sample(count if paired else self.worlds, generator)
             indices = torch.randperm(
-                n, device=next(iter(fresh.values())).device, generator=self.generator
+                n, device=next(iter(fresh.values())).device, generator=generator
             )[:count]
             for key, values in self.batch.items():
-                values[indices] = fresh[key][indices]
+                values[indices] = fresh[key] if paired else fresh[key][indices]
             metrics["adv_reseeded"] = float(count)
         return metrics
 
@@ -143,7 +150,7 @@ class GradAdvDRController:
         age = self.updates - cfg.warmup_updates
         n = self.n_adv if age >= 0 else 0
         attack = bool(n and age % cfg.interval == 0)
-        fresh = self._sample()
+        fresh = self._sample(self.worlds, self.generator)
         if n and self.batch:
             for key, x in fresh.items():
                 x[:n].copy_(self.batch[key][:n])

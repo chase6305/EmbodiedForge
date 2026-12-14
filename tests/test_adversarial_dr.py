@@ -702,3 +702,34 @@ def test_invalid_slide_options_fail_before_training(monkeypatch, options):
     with pytest.raises(SystemExit) as exc:
         runpy.run_path(str(example), run_name="__main__")
     assert exc.value.code == 2
+
+
+def test_separate_reseed_stream_preserves_uniform_draws():
+    uniform = make(adv_frac=0)
+
+    def paired(seed):
+        return GradAdvDRController(
+            Physics(),
+            4,
+            AdversarialDRCfg(interval=1, reseed_every=1, reseed_frac=0.5, alpha=1),
+            generator=torch.Generator().manual_seed(42),
+            reseed_generator=torch.Generator().manual_seed(seed),
+        )
+
+    first, repeat, other = paired(7), paired(7), paired(8)
+
+    def advance(dr):
+        sum(x.sum() for x in dr.env.params.values()).backward()
+        return {}
+
+    for _ in range(5):
+        uniform.run_update(lambda: {})
+        for dr in (first, repeat, other):
+            assert dr.run_update(lambda dr=dr: advance(dr))["adv_reseeded"] == 1
+            assert torch.equal(dr.generator.get_state(), uniform.generator.get_state())
+            for key, x in dr.batch.items():
+                assert torch.equal(x[2:], uniform.batch[key][2:])
+            assert torch.equal(dr.batch["mass"][:2] < 3, dr.batch["gains"][:2, 0] < 1)
+        for key in first.batch:
+            assert torch.equal(first.batch[key], repeat.batch[key])
+        assert not torch.equal(first.batch["mass"], other.batch["mass"])
