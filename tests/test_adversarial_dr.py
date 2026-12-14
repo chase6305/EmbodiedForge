@@ -616,10 +616,11 @@ def test_pulse_evaluation_keeps_clean_metrics_unchanged():
     assert 3 * env.dt <= both["pulse_capped_time_s"] <= 6 * env.dt
 
 
-def test_pulse_physics_gradients_match_finite_differences():
+@pytest.mark.parametrize("normal_speed", [False, True])
+def test_pulse_physics_gradients_match_finite_differences(normal_speed):
     example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
     env = runpy.run_path(str(example))["WallSlide"](
-        "error", residual=True, recovery_damping=35
+        "error", residual=True, recovery_damping=35, normal_speed=normal_speed
     )
     pulses = torch.zeros(16, 1, dtype=torch.double)
     pulses[8] = 10
@@ -633,10 +634,71 @@ def test_pulse_physics_gradients_match_finite_differences():
                 friction=friction,
             )
         )
-        return env.losses(lambda obs: weight * obs[:, :2], 1, 16, pulses=pulses)
+
+        def policy(obs):
+            return weight * obs[:, :2] + (0.05 * obs[:, -1:] if normal_speed else 0)
+
+        return env.losses(policy, 1, 16, pulses=pulses)
 
     args = tuple(
         torch.tensor([x], dtype=torch.double, requires_grad=True)
         for x in (0.45, 0.3, 0.1)
     )
     assert torch.autograd.gradcheck(rollout, args, rtol=1e-5, atol=1e-7)
+
+
+@pytest.mark.parametrize("rms", [False, True])
+def test_pulse_weight_uses_group_reductions_and_preserves_gradients(rms):
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    grouped = runpy.run_path(str(example))["grouped_loss"]
+    costs = torch.tensor([3.0, 2.0, 4.0], requires_grad=True)
+    mask = torch.tensor([False, True, False])
+    loss = grouped(costs, mask, rms=rms, pulse_weight=0.25)
+    clean = 12.5**0.5 if rms else 3.5
+    assert loss.item() == pytest.approx(0.75 * clean + 0.25 * 2)
+    loss.backward()
+    expected = torch.tensor([0.375, 0.25, 0.375])
+    if rms:
+        expected[~mask] *= costs.detach()[~mask] / clean
+    torch.testing.assert_close(costs.grad, expected)
+    for only in (False, True):
+        single = grouped(costs, torch.full_like(mask, only), rms=rms, pulse_weight=0.25)
+        assert single.item() == pytest.approx((29 / 3) ** 0.5 if rms else 3.0)
+
+
+@pytest.mark.parametrize("observation", ["error", "delta", "history"])
+def test_normal_speed_observation_uses_current_state(observation):
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    env = runpy.run_path(str(example))["WallSlide"](
+        observation, normal_speed=True, integral=True, residual=True
+    )
+    seen = []
+
+    def policy(obs):
+        seen.append(obs)
+        return torch.zeros_like(obs[:, :2])
+
+    env.losses(policy, 1, 3)
+    assert seen[0].shape == (1, env.input_size)
+    assert seen[0][0, -1] == 0
+    v = 4 * seen[1][:, 2:4]
+    q = v.new_tensor(env.initial_angles) + env.dt * v
+    expected = 0.5 * (q[:, 0].cos() * v[:, 0] + q.sum(1).cos() * v.sum(1))
+    torch.testing.assert_close(seen[1][:, -1] * 0.2, expected)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--normal-speed"],
+        ["--pulse-weight", "0.25"],
+        ["--task", "slide", "--train-pulses", "--pulse-weight", "nan"],
+        ["--task", "slide", "--train-pulses", "--pulse-weight", "1"],
+    ],
+)
+def test_invalid_slide_options_fail_before_training(monkeypatch, options):
+    example = Path(__file__).resolve().parents[1] / "examples" / "grad_advdr.py"
+    monkeypatch.setattr("sys.argv", [str(example), *options])
+    with pytest.raises(SystemExit) as exc:
+        runpy.run_path(str(example), run_name="__main__")
+    assert exc.value.code == 2

@@ -117,6 +117,18 @@ python examples/grad_advdr.py --task slide --seed 160 --horizon 32 --updates 120
 | `pulse_force_mae`、`pulse_speed_mae` | 窗口内的法向力和切向速度平均绝对误差 |
 | `pulse_grid_max_loss` | 带扰动的完整轨迹在网格上的最大损失，包含扰动前的部分 |
 
+### 兼顾滑动精度和受扰恢复
+
+```bash
+python examples/grad_advdr.py --task slide --seed 180 --horizon 32 --updates 120 --rms --corners --force-integral --residual --eval-pulse 14 --train-pulses --recovery-damping 35 --normal-speed --pulse-weight 0.25
+```
+
+`--normal-speed` 把当前末端沿墙面法向的有符号速度除以 0.2 m/s，作为最后一维观测。正值表示靠近墙面，负值表示离开。速度由当前关节位置和角速度计算，策略看不到下一步的扰动。该选项在 `slide` 中可独立使用，给策略第一层增加 16 个参数。
+
+`--pulse-weight 0.25` 将受扰和无扰环境分别汇总，训练目标为 0.25 倍受扰组损失加 0.75 倍无扰组损失。配合 `--rms` 时先在每组内取均方根，否则取算术平均。该选项需要 `--train-pulses`，权重须在 0 和 1 之间。若某轮只有一组环境，该组使用全部权重。省略该选项时仍将所有环境合并计算一次损失。
+
+权重不改变每个环境 50% 的受扰概率，也不改变对抗环境的数量。分组仅用于训练。可对同一种子依次移除 `--pulse-weight 0.25` 和 `--normal-speed`，对比恢复率、无扰末段力误差与两种工况下的网格最大损失。
+
 ## 提高高损失环境的权重
 
 添加 `--rms` 后，三组训练都先对时间步取平均，得到每个环境的非负损失，再对环境取均方根。评估指标保持原样。对于非零的均方根损失，每个环境的梯度权重与该环境的损失成正比，因此策略会更关注跟踪误差大的环境。这个选择可能牺牲标称表现，默认仍使用算术平均。仅在损失非负时使用此方法，直接对有正负号的回报取均方根会改变优化方向。

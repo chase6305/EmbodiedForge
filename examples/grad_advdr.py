@@ -148,6 +148,7 @@ class WallPress(PlanarArm):
         self.integral = integral
         self.input_size += int(integral)
 
+    observe_normal_speed = False
     initial_angles = (0.0, 0.0)
     output_scale = 1.0
     wall_y = 0.015
@@ -165,17 +166,21 @@ class WallPress(PlanarArm):
     def joint_damping(self):
         return 0.45
 
-    def contact(self, q, v):
+    @staticmethod
+    def normal_jacobian(q):
+        distal_cos = q.sum(-1).cos()
+        return 0.5 * torch.stack((q[:, 0].cos() + distal_cos, distal_cos), dim=-1)
+
+    def contact(self, q, v, *, jy=None):
         shoulder = q[:, 0]
         distal = q.sum(-1)
         s1, s2 = shoulder.sin(), distal.sin()
         gap = self.wall_y - 0.5 * (s1 + s2)
         force = self.params["stiffness"] * (-gap).relu()
-        tip_jacobian = 0.5 * torch.stack(
-            (shoulder.cos() + distal.cos(), distal.cos()), dim=-1
-        )
-        torque = -force[:, None] * tip_jacobian
-        return self.surface_response(v, gap, force, torque, tip_jacobian, s1, s2)
+        if jy is None:
+            jy = self.normal_jacobian(q)
+        torque = -force[:, None] * jy
+        return self.surface_response(v, gap, force, torque, jy, s1, s2)
 
     def surface_response(self, v, gap, force, torque, jy, s1, s2):
         return gap, force, torque, None, self.motor_bias
@@ -198,7 +203,8 @@ class WallPress(PlanarArm):
         q = self.params["payload"].new_zeros(worlds, 2)
         v = delta = command = q
         q = q + q.new_tensor(self.initial_angles)
-        gap, force, torque, speed, bias = self.contact(q, v)
+        jy = self.normal_jacobian(q)
+        gap, force, torque, speed, bias = self.contact(q, v, jy=jy)
         accumulated = torch.zeros_like(force)
         total = 0
         for step in range(horizon):
@@ -216,17 +222,18 @@ class WallPress(PlanarArm):
                 features.append(accumulated[:, None] / 0.1)
             if speed is not None:
                 features.append((speed / self.target_speed - 1)[:, None])
+            if self.observe_normal_speed:
+                features.append((jy * v).sum(-1, keepdim=True) / 0.2)
             output = policy(torch.cat(features, dim=-1))
             command = (bias + self.output_scale * output).tanh()
             if pulses is not None:
                 # Apply an unobserved outward endpoint force after choosing the action.
-                distal_cos = q.sum(-1).cos()
-                jy = 0.5 * torch.stack((q[:, 0].cos() + distal_cos, distal_cos), dim=-1)
                 torque = torque - pulses[step, :, None] * jy
             delta = self.dt * self.acceleration(q, v, command, external=torque)
             v = v + delta
             q = q + self.dt * v
-            gap, force, torque, speed, bias = self.contact(q, v)
+            jy = self.normal_jacobian(q)
+            gap, force, torque, speed, bias = self.contact(q, v, jy=jy)
             if speed is not None:
                 total = total + 0.25 * (speed / self.target_speed - 1).square()
                 if speed_trace is not None:
@@ -249,10 +256,17 @@ class WallSlide(WallPress):
     target_speed = -0.12
 
     def __init__(
-        self, observation, *, integral=False, residual=False, recovery_damping=0.0
+        self,
+        observation,
+        *,
+        integral=False,
+        residual=False,
+        recovery_damping=0.0,
+        normal_speed=False,
     ):
         super().__init__(observation, integral=integral)
-        self.input_size += 1
+        self.observe_normal_speed = normal_speed
+        self.input_size += 1 + int(normal_speed)
         self.residual = residual
         self.recovery_damping = recovery_damping
         self.output_scale = 0.35 if residual else 1.0
@@ -388,6 +402,17 @@ def aggregate_loss(losses, *, rms):
     return losses.mean()
 
 
+def grouped_loss(losses, pulsed, *, rms, pulse_weight):
+    """Assign total weight to each group independent of its sampled size."""
+    disturbed = losses[pulsed]
+    clean = losses[~pulsed]
+    if not disturbed.numel() or not clean.numel():
+        return aggregate_loss(losses, rms=rms)
+    return pulse_weight * aggregate_loss(disturbed, rms=rms) + (
+        1 - pulse_weight
+    ) * aggregate_loss(clean, rms=rms)
+
+
 def train(mode, args):
     torch.manual_seed(args.seed)
     if args.task == "slide":
@@ -396,6 +421,7 @@ def train(mode, args):
             integral=args.force_integral,
             residual=args.residual,
             recovery_damping=args.recovery_damping,
+            normal_speed=args.normal_speed,
         )
     elif args.task == "press":
         env = WallPress(args.observation, integral=args.force_integral)
@@ -439,11 +465,17 @@ def train(mode, args):
                 }
             )
         if pulse_rng is None:
+            pulses = None
             losses = env.losses(policy, args.worlds, args.horizon)
         else:
             pulses = sample_pulses(args.worlds, args.horizon, pulse_rng)
             losses = env.losses(policy, args.worlds, args.horizon, pulses=pulses)
-        loss = aggregate_loss(losses, rms=args.rms)
+        if pulses is None or args.pulse_weight is None:
+            loss = aggregate_loss(losses, rms=args.rms)
+        else:
+            loss = grouped_loss(
+                losses, pulses.any(dim=0), rms=args.rms, pulse_weight=args.pulse_weight
+            )
         loss.backward()
         torch.nn.utils.clip_grad_norm_(
             policy.parameters(), 1.0, error_if_nonfinite=True
@@ -514,7 +546,25 @@ def main():
         default=0.0,
         help="Additional damping in N s/m when separating faster than 0.05 m/s.",
     )
+    parser.add_argument(
+        "--normal-speed",
+        action="store_true",
+        help="Include the signed tip velocity toward the wall in sliding observations.",
+    )
+    parser.add_argument(
+        "--pulse-weight",
+        type=float,
+        help="Reduce pulsed and clean training losses separately and assign this fraction to pulsed worlds.",
+    )
     args = parser.parse_args()
+    if args.normal_speed and args.task != "slide":
+        parser.error("--normal-speed requires --task slide")
+    if args.pulse_weight is not None and (
+        not args.train_pulses or not 0 < args.pulse_weight < 1
+    ):
+        parser.error(
+            "--pulse-weight requires --train-pulses and a weight strictly between 0 and 1"
+        )
     if (
         not math.isfinite(args.recovery_damping)
         or args.recovery_damping < 0
