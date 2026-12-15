@@ -58,6 +58,8 @@ python -m benchmarks.grad_advdr_summary --replay \\
   <(tail -n 5 "$d/feedback.jsonl") --baseline <(tail -n 5 "$d/compact.jsonl")
 ```
 
+在上述命令中加入 `--slice gain 1.3`，读取 `metrics.step_16/sustained_rate` 即可复核高增益组。换成 `--slice gain 0.7` 可复核低增益组。分组比较只汇总扰动指标，无扰动损失仅有全网格数值。
+
 `development.json` 与 `repeat.json` 分别汇总开发、复测的配对差。运行 `python "$d/build.py"` 从原始记录重新生成网页和分组表格 `tracking.csv`。
 
 使用 `bash "$d/train.sh" 306` 读取归档的基础网络并训练三种修正网络。若要连基础网络一起重训，执行 `TRAIN_BASE=1 bash "$d/train.sh" 306 runs/grad-advdr/full-306`。脚本串行运行，每次需要新的输出目录。重训耗时较长。

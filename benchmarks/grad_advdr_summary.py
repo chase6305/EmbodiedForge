@@ -134,7 +134,23 @@ def summarize(rows, *, baseline=None):
     return report
 
 
-def collect_replays(rows):
+def select_slice(case, parameter, value):
+    """Match one reported physical value, allowing for float32 grid rounding."""
+    slices = case.get("by_parameter", {}).get(parameter, [])
+    matches = [
+        group
+        for group in slices
+        if math.isclose(group["value"], value, rel_tol=1e-6, abs_tol=1e-8)
+    ]
+    if len(matches) != 1:
+        raise ValueError(
+            f"Expected one {parameter}={value} group at step {case['step']}. "
+            "Replay with --breakdown and select an existing grid value."
+        )
+    return {"step": case["step"], **matches[0]}
+
+
+def collect_replays(rows, *, group=None):
     """Collect one checkpoint per training seed under a fixed replay protocol."""
     config = None
     by_seed = {}
@@ -151,10 +167,23 @@ def collect_replays(rows):
             for key in ("worlds", "substeps", "clean_horizon", "window", "newtons")
         }
         current.update(steps=steps, deadline=row.get("deadline"))
+        if group is not None:
+            cases = [select_slice(case, *group) for case in cases]
+            sizes = {case["worlds"] for case in cases}
+            if len(sizes) != 1 or not 0 < cases[0]["worlds"] <= row["worlds"]:
+                raise ValueError("Invalid replay group size")
+            current["group"] = dict(
+                parameter=group[0], value=group[1], worlds=cases[0]["worlds"]
+            )
         if config is not None and config != current:
             raise ValueError("Inconsistent replay settings")
         config = current
-        metrics = {key: row[key] for key in ("clean_mean_loss", "clean_max_loss")}
+        # The clean rollout records only full-grid losses.
+        metrics = (
+            {}
+            if group is not None
+            else {key: row[key] for key in ("clean_mean_loss", "clean_max_loss")}
+        )
         names = ["terminal_rate", "zero_force_s", "peak_force", "separation_rate"]
         if config["deadline"] is not None:
             names += ["deadline_rate", "sustained_rate", "relapse_rate"]
@@ -174,10 +203,10 @@ def collect_replays(rows):
     return config, by_seed
 
 
-def compare_replays(rows, baseline):
+def compare_replays(rows, baseline, *, group=None):
     """Pair by seed before computing differences, keeping each pulse timing visible."""
-    config, current = collect_replays(rows)
-    reference, old = collect_replays(baseline)
+    config, current = collect_replays(rows, group=group)
+    reference, old = collect_replays(baseline, group=group)
     if old.keys() != current.keys() or reference != config:
         raise ValueError("Expected identical replay settings and seed sets")
     pairs = {seed: (old[seed], current[seed]) for seed in sorted(old)}
@@ -209,12 +238,28 @@ if __name__ == "__main__":
         action="store_true",
         help="Pair grad_advdr_replay JSONL records by seed against --baseline.",
     )
+    parser.add_argument(
+        "--slice",
+        nargs=2,
+        metavar=("PARAMETER", "VALUE"),
+        help="Restrict replay comparisons to one group collected with --breakdown.",
+    )
     args = parser.parse_args()
+    group = None
+    if args.slice:
+        if not args.replay:
+            parser.error("--slice requires --replay")
+        try:
+            group = (args.slice[0], float(args.slice[1]))
+        except ValueError:
+            parser.error("--slice requires a numeric value")
+        if not math.isfinite(group[1]):
+            parser.error("--slice requires a finite value")
     if args.replay and not args.baseline:
         parser.error("--replay requires --baseline")
     baseline = records(args.baseline) if args.baseline else None
     report = (
-        compare_replays(records(args.paths), baseline)
+        compare_replays(records(args.paths), baseline, group=group)
         if args.replay
         else summarize(records(args.paths), baseline=baseline)
     )

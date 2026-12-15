@@ -626,3 +626,37 @@ def test_compare_replays_pairs_by_seed_and_timing(demo):
     ):
         with pytest.raises(ValueError):
             compare_replays(invalid, [a, b])
+
+
+def test_replay_slice_matches_float_grid_and_excludes_global_losses(demo):
+    from benchmarks.grad_advdr_summary import compare_replays
+
+    def row(groups):
+        return dict(
+            seed=1,
+            worlds=625,
+            substeps=20,
+            clean_horizon=96,
+            newtons=18,
+            window=16,
+            pulses=[dict(step=16, by_parameter={"gain": groups})],
+        )
+
+    group = dict(
+        value=1.2999999523162842,
+        worlds=125,
+        pulse_terminal_rate=0.5,
+        pulse_zero_force_s=0.02,
+        pulse_peak_force=3,
+        pulse_separation_rate=0.2,
+    )
+    baseline = [row([group])]
+    result = compare_replays(
+        [row([dict(group, pulse_terminal_rate=0.75)])], baseline, group=("gain", 1.3)
+    )
+    assert result["config"]["group"]["worlds"] == 125
+    assert result["metrics"]["mean/terminal_rate"]["candidate_minus_baseline"] == 0.25
+    assert "clean_mean_loss" not in result["metrics"]
+    for groups in ([], [group, group], [dict(group, worlds=100)]):
+        with pytest.raises(ValueError):
+            compare_replays([row(groups)], baseline, group=("gain", 1.3))
