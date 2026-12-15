@@ -467,10 +467,12 @@ def test_portable_base_is_self_contained_after_training(demo, tmp_path):
     cfg.recovery_from = str(exported)
     cfg.recovery_decay = 32
     cfg.recovery_feedback = 1.0
+    cfg.recovery_context = True
     checkpoint = tmp_path / "adapted.pt"
     demo.fit_policy("adv", cfg, checkpoint=checkpoint)
     exported.unlink()
     _, restored, _, _ = demo.load_policy(checkpoint)
+    assert restored.context
     assert (restored.decay, restored.feedback) == (32, 1.0)
     for p, q in zip(base.parameters(), restored.base.parameters(), strict=True):
         assert torch.equal(p, q)
@@ -562,6 +564,27 @@ def test_tracking_bias_requires_contact_and_an_active_gate(demo):
     torch.testing.assert_close(bias[3], -0.5 * bias[2])
     bias.sum().backward()
     assert force.grad[2] < 0
+
+
+def test_contact_context_freezes_per_world_and_keeps_gradients(demo):
+    command = torch.ones(3, 2, requires_grad=True)
+    last = torch.zeros(3, 4)
+    state = demo.RecoveryPolicy.update_context(
+        last,
+        torch.tensor([0.0, 0.5, 0.0]),
+        command,
+        torch.tensor([1.0, 1.0, 0.0]),
+        torch.ones(3),
+    )
+    assert torch.equal(state[0], torch.full((4,), 0.25))
+    assert not state[1:].any()
+    held = demo.RecoveryPolicy.update_context(
+        state, torch.ones(3), 2 * command, torch.ones(3), torch.zeros(3)
+    )
+    assert torch.equal(held, state)
+    held.sum().backward()
+    assert torch.equal(command.grad[0], torch.full((2,), 0.25))
+    assert not command.grad[1:].any()
 
 
 def test_fast_feedback_uses_only_past_substeps(demo, monkeypatch):

@@ -224,6 +224,8 @@ class WallPress(PlanarArm):
         touched = False
         adapting = isinstance(policy, RecoveryPolicy)
         gate = torch.zeros_like(force) if adapting else None
+        remember = adapting and policy.context
+        context = q.new_zeros(worlds, 4) if remember else None
         dt = self.dt / self.substeps
         if (clean_tail_weight or recovery_weight) and (speed is None or pulses is None):
             raise ValueError("Extra tracking costs require sliding pulse labels")
@@ -261,7 +263,7 @@ class WallPress(PlanarArm):
                     force,
                     normal_speed if self.observe_normal_speed else None,
                 )
-                output = policy(obs, gate)
+                output = policy(obs, gate, context)
                 if policy.feedback:
                     bias = bias + policy.feedback * self.tracking_bias(
                         q, jy, v, force, speed, gate
@@ -281,6 +283,15 @@ class WallPress(PlanarArm):
                         touched = touched | (force > 0)
                         bias = bias + self.recontact_bias(gap, jy, v, touched)
                     command = (bias + residual).tanh()
+                if remember and index == 0:
+                    # Store only policy-rate commands, before the first physics substep.
+                    context = policy.update_context(
+                        context,
+                        gate,
+                        command,
+                        force / self.target_force,
+                        speed / self.target_speed,
+                    )
                 external = torque if pulse is None else torque - pulse * jy
                 delta = dt * self.acceleration(q, v, command, external=external)
                 v = v + delta
@@ -641,18 +652,19 @@ def grouped_loss(losses, pulsed, *, rms, pulse_weight):
 class RecoveryPolicy(torch.nn.Module):
     """A frozen slide policy plus a bounded residual following measured contact loss."""
 
-    def __init__(self, base, trigger_speed=None, decay=16, feedback=0.0):
+    def __init__(self, base, trigger_speed=None, decay=16, feedback=0.0, context=False):
         super().__init__()
         self.base = base.requires_grad_(False)
         if type(decay) is not int or decay < 1:
             raise ValueError("Recovery decay must be a positive number of ticks")
         if not math.isfinite(feedback) or feedback < 0:
             raise ValueError("Recovery feedback must be nonnegative and finite")
+        self.context = context
         self.feedback = feedback
         self.decay = decay
         self.trigger_speed = trigger_speed
         self.correction = torch.nn.Sequential(
-            torch.nn.Linear(base[0].in_features + 1, 16),
+            torch.nn.Linear(base[0].in_features + (5 if context else 1), 16),
             torch.nn.Tanh(),
             torch.nn.Linear(16, base[-1].out_features),
             torch.nn.Tanh(),
@@ -668,9 +680,20 @@ class RecoveryPolicy(torch.nn.Module):
         ticks = (previous * self.decay).round()
         return torch.where(touched & trigger, 1.0, (ticks - 1).relu() / self.decay)
 
-    def forward(self, obs, gate):
+    @staticmethod
+    def update_context(previous, gate, command, force_ratio, speed_ratio):
+        sample = torch.cat(
+            (command, force_ratio[:, None], speed_ratio[:, None]), dim=-1
+        )
+        update = (gate == 0) & (force_ratio > 0)
+        return torch.where(
+            update[:, None], torch.lerp(previous, sample, 0.25), previous
+        )
+
+    def forward(self, obs, gate, context=None):
         level = gate[:, None]
-        return self.base(obs) + level * self.correction(torch.cat((obs, level), dim=-1))
+        features = (obs, level, context) if self.context else (obs, level)
+        return self.base(obs) + level * self.correction(torch.cat(features, dim=-1))
 
 
 def load_slide_base(policy, path, args):
@@ -727,6 +750,7 @@ def checkpoint_config(config):
         "trigger_speed": None,
         "recovery_decay": 16,
         "recovery_feedback": 0.0,
+        "recovery_context": False,
         **config,
     }
 
@@ -767,6 +791,7 @@ def build_policy(args, *, restoring=False):
             getattr(args, "trigger_speed", None),
             getattr(args, "recovery_decay", 16),
             getattr(args, "recovery_feedback", 0.0),
+            getattr(args, "recovery_context", False),
         )
     return env, policy
 
@@ -1068,6 +1093,11 @@ def main():
         help="Continue the checkpoint using the same training options.",
     )
     parser.add_argument(
+        "--recovery-context",
+        action="store_true",
+        help="Remember pre-trigger contact and motor effort for the recovery policy.",
+    )
+    parser.add_argument(
         "--recovery-feedback",
         type=float,
         default=0.0,
@@ -1111,6 +1141,8 @@ def main():
         parser.error(
             "--recovery-weight requires --train-pulses and a finite nonnegative weight"
         )
+    if args.recovery_context and not args.recovery_from:
+        parser.error("--recovery-context requires --recovery-from")
     if (
         not math.isfinite(args.recovery_feedback)
         or args.recovery_feedback < 0

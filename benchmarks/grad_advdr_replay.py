@@ -57,6 +57,7 @@ def replay(
         "trigger_speed": cfg.trigger_speed,
         "recovery_decay": cfg.recovery_decay if cfg.recovery_from else None,
         "recovery_feedback": cfg.recovery_feedback,
+        "recovery_context": cfg.recovery_context,
         "recovery_from": Path(cfg.recovery_from).name if cfg.recovery_from else None,
         "worlds": len(grid),
         "clean_horizon": horizon,
