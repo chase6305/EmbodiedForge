@@ -751,13 +751,15 @@ def checkpoint_config(config):
         "recovery_decay": 16,
         "recovery_feedback": 0.0,
         "recovery_context": False,
+        "train_substeps": None,
+        "refine_last": 0,
         **config,
     }
 
 
-def build_policy(args, *, restoring=False):
+def build_environment(args, *, substeps):
     if args.task == "slide":
-        env = WallSlide(
+        return WallSlide(
             args.observation,
             integral=args.force_integral,
             residual=args.residual,
@@ -765,14 +767,17 @@ def build_policy(args, *, restoring=False):
             normal_speed=args.normal_speed,
             recontact_force=args.recontact_force,
             fast_recovery=getattr(args, "fast_recovery", False),
-            substeps=args.substeps,
+            substeps=substeps,
         )
-    elif args.task == "press":
-        env = WallPress(
-            args.observation, integral=args.force_integral, substeps=args.substeps
+    if args.task == "press":
+        return WallPress(
+            args.observation, integral=args.force_integral, substeps=substeps
         )
-    else:
-        env = (PlanarArm if args.task == "arm" else Cart)(args.observation)
+    return (PlanarArm if args.task == "arm" else Cart)(args.observation)
+
+
+def build_policy(args, *, restoring=False):
+    env = build_environment(args, substeps=getattr(args, "substeps", 1))
     policy = torch.nn.Sequential(
         torch.nn.Linear(env.input_size, 16),
         torch.nn.Tanh(),
@@ -834,7 +839,16 @@ def fit_policy(
     if save_every < 1 or (resume and checkpoint is None):
         raise ValueError("Expected a positive save interval and a path for resume")
     torch.manual_seed(args.seed)
-    env, policy = build_policy(args, restoring=resume)
+    eval_env, policy = build_policy(args, restoring=resume)
+    train_substeps = getattr(args, "train_substeps", None)
+    refine_last = getattr(args, "refine_last", 0)
+    if not 0 <= refine_last <= args.updates or (refine_last and train_substeps is None):
+        raise ValueError("Expected a valid refinement interval with training substeps")
+    env = eval_env
+    if train_substeps is not None:
+        if args.task not in ("press", "slide"):
+            raise ValueError("Training substeps require a contact task")
+        env = build_environment(args, substeps=train_substeps)
     optimizer = torch.optim.Adam(
         (p for p in policy.parameters() if p.requires_grad), lr=args.lr
     )
@@ -941,6 +955,9 @@ def fit_policy(
             raise ValueError("Inconsistent policy averaging count")
 
     for index in range(completed, args.updates):
+        # Use the absolute update index so resumes inside the fine phase are exact.
+        if refine_last and index >= args.updates - refine_last:
+            env.substeps = eval_env.substeps
         metrics = controller.run_update(update) if controller else update()
         if args.average_last and index >= args.updates - args.average_last:
             if averaged is None:
@@ -974,7 +991,7 @@ def fit_policy(
             )
     if averaged is not None:
         policy = averaged.module
-    return env, policy, controller.steps if controller is not None else 0
+    return eval_env, policy, controller.steps if controller is not None else 0
 
 
 def train(mode, args, **options):
@@ -1072,6 +1089,17 @@ def main():
         type=float,
         default=0.0,
         help="Maximum additional normal force command (N) after losing contact.",
+    )
+    parser.add_argument(
+        "--refine-last",
+        type=int,
+        default=0,
+        help="Switch back to evaluation substeps during the last N training updates.",
+    )
+    parser.add_argument(
+        "--train-substeps",
+        type=int,
+        help="Override contact integration steps during training only. Evaluation uses --substeps.",
     )
     parser.add_argument(
         "--substeps",
@@ -1188,6 +1216,19 @@ def main():
     if not math.isfinite(args.lr) or args.lr <= 0:
         parser.error("--lr must be finite and positive")
     del args.mode, args.checkpoint, args.save_every, args.resume
+    if not 0 <= args.refine_last <= args.updates or (
+        args.refine_last and args.train_substeps is None
+    ):
+        parser.error(
+            "--refine-last requires --train-substeps and a count between 0 and --updates"
+        )
+    if args.train_substeps is not None and (
+        args.task not in ("press", "slide")
+        or args.train_substeps < (2 if args.fast_recovery else 1)
+    ):
+        parser.error(
+            "--train-substeps requires a contact task and a positive count (at least two with fast recovery)"
+        )
     if args.substeps < 1 or (
         args.substeps != 1 and args.task not in ("press", "slide")
     ):

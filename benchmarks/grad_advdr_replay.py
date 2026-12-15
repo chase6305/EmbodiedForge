@@ -52,6 +52,8 @@ def replay(
         "seed": cfg.seed,
         "completed": completed,
         "substeps": env.substeps,
+        "train_substeps": cfg.train_substeps or env.substeps,
+        "refine_last": cfg.refine_last,
         "fast_recovery": cfg.fast_recovery,
         "recontact_force": cfg.recontact_force,
         "trigger_speed": cfg.trigger_speed,

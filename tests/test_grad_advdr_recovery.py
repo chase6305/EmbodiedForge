@@ -419,6 +419,8 @@ def test_resume_during_weight_averaging_is_exact(demo, monkeypatch, tmp_path):
     from benchmarks.grad_advdr_recovery import recipe
 
     cfg = recipe(13, 12, average_last=5, substeps=2, recontact_force=4.0)
+    cfg.train_substeps = 1
+    cfg.refine_last = 5
     cfg.horizon = 6
     path = tmp_path / "train.pt"
     save = demo.save_checkpoint
@@ -453,6 +455,37 @@ def test_resume_during_weight_averaging_is_exact(demo, monkeypatch, tmp_path):
         assert torch.equal(p, q)
     with pytest.raises(FileExistsError):
         demo.fit_policy("adv", cfg, checkpoint=path)
+
+
+@pytest.mark.parametrize(
+    "refine_last,expected", [(0, [2, 2]), (1, [2, 6]), (2, [6, 6])]
+)
+def test_training_resolution_does_not_leak_into_replay(
+    demo, monkeypatch, tmp_path, refine_last, expected
+):
+    from benchmarks.grad_advdr_recovery import recipe
+
+    cfg = recipe(17, 2, average_last=1, substeps=6, recontact_force=4.0)
+    cfg.horizon = 6
+    cfg.train_substeps = 2
+    cfg.refine_last = refine_last
+    seen = []
+    losses = demo.WallSlide.losses
+
+    def observe(self, *args, **kwargs):
+        seen.append(self.substeps)
+        return losses(self, *args, **kwargs)
+
+    monkeypatch.setattr(demo.WallSlide, "losses", observe)
+    path = tmp_path / "coarse.pt"
+    env, _, _ = demo.fit_policy("adv", cfg, checkpoint=path)
+    assert seen == expected
+    assert env.substeps == 6
+    restored, _, settings, _ = demo.load_policy(path)
+    assert (restored.substeps, settings.train_substeps) == (6, 2)
+    cfg.train_substeps = 3
+    with pytest.raises(ValueError, match="configuration differs"):
+        demo.fit_policy("adv", cfg, checkpoint=path, resume=True)
 
 
 def test_portable_base_is_self_contained_after_training(demo, tmp_path):
