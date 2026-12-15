@@ -386,3 +386,28 @@ def test_substep_metrics_keep_the_control_clock(demo):
     assert m["pulse_capped_time_s"] == pytest.approx(3 * env.dt)
     assert m["pulse_zero_force_s"] == pytest.approx(env.dt / 4)
     assert m["pulse_peak_force"] == 4
+
+
+def test_resume_during_weight_averaging_is_exact(demo, monkeypatch, tmp_path):
+    from benchmarks.grad_advdr_recovery import recipe
+
+    cfg = recipe(13, 12, average_last=5, substeps=2, recontact_force=4.0)
+    cfg.horizon = 6
+    path = tmp_path / "train.pt"
+    save = demo.save_checkpoint
+
+    def stop_after_save(path, state):
+        save(path, state)
+        if state["completed"] == 9:
+            raise InterruptedError
+
+    monkeypatch.setattr(demo, "save_checkpoint", stop_after_save)
+    with pytest.raises(InterruptedError):
+        demo.fit_policy("adv", cfg, checkpoint=path, save_every=3)
+    _, resumed, steps = demo.fit_policy("adv", cfg, checkpoint=path, resume=True)
+    _, expected, expected_steps = demo.fit_policy("adv", cfg)
+    assert steps == expected_steps
+    for p, q in zip(resumed.parameters(), expected.parameters(), strict=True):
+        assert torch.equal(p, q)
+    with pytest.raises(FileExistsError):
+        demo.fit_policy("adv", cfg, checkpoint=path)

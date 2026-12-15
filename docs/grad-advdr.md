@@ -194,6 +194,24 @@ python examples/grad_advdr.py --seed 8
 python examples/grad_advdr.py --seed 8 --rms
 ```
 
+## 只训练一种方法并保存进度
+
+`--mode` 可以选择 `nominal`、`uniform` 或 `adv`，默认 `all` 仍按原顺序训练三种方法。使用 `--lr` 调整 Adam 学习率，默认 0.015。下面例子只训练对抗组，每 20 轮保存一次。进度发往标准错误，标准输出保留最终 JSON。
+
+```bash
+args=(--mode adv --task slide --residual --normal-speed --force-integral
+      --train-pulses --pulse-weight 0.25 --recovery-damping 35
+      --clean-tail-weight 2 --small-residual-init --average-last 40
+      --adv-frac 0.25 --rms --corners --recontact-force 4 --substeps 4
+      --updates 120 --horizon 32 --eval-pulse 18
+      --checkpoint runs/grad-advdr/slide.pt --save-every 20)
+python examples/grad_advdr.py "${args[@]}"
+```
+
+中断后在原命令末尾加 `--resume`。保存路径必须属于同一个训练任务。首次运行不会覆盖已有文件。每次写入同目录下的临时文件，成功后再替换检查点。续训需保持模式和训练配置一致，可改变保存间隔。若已完成全部轮次，会直接评估保存的策略。只加载可信的本地检查点。
+
+示例保存原始策略、Adam 状态、平均策略及其计数、脉冲采样器和域随机化控制器。保存点在一轮完整更新之后，当前轨迹不会跨轮延续。独立接入时，`controller.state_dict()` 和 `controller.load_state_dict(state)` 只负责物理参数批次、调度计数和传入的随机数生成器。恢复时要求环境数、控制器选项、参数顺序、上下界和生成器配置一致。使用全局随机源或跨轮保留模拟器状态的应用还需自行保存这些状态。
+
 ## 接入其他可微训练循环
 
 在 [示例](../examples/grad_advdr.py) 中，`Cart`、`PlanarArm`、`WallPress` 和 `WallSlide` 实现了 [控制器](../src/embodiedforge/learning/adversarial_dr.py) 的两个接口。

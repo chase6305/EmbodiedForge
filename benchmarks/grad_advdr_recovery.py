@@ -63,6 +63,7 @@ def recipe(
 ):
     return argparse.Namespace(
         task="slide",
+        lr=0.015,
         observation="error",
         residual=True,
         small_residual_init=small_residual_init,

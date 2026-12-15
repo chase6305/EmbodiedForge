@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Protocol, runtime_checkable
 
 import torch
@@ -95,6 +95,86 @@ class GradAdvDRController:
         self.batch: dict[str, Tensor] = {}
         self.updates = 0
         self.steps = 0
+
+    def state_dict(self) -> dict:
+        """Snapshot between updates. The caller owns simulator and global RNG state."""
+        return {
+            "version": 1,
+            "worlds": self.worlds,
+            "config": asdict(self.cfg),
+            "updates": self.updates,
+            "steps": self.steps,
+            "bounds": {
+                k: (lo.clone(), hi.clone()) for k, (lo, hi) in self.bounds.items()
+            },
+            "batch": {k: x.detach().clone() for k, x in self.batch.items()},
+            "generator": self.generator.get_state()
+            if self.generator is not None
+            else None,
+            "reseed_generator": self.reseed_generator.get_state()
+            if self.reseed_generator is not None
+            else None,
+        }
+
+    @torch.no_grad()
+    def load_state_dict(self, state: Mapping) -> None:
+        """Restore into a controller with matching parameter order and sampling setup."""
+        if (
+            state["version"] != 1
+            or state["worlds"] != self.worlds
+            or state["config"] != asdict(self.cfg)
+            or list(state["bounds"]) != list(self.bounds)
+        ):
+            raise ValueError(
+                "Incompatible adversarial DR configuration or parameter order"
+            )
+        updates, steps = state["updates"], state["steps"]
+        if type(updates) is not int or updates < 0 or type(steps) is not int:
+            raise ValueError("Invalid update counters")
+        opportunities = (
+            len(range(self.cfg.warmup_updates, updates, self.cfg.interval))
+            if self.n_adv
+            else 0
+        )
+        if not 0 <= steps <= opportunities:
+            raise ValueError("Invalid adversarial step count")
+
+        saved = state["batch"]
+        if (updates or saved) and saved.keys() != self.bounds.keys():
+            raise ValueError("Incompatible physics batch keys")
+        batch = {}
+        for key, (lo, hi) in self.bounds.items():
+            for value, bound in zip(state["bounds"][key], (lo, hi), strict=True):
+                if value.dtype != bound.dtype or not torch.equal(
+                    value.to(bound.device), bound
+                ):
+                    raise ValueError(f"Incompatible physics bounds for {key}")
+            if saved:
+                x = saved[key].detach().to(device=lo.device, copy=True)
+                if (
+                    x.shape != (self.worlds, *lo.shape)
+                    or x.dtype != lo.dtype
+                    or not ((x >= lo) & (x <= hi)).all()
+                ):
+                    raise ValueError(f"Invalid physics batch for {key}")
+                batch[key] = x
+
+        # Check RNG blobs on temporary generators before changing the live streams.
+        streams = []
+        for name in ("generator", "reseed_generator"):
+            rng, blob = getattr(self, name), state[name]
+            if (rng is None) != (blob is None):
+                raise ValueError(f"Incompatible {name} setup")
+            if rng is not None:
+                blob = blob.cpu()
+                torch.Generator(device=rng.device).set_state(blob)
+                streams.append((rng, blob))
+
+        self.env.set_physics_params(batch or None)
+        for rng, blob in streams:
+            rng.set_state(blob)
+        self.batch = batch
+        self.updates, self.steps = updates, steps
 
     def _sample(self, count, generator):
         result = {}

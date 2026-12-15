@@ -738,3 +738,52 @@ def test_separate_reseed_stream_preserves_uniform_draws():
         for key in first.batch:
             assert torch.equal(first.batch[key], repeat.batch[key])
         assert not torch.equal(first.batch["mass"], other.batch["mass"])
+
+
+def test_resume_restores_anchors_and_reseed_stream_without_aliasing():
+    def new(seed):
+        return GradAdvDRController(
+            Physics(),
+            8,
+            AdversarialDRCfg(warmup_updates=2, interval=2, reseed_every=2),
+            generator=torch.Generator().manual_seed(seed),
+            reseed_generator=torch.Generator().manual_seed(seed + 10),
+        )
+
+    def step(dr):
+        def update():
+            params = dr.env.params
+            if params["mass"].requires_grad:
+                sum(x.sum() for x in params.values()).backward()
+            return {}
+
+        return dr.run_update(update)
+
+    first, restored = new(1), new(99)
+    for _ in range(5):
+        step(first)
+    saved = first.state_dict()
+    restored.load_state_dict(saved)
+    assert restored.env.params is restored.batch
+    saved["batch"]["mass"].fill_(0)
+    for _ in range(7):
+        assert step(first) == step(restored)
+        for key in first.batch:
+            assert torch.equal(first.batch[key], restored.batch[key])
+    assert restored.steps == first.steps == 5
+
+
+def test_reject_invalid_checkpoint_before_replacing_batch_or_rng():
+    dr = make(warmup_updates=5)
+    dr.run_update(lambda: {})
+    before = dr.env.params
+    state = dr.state_dict()
+    state["batch"]["mass"][0] = float("nan")
+    with pytest.raises(ValueError, match="batch"):
+        dr.load_state_dict(state)
+    assert dr.env.params is before
+    assert torch.equal(dr.generator.get_state(), state["generator"])
+    state = dr.state_dict()
+    state["steps"] = 1
+    with pytest.raises(ValueError, match="step"):
+        dr.load_state_dict(state)

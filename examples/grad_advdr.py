@@ -5,6 +5,9 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import sys
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import torch
 
@@ -491,8 +494,28 @@ def grouped_loss(losses, pulsed, *, rms, pulse_weight):
     ) * aggregate_loss(clean, rms=rms)
 
 
-def fit_policy(mode, args, *, reseed_generator=None):
+def save_checkpoint(path, state):
+    """Keep the previous checkpoint intact if serialization is interrupted."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(
+        dir=path.parent, prefix=path.name + ".", delete=False
+    ) as tmp:
+        temp = Path(tmp.name)
+    try:
+        torch.save(state, temp)
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def fit_policy(
+    mode, args, *, reseed_generator=None, checkpoint=None, save_every=20, resume=False
+):
     """Train once so different test conditions can use exactly the same policy."""
+    if checkpoint is not None and checkpoint.exists() and not resume:
+        raise FileExistsError(f"Choose a new checkpoint or resume {checkpoint}")
+    if save_every < 1 or (resume and checkpoint is None):
+        raise ValueError("Expected a positive save interval and a path for resume")
     torch.manual_seed(args.seed)
     if args.task == "slide":
         env = WallSlide(
@@ -520,7 +543,7 @@ def fit_policy(mode, args, *, reseed_generator=None):
         with torch.no_grad():
             policy[-1].weight.mul_(0.1)
             policy[-1].bias.zero_()
-    optimizer = torch.optim.Adam(policy.parameters(), lr=0.015)
+    optimizer = torch.optim.Adam(policy.parameters(), lr=args.lr)
     controller = None
     if mode != "nominal":
         cfg = AdversarialDRCfg(
@@ -582,19 +605,72 @@ def fit_policy(mode, args, *, reseed_generator=None):
         return {"loss": loss.item()}
 
     averaged = None
-    for index in range(args.updates):
+    completed = 0
+    if resume:
+        state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+        if (
+            state["version"] != 1
+            or state["mode"] != mode
+            or state["config"] != vars(args)
+        ):
+            raise ValueError("Checkpoint training mode or configuration differs")
+        completed = state["completed"]
+        if type(completed) is not int or not 0 <= completed <= args.updates:
+            raise ValueError("Invalid completed update count")
+        policy.load_state_dict(state["policy"])
+        optimizer.load_state_dict(state["optimizer"])
+        if controller is not None:
+            controller.load_state_dict(state["controller"])
+            if controller.updates != completed:
+                raise ValueError("Inconsistent controller update count")
+        if pulse_rng is not None:
+            pulse_rng.set_state(state["pulse_rng"])
+        if state["averaged"] is not None:
+            averaged = torch.optim.swa_utils.AveragedModel(policy)
+            averaged.load_state_dict(state["averaged"])
+        count = max(0, completed - (args.updates - args.average_last))
+        if count != (int(averaged.n_averaged) if averaged is not None else 0):
+            raise ValueError("Inconsistent policy averaging count")
+
+    for index in range(completed, args.updates):
         metrics = controller.run_update(update) if controller else update()
         if args.average_last and index >= args.updates - args.average_last:
             if averaged is None:
                 averaged = torch.optim.swa_utils.AveragedModel(policy)
             averaged.update_parameters(policy)
+        completed = index + 1
+        if checkpoint is not None and (
+            completed % save_every == 0 or completed == args.updates
+        ):
+            save_checkpoint(
+                checkpoint,
+                {
+                    "version": 1,
+                    "mode": mode,
+                    "config": vars(args),
+                    "completed": completed,
+                    "policy": policy.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "controller": controller.state_dict()
+                    if controller is not None
+                    else None,
+                    "pulse_rng": pulse_rng.get_state()
+                    if pulse_rng is not None
+                    else None,
+                    "averaged": averaged.state_dict() if averaged is not None else None,
+                },
+            )
+            print(
+                f"Saved {checkpoint} at {completed}/{args.updates}, loss={metrics['loss']:.6f}",
+                file=sys.stderr,
+            )
     if averaged is not None:
         policy = averaged.module
-    return env, policy, int(metrics.get("adv_steps_taken", 0))
+    return env, policy, controller.steps if controller is not None else 0
 
 
-def train(mode, args):
-    env, policy, steps = fit_policy(mode, args)
+def train(mode, args, **options):
+    env, policy, steps = fit_policy(mode, args, **options)
     return {
         **evaluate(env, policy, args.horizon, eval_pulse=args.eval_pulse),
         "adv_steps": steps,
@@ -695,7 +771,33 @@ def main():
         default=1,
         help="Physics steps per 20 ms control interval for press and slide.",
     )
+    parser.add_argument("--lr", type=float, default=0.015, help="Adam learning rate.")
+    parser.add_argument(
+        "--mode", choices=("all", "nominal", "uniform", "adv"), default="all"
+    )
+    parser.add_argument(
+        "--checkpoint", type=Path, help="Save a single training mode to this file."
+    )
+    parser.add_argument("--save-every", type=int, default=20)
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Continue the checkpoint using the same training options.",
+    )
     args = parser.parse_args()
+    mode = args.mode
+    options = dict(
+        checkpoint=args.checkpoint, save_every=args.save_every, resume=args.resume
+    )
+    if args.checkpoint is not None and (mode == "all" or args.save_every < 1):
+        parser.error("--checkpoint requires a single --mode and positive --save-every")
+    if args.resume and (args.checkpoint is None or not args.checkpoint.is_file()):
+        parser.error("--resume requires an existing --checkpoint")
+    if args.checkpoint is not None and args.checkpoint.exists() and not args.resume:
+        parser.error("Choose a new --checkpoint or use --resume")
+    if not math.isfinite(args.lr) or args.lr <= 0:
+        parser.error("--lr must be finite and positive")
+    del args.mode, args.checkpoint, args.save_every, args.resume
     if args.substeps < 1 or (
         args.substeps != 1 and args.task not in ("press", "slide")
     ):
@@ -749,11 +851,12 @@ def main():
     if min(args.worlds, args.updates, args.horizon) < 1:
         parser.error("worlds, updates and horizon must be positive")
     torch.set_num_threads(1)
+    modes = ("nominal", "uniform", "adv") if mode == "all" else (mode,)
     print(
         json.dumps(
             {
                 "config": vars(args),
-                **{mode: train(mode, args) for mode in ("nominal", "uniform", "adv")},
+                **{name: train(name, args, **options) for name in modes},
             },
             indent=2,
         )
