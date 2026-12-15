@@ -6,7 +6,13 @@ from pathlib import Path
 
 import torch
 
-from examples.grad_advdr import WallSlide, evaluate_pulse, load_policy, parameter_grid
+from examples.grad_advdr import (
+    WallSlide,
+    build_environment,
+    evaluate_pulse,
+    load_policy,
+    parameter_grid,
+)
 
 
 def export_policy(path, policy, cfg, completed):
@@ -38,10 +44,17 @@ def replay(
     breakdown=False,
     export_dir=None,
     deadline=None,
+    unload_boost=None,
 ):
     env, policy, cfg, completed = load_policy(path)
     if not isinstance(env, WallSlide):
         raise ValueError(f"{path} is not a wall-slide checkpoint")
+    if unload_boost is not None:
+        # Keep the training value when exporting a replay-time override.
+        if not hasattr(cfg, "trained_unload_boost"):
+            cfg.trained_unload_boost = cfg.unload_boost
+        cfg.unload_boost = unload_boost
+        env = build_environment(cfg, substeps=cfg.substeps)
     if export_dir is not None:
         export_policy(export_dir / (path.stem + ".json"), policy, cfg, completed)
     grid = parameter_grid(env)
@@ -57,6 +70,8 @@ def replay(
         "train_substeps": cfg.train_substeps or env.substeps,
         "refine_last": cfg.refine_last,
         "fast_recovery": cfg.fast_recovery,
+        "unload_boost": cfg.unload_boost,
+        "trained_unload_boost": getattr(cfg, "trained_unload_boost", cfg.unload_boost),
         "recontact_force": cfg.recontact_force,
         "trigger_speed": cfg.trigger_speed,
         "recovery_decay": cfg.recovery_decay if cfg.recovery_from else None,
@@ -99,6 +114,11 @@ def main():
         type=int,
         help="Check tracking at this response count and continuously thereafter.",
     )
+    parser.add_argument(
+        "--unload-boost",
+        type=float,
+        help="Override the unloading boost in newtons for this replay.",
+    )
     parser.add_argument("--newtons", type=float, default=18.0)
     parser.add_argument("--horizon", type=int, default=96, help="Clean rollout length")
     parser.add_argument(
@@ -127,6 +147,7 @@ def main():
             breakdown=args.breakdown,
             export_dir=args.export_dir,
             deadline=args.deadline,
+            unload_boost=args.unload_boost,
         )
         print(json.dumps(result, allow_nan=False), flush=True)
 

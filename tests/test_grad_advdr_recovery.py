@@ -644,6 +644,25 @@ def test_contact_context_freezes_per_world_and_keeps_gradients(demo):
     assert not command.grad[1:].any()
 
 
+def test_extra_unloading_limit_requires_touch_and_outward_motion(demo):
+    with pytest.raises(ValueError):
+        demo.WallSlide("error", unload_boost=4.0)
+    env = demo.WallSlide(
+        "error",
+        substeps=20,
+        residual=True,
+        recontact_force=4.0,
+        fast_recovery=True,
+        unload_boost=4.0,
+    )
+    gap = torch.full((5,), 0.01)
+    jy = torch.tensor([[1.0, 0.0]]).expand(5, 2)
+    v = torch.tensor([[-0.3, 0.0], [-0.2, 0.0], [-0.15, 0.0], [-0.1, 0.0], [0.3, 0.0]])
+    touched = torch.tensor([False, True, True, True, True])
+    bias = env.recontact_bias(gap, jy, v, touched)
+    torch.testing.assert_close(bias[:, 0], torch.tensor([0.0, 2.0, 1.5, 1.0, 1.0]))
+
+
 def test_fast_feedback_uses_only_past_substeps(demo, monkeypatch):
     env = demo.WallSlide(
         "error", residual=True, recontact_force=4.0, fast_recovery=True, substeps=10

@@ -379,6 +379,7 @@ class WallSlide(WallPress):
         normal_speed=False,
         recontact_force=0.0,
         fast_recovery=False,
+        unload_boost=0.0,
         substeps=1,
     ):
         super().__init__(observation, integral=integral, substeps=substeps)
@@ -394,6 +395,15 @@ class WallSlide(WallPress):
             raise ValueError(
                 "Fast recovery requires multiple substeps and a positive recontact force"
             )
+        if (
+            not math.isfinite(unload_boost)
+            or unload_boost < 0
+            or (unload_boost and not fast_recovery)
+        ):
+            raise ValueError(
+                "Unloading boost requires fast recovery and a finite nonnegative force"
+            )
+        self.unload_boost = unload_boost
         self.fast_recovery = fast_recovery
         self.recontact_force = recontact_force
         self.observe_normal_speed = normal_speed
@@ -425,7 +435,13 @@ class WallSlide(WallPress):
             # React to rapid unloading before the spring fully decompresses.
             unloading = (-normal_speed - 0.05) / 0.1
             activation = torch.maximum(activation, unloading)
-        correction = self.recontact_force * (touched * activation.clamp(0, 1))
+        limit = self.recontact_force
+        if self.unload_boost:
+            # Increase the limit only during rapid outward motion, not on the return.
+            limit = limit + self.unload_boost * ((-normal_speed - 0.1) / 0.1).clamp(
+                0, 1
+            )
+        correction = limit * (touched * activation.clamp(0, 1))
         return jy * correction[:, None] / v.new_tensor([4.0, 2.0])
 
     def physics_param_bounds(self):
@@ -775,6 +791,7 @@ def checkpoint_config(config):
         "train_substeps": None,
         "refine_last": 0,
         "independent_reseed": False,
+        "unload_boost": 0.0,
         **config,
     }
 
@@ -789,6 +806,7 @@ def build_environment(args, *, substeps):
             normal_speed=args.normal_speed,
             recontact_force=args.recontact_force,
             fast_recovery=getattr(args, "fast_recovery", False),
+            unload_boost=getattr(args, "unload_boost", 0.0),
             substeps=substeps,
         )
     if args.task == "press":
@@ -1183,6 +1201,12 @@ def main():
         help="Freeze a slide checkpoint or JSON export and train a recovery correction.",
     )
     parser.add_argument(
+        "--unload-boost",
+        type=float,
+        default=0.0,
+        help="Additional normal correction limit in newtons during rapid unloading.",
+    )
+    parser.add_argument(
         "--fast-recovery",
         action="store_true",
         help="Update the normal correction at physics frequency using measured unloading speed.",
@@ -1234,6 +1258,14 @@ def main():
             )
         if not args.resume and not Path(args.recovery_from).is_file():
             parser.error("--recovery-from must refer to a saved baseline policy")
+    if (
+        not math.isfinite(args.unload_boost)
+        or args.unload_boost < 0
+        or (args.unload_boost and not args.fast_recovery)
+    ):
+        parser.error(
+            "--unload-boost requires --fast-recovery and a nonnegative finite force"
+        )
     if args.fast_recovery and (not args.recontact_force or args.substeps < 2):
         parser.error(
             "--fast-recovery requires --recontact-force and at least two substeps"
