@@ -411,3 +411,18 @@ def test_resume_during_weight_averaging_is_exact(demo, monkeypatch, tmp_path):
         assert torch.equal(p, q)
     with pytest.raises(FileExistsError):
         demo.fit_policy("adv", cfg, checkpoint=path)
+
+
+def test_pulse_ranges_keep_the_mask_and_allow_a_fixed_case(demo):
+    def draw(**kw):
+        return demo.sample_pulses(64, 32, torch.Generator().manual_seed(42), **kw)
+
+    default = draw()
+    fixed = draw(magnitude=(17, 17), steps=(5, 6))
+    assert torch.equal(default.any(0), fixed.any(0))
+    assert torch.equal(fixed[5], default.any(0).float() * 17)
+    assert fixed.count_nonzero() == default.count_nonzero()
+    with pytest.raises(ValueError):
+        draw(steps=(0, 33))
+    with pytest.raises(ValueError):
+        draw(magnitude=(0, 4))

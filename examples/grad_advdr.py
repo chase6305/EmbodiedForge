@@ -342,10 +342,38 @@ class WallSlide(WallPress):
         return gap, force, torque, speed, bias
 
 
-def sample_pulses(worlds, horizon, generator):
+def add_pulse_ranges(parser):
+    parser.add_argument(
+        "--pulse-range",
+        nargs=2,
+        type=float,
+        metavar=("MIN", "MAX"),
+        help="Training pulse magnitude range in newtons (default 6 to 12).",
+    )
+    parser.add_argument(
+        "--pulse-steps",
+        nargs=2,
+        type=int,
+        metavar=("START", "STOP"),
+        help="Training pulse steps, stop excluded (default middle third).",
+    )
+
+
+def pulse_ranges(horizon, magnitude=None, steps=None):
+    low, high = magnitude if magnitude is not None else (6.0, 12.0)
+    start, stop = steps if steps is not None else (horizon // 3, 2 * horizon // 3)
+    if not (0 < low <= high and math.isfinite(high)):
+        raise ValueError("Expected positive finite pulse magnitudes with MIN <= MAX")
+    if not 0 <= start < stop <= horizon:
+        raise ValueError("Pulse steps must satisfy 0 <= START < STOP <= horizon")
+    return (low, high), (start, stop)
+
+
+def sample_pulses(worlds, horizon, generator, *, magnitude=None, steps=None):
     """One outward force pulse on half the worlds in expectation."""
-    step = torch.randint(horizon // 3, 2 * horizon // 3, (worlds,), generator=generator)
-    magnitude = 6 + 6 * torch.rand(worlds, generator=generator)
+    (low, high), (start, stop) = pulse_ranges(horizon, magnitude, steps)
+    step = torch.randint(start, stop, (worlds,), generator=generator)
+    magnitude = low + (high - low) * torch.rand(worlds, generator=generator)
     enabled = torch.rand(worlds, generator=generator) < 0.5
     return torch.zeros(horizon, worlds).scatter_(
         0, step[None], (enabled * magnitude)[None]
@@ -583,7 +611,13 @@ def fit_policy(
             pulses = None
             losses = env.losses(policy, args.worlds, args.horizon)
         else:
-            pulses = sample_pulses(args.worlds, args.horizon, pulse_rng)
+            pulses = sample_pulses(
+                args.worlds,
+                args.horizon,
+                pulse_rng,
+                magnitude=getattr(args, "pulse_range", None),
+                steps=getattr(args, "pulse_steps", None),
+            )
             losses = env.losses(
                 policy,
                 args.worlds,
@@ -784,7 +818,15 @@ def main():
         action="store_true",
         help="Continue the checkpoint using the same training options.",
     )
+    add_pulse_ranges(parser)
     args = parser.parse_args()
+    if args.pulse_range is not None or args.pulse_steps is not None:
+        if not args.train_pulses:
+            parser.error("Training pulse ranges require --train-pulses")
+        try:
+            pulse_ranges(args.horizon, args.pulse_range, args.pulse_steps)
+        except ValueError as exc:
+            parser.error(str(exc))
     mode = args.mode
     options = dict(
         checkpoint=args.checkpoint, save_every=args.save_every, resume=args.resume

@@ -10,7 +10,14 @@ from statistics import mean
 
 import torch
 
-from examples.grad_advdr import evaluate, evaluate_pulse, fit_policy, parameter_grid
+from examples.grad_advdr import (
+    add_pulse_ranges,
+    evaluate,
+    evaluate_pulse,
+    fit_policy,
+    parameter_grid,
+    pulse_ranges,
+)
 
 
 def benchmark_policy(env, policy, *, check_interior=False):
@@ -60,6 +67,8 @@ def recipe(
     small_residual_init=False,
     recontact_force=0.0,
     substeps=1,
+    pulse_range=None,
+    pulse_steps=None,
 ):
     return argparse.Namespace(
         task="slide",
@@ -69,6 +78,8 @@ def recipe(
         small_residual_init=small_residual_init,
         recontact_force=recontact_force,
         substeps=substeps,
+        pulse_range=pulse_range,
+        pulse_steps=pulse_steps,
         normal_speed=True,
         force_integral=True,
         train_pulses=True,
@@ -128,7 +139,12 @@ def main():
     parser.add_argument("--small-residual-init", action="store_true")
     parser.add_argument("--recontact-force", type=float, default=0.0)
     parser.add_argument("--substeps", type=int, default=1)
+    add_pulse_ranges(parser)
     args = parser.parse_args()
+    try:
+        pulse_ranges(32, args.pulse_range, args.pulse_steps)
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.substeps < 1:
         parser.error("--substeps must be a positive integer")
     if not math.isfinite(args.recontact_force) or args.recontact_force < 0:
@@ -159,6 +175,8 @@ def main():
                 small_residual_init=args.small_residual_init,
                 recontact_force=args.recontact_force,
                 substeps=args.substeps,
+                pulse_range=args.pulse_range,
+                pulse_steps=args.pulse_steps,
             )
             print(json.dumps(row, allow_nan=False), file=stream, flush=True)
             print(
