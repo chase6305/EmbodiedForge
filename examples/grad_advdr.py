@@ -512,7 +512,28 @@ def sample_pulses(worlds, horizon, generator, *, magnitude=None, steps=None):
     )
 
 
-def recovery_metrics(force, speed, env, *, substep_forces=None, deadline=None):
+class ContactWindow:
+    """Accumulate post-pulse zero counts and peaks without retaining dense traces."""
+
+    def __init__(self, grid, skip):
+        self.skip = skip
+        self.zeros = grid.new_zeros(len(grid), dtype=torch.long)
+        self.peak = grid.new_full((len(grid),), -torch.inf)
+
+    def append(self, force):
+        if self.skip:
+            self.skip -= 1
+            return
+        self.zeros.add_(force <= 0)
+        torch.maximum(self.peak, force, out=self.peak)
+
+    def summary(self, mask=slice(None)):
+        return self.zeros[mask], self.peak[mask]
+
+
+def recovery_metrics(
+    force, speed, env, *, substep_forces=None, deadline=None, contact_summary=None
+):
     """Post-pulse traces include the first sample affected by the disturbance."""
     good = ((force - env.target_force).abs() <= 0.4) & (
         (speed - env.target_speed).abs() <= 0.04
@@ -521,16 +542,22 @@ def recovery_metrics(force, speed, env, *, substep_forces=None, deadline=None):
     recovered = windows.any(dim=0)
     first = windows.int().argmax(dim=0) + 3
     elapsed = torch.where(recovered, first, len(force))
-    contact = force if substep_forces is None else substep_forces
-    sample_dt = env.dt if substep_forces is None else env.dt / env.substeps
-    separated = contact <= 0
+    dense = contact_summary is not None or substep_forces is not None
+    sample_dt = env.dt / env.substeps if dense else env.dt
+    if contact_summary is None:
+        if substep_forces is None:
+            substep_forces = force
+        zeros = (substep_forces <= 0).sum(dim=0)
+        peak = substep_forces.amax(dim=0)
+    else:
+        zeros, peak = contact_summary
     metrics = {
         "pulse_recovery_rate": recovered.float().mean().item(),
         "pulse_terminal_rate": windows[-1].float().mean().item(),
         "pulse_capped_time_s": elapsed.float().mean().item() * env.dt,
-        "pulse_separation_rate": separated.any(dim=0).float().mean().item(),
-        "pulse_zero_force_s": separated.sum(dim=0).float().mean().item() * sample_dt,
-        "pulse_peak_force": contact.max().item(),
+        "pulse_separation_rate": (zeros > 0).float().mean().item(),
+        "pulse_zero_force_s": zeros.float().mean().item() * sample_dt,
+        "pulse_peak_force": peak.max().item(),
         "pulse_force_mae": (force - env.target_force).abs().mean().item(),
         "pulse_speed_mae": (speed - env.target_speed).abs().mean().item(),
     }
@@ -579,7 +606,7 @@ def evaluate_pulse(
     pulses = grid.new_zeros(horizon, len(grid))
     pulses[start] = magnitude
     trace, speeds = [], []
-    substeps = []
+    contact = ContactWindow(grid, start * env.substeps) if env.substeps > 1 else None
     previous = env.params
     try:
         env.set_physics_params(
@@ -592,15 +619,18 @@ def evaluate_pulse(
             force_trace=trace,
             speed_trace=speeds,
             pulses=pulses,
-            **({"substep_forces": substeps} if env.substeps > 1 else {}),
+            **({"substep_forces": contact} if contact is not None else {}),
         )
     finally:
         env.set_physics_params(previous)
-    force = torch.stack(trace)[start:]
-    speed = torch.stack(speeds)[start:]
-    dense = torch.stack(substeps[start * env.substeps :]) if substeps else None
+    force = torch.stack(trace[start:])
+    speed = torch.stack(speeds[start:])
     metrics = recovery_metrics(
-        force, speed, env, substep_forces=dense, deadline=deadline
+        force,
+        speed,
+        env,
+        contact_summary=contact.summary() if contact else None,
+        deadline=deadline,
     )
     metrics["pulse_grid_max_loss"] = losses.max().item()
     if breakdown:
@@ -614,7 +644,7 @@ def evaluate_pulse(
                     force[:, mask],
                     speed[:, mask],
                     env,
-                    substep_forces=None if dense is None else dense[:, mask],
+                    contact_summary=contact.summary(mask) if contact else None,
                     deadline=deadline,
                 )
                 groups[name].append(

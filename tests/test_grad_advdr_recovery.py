@@ -415,6 +415,25 @@ def test_substep_metrics_keep_the_control_clock(demo):
     assert m["pulse_peak_force"] == 4
 
 
+def test_streamed_contact_excludes_prefix_and_matches_dense_slices(demo):
+    env = demo.WallSlide("error", substeps=2)
+    force = torch.full((3, 2), 2.0)
+    speed = torch.full_like(force, env.target_speed)
+    dense = force.repeat_interleave(2, dim=0)
+    dense[1, 0] = 0
+    dense[3, 1] = 4
+    contact = demo.ContactWindow(torch.zeros(2, 4), skip=2)
+    contact.append(torch.tensor([10.0, 10.0]))
+    contact.append(torch.zeros(2))
+    for sample in dense:
+        contact.append(sample)
+    for mask in (torch.tensor([True, False]), torch.tensor([True, True])):
+        args = force[:, mask], speed[:, mask], env
+        assert demo.recovery_metrics(
+            *args, contact_summary=contact.summary(mask)
+        ) == demo.recovery_metrics(*args, substep_forces=dense[:, mask])
+
+
 def test_independent_reseed_matches_explicit_generator(demo, tmp_path):
     from benchmarks.grad_advdr_recovery import recipe
     from benchmarks.grad_advdr_replay import export_policy, replay
