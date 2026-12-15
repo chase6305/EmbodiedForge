@@ -65,10 +65,12 @@ def replay(
     grid = grids[grid_name](env)
     env.set_physics_params(dict(zip(env.physics_param_bounds(), grid.T, strict=True)))
     clean = env.losses(policy, len(grid), horizon)
+    mode = getattr(cfg, "training_mode", None)
     return {
         "checkpoint": path.name,
         "seed": cfg.seed,
-        "training_mode": getattr(cfg, "training_mode", None),
+        "training_mode": mode,
+        "adv_frac": (cfg.adv_frac if mode == "adv" else 0.0) if mode else None,
         "independent_reseed": cfg.independent_reseed,
         "completed": completed,
         "substeps": env.substeps,

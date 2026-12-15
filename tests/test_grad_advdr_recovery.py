@@ -417,7 +417,7 @@ def test_substep_metrics_keep_the_control_clock(demo):
 
 def test_independent_reseed_matches_explicit_generator(demo, tmp_path):
     from benchmarks.grad_advdr_recovery import recipe
-    from benchmarks.grad_advdr_replay import export_policy
+    from benchmarks.grad_advdr_replay import export_policy, replay
 
     cfg = recipe(19, 12, average_last=2, substeps=2, recontact_force=4.0)
     cfg.horizon = 6
@@ -435,6 +435,9 @@ def test_independent_reseed_matches_explicit_generator(demo, tmp_path):
     _, _, restored, _ = demo.load_policy(exported)
     assert restored.training_mode == "adv"
     assert restored.independent_reseed
+    row = replay(exported, [4], 4, 10, 8, grid_name="interior")
+    assert row["adv_frac"] == cfg.adv_frac
+    assert row["grid"] == "interior" and row["worlds"] == 4096
     with pytest.raises(ValueError, match="explicit reseed"):
         demo.fit_policy("adv", cfg, reseed_generator=torch.Generator())
 
