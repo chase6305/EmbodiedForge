@@ -378,7 +378,7 @@ def test_substeps_hold_action_and_impulse_for_one_control_interval(demo, monkeyp
         actions.append(obs.detach().clone())
         return obs.new_zeros(len(obs), 2)
 
-    def acceleration(q, v, command, *, external):
+    def acceleration(q, v, command, *, external, coefficients):
         forces.append(external.clone())
         return torch.ones_like(v)
 
@@ -627,9 +627,9 @@ def test_fast_feedback_uses_only_past_substeps(demo, monkeypatch):
     commands = []
     accelerate = env.acceleration
 
-    def capture(q, v, command, *, external):
+    def capture(q, v, command, *, external, coefficients):
         commands.append(command.clone())
-        return accelerate(q, v, command, external=external)
+        return accelerate(q, v, command, external=external, coefficients=coefficients)
 
     monkeypatch.setattr(env, "acceleration", capture)
     pulses = torch.zeros(18, 2)
@@ -716,3 +716,32 @@ def test_replay_slice_matches_float_grid_and_excludes_global_losses(demo):
     for groups in ([], [group, group], [dict(group, worlds=100)]):
         with pytest.raises(ValueError):
             compare_replays([row(groups)], baseline, group=("gain", 1.3))
+
+
+def test_dynamics_coefficients_are_local_to_the_rollout(demo, monkeypatch):
+    env = demo.WallSlide("error", substeps=3)
+    compute = env.dynamics_coefficients
+    calls = []
+
+    def count():
+        calls.append(1)
+        return compute()
+
+    monkeypatch.setattr(env, "dynamics_coefficients", count)
+
+    def policy(obs):
+        return torch.ones_like(obs[:, :2]) * 0.2
+
+    first = env.losses(policy, 1, 3)
+    assert len(calls) == 1
+    env.params["payload"] = torch.tensor(0.8)
+    second = env.losses(policy, 1, 3)
+    assert len(calls) == 2
+    assert not torch.equal(first, second)
+    env.params["payload"].requires_grad_()
+    for _ in range(2):
+        loss = env.losses(policy, 1, 3)
+        assert torch.equal(loss, second)
+        grad = torch.autograd.grad(loss.sum(), env.params["payload"])[0]
+        assert torch.isfinite(grad)
+    assert len(calls) == 2 + 2 * 3 * 3

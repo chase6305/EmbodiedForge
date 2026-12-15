@@ -93,31 +93,48 @@ class PlanarArm(PhysicsBatch):
     def joint_damping(self):
         return self.params["damping"]
 
-    def acceleration(self, q, v, command, *, external=None):
+    def dynamics_coefficients(self):
+        """Constant inertia and actuator terms for one batch of physical parameters."""
+        m = self.params["payload"]
+        gain = self.params["gain"]
+        coupling = 0.25 * (0.5 + m)
+        distal = 0.25 * (1 / 3 + m)
+        return (
+            coupling,
+            distal,
+            0.25 * (4 / 3 + m) + distal,
+            distal + 0.04,
+            4 * gain,
+            2 * gain,
+        )
+
+    def rollout_coefficients(self):
+        # Keep the original backward accumulation order for the physics adjoint.
+        if torch.is_grad_enabled() and (
+            self.params["payload"].requires_grad or self.params["gain"].requires_grad
+        ):
+            return None
+        return self.dynamics_coefficients()
+
+    def acceleration(self, q, v, command, *, external=None, coefficients=None):
         # M(q) qdd = torque - viscous drag - Coriolis/centrifugal terms.
-        p = self.params
         damping = self.joint_damping()
-        m = p["payload"]
+        coupling, distal, proximal, d, gain1, gain2 = (
+            coefficients if coefficients is not None else self.dynamics_coefficients()
+        )
         elbow = q[:, 1]
         shoulder_rate, elbow_rate = v.unbind(-1)
-        coupling = 0.25 * (0.5 + m)
         cross = coupling * elbow.cos()
         h = coupling * elbow.sin()
-        distal = 0.25 * (1 / 3 + m)
         # Reflected rotor inertia contributes to the diagonal only.
-        a = 0.25 * (4 / 3 + m) + distal + 2 * cross + 0.04
+        a = proximal + 2 * cross + 0.04
         b = distal + cross
-        d = distal + 0.04
         r1 = (
-            4 * p["gain"] * command[:, 0]
+            gain1 * command[:, 0]
             - damping * shoulder_rate
             + h * elbow_rate * (2 * shoulder_rate + elbow_rate)
         )
-        r2 = (
-            2 * p["gain"] * command[:, 1]
-            - damping * elbow_rate
-            - h * shoulder_rate.square()
-        )
+        r2 = gain2 * command[:, 1] - damping * elbow_rate - h * shoulder_rate.square()
         if external is not None:
             r1 = r1 + external[:, 0]
             r2 = r2 + external[:, 1]
@@ -127,6 +144,7 @@ class PlanarArm(PhysicsBatch):
         )
 
     def losses(self, policy, worlds, horizon):
+        coefficients = self.rollout_coefficients()
         q = self.params["payload"].new_zeros(worlds, 2)
         target = q.new_tensor([0.6, -0.9])
         v = delta = command = q
@@ -138,7 +156,7 @@ class PlanarArm(PhysicsBatch):
             if self.observation == "history":
                 features.append(command)
             command = policy(torch.cat(features, dim=-1)).tanh()
-            delta = 0.04 * self.acceleration(q, v, command)
+            delta = 0.04 * self.acceleration(q, v, command, coefficients=coefficients)
             v = v + delta
             q = q + 0.04 * v
             total = total + (
@@ -215,6 +233,7 @@ class WallPress(PlanarArm):
         substep_forces=None,
         recovery_weight=0.0,
     ):
+        coefficients = self.rollout_coefficients()
         q = self.params["payload"].new_zeros(worlds, 2)
         v = delta = command = q
         q = q + q.new_tensor(self.initial_angles)
@@ -293,7 +312,9 @@ class WallPress(PlanarArm):
                         speed / self.target_speed,
                     )
                 external = torque if pulse is None else torque - pulse * jy
-                delta = dt * self.acceleration(q, v, command, external=external)
+                delta = dt * self.acceleration(
+                    q, v, command, external=external, coefficients=coefficients
+                )
                 v = v + delta
                 q = q + dt * v
                 jy = self.normal_jacobian(q)
