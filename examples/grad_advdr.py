@@ -774,6 +774,7 @@ def checkpoint_config(config):
         "recovery_context": False,
         "train_substeps": None,
         "refine_last": 0,
+        "independent_reseed": False,
         **config,
     }
 
@@ -845,6 +846,8 @@ def load_policy(path):
     """Restore a self-contained snapshot without creating the trainer or reading its base."""
     state = read_policy_state(path)
     args = argparse.Namespace(**checkpoint_config(state["config"]))
+    if "mode" in state:
+        args.training_mode = state["mode"]
     with torch.random.fork_rng(devices=[]):
         env, policy = build_policy(args, restoring=True)
         policy = restore_weights(policy, state)
@@ -874,6 +877,12 @@ def fit_policy(
         (p for p in policy.parameters() if p.requires_grad), lr=args.lr
     )
     controller = None
+    if getattr(args, "independent_reseed", False) and mode == "adv":
+        if reseed_generator is not None:
+            raise ValueError(
+                "Choose either an explicit reseed generator or independent_reseed"
+            )
+        reseed_generator = torch.Generator().manual_seed(args.seed + 2)
     if mode != "nominal":
         cfg = AdversarialDRCfg(
             adv_frac=args.adv_frac if mode == "adv" else 0,
@@ -1029,6 +1038,11 @@ def main():
         "--task", choices=("cart", "arm", "press", "slide"), default="cart"
     )
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument(
+        "--independent-reseed",
+        action="store_true",
+        help="Keep uniform draws aligned by reseeding adversarial worlds on seed + 2.",
+    )
     parser.add_argument("--worlds", type=int, default=64)
     parser.add_argument("--updates", type=int, default=200)
     parser.add_argument("--horizon", type=int, default=16)

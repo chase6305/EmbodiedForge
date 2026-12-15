@@ -308,4 +308,8 @@ python examples/grad_advdr.py --seed 40 --rms --corners
 
 ## 对齐均匀采样序列
 
+示例支持 `--independent-reseed`。在相同种子下分别使用 `--mode adv` 与 `--mode uniform` 时，主物理参数流使用 `seed`，扰动流使用 `seed + 1`，只有对抗训练使用额外的 `seed + 2` 生成重采样值和索引。开启后对抗组重采样不会改变后续均匀环境的随机序列。此前检查点默认继续使用共享流。显式传入 `reseed_generator` 时不要再启用该选项。
+
+回放的 `training_mode` 表示当前阶段的训练方法，老版本导出的 JSON 没有保存该字段时显示为空。对同一冻结基础策略比较两种方法时，结果只反映修正阶段的差异。
+
 对照实验可以用 `generator=torch.Generator().manual_seed(seed)` 生成每轮物理参数，另传 `reseed_generator=torch.Generator().manual_seed(seed + 2)` 专门负责对抗组的重采样值和索引。两个生成器应相互独立，并与物理参数位于同一设备。在环境数、参数顺序、形状、类型和更新次数一致时，更改重采样频率不会影响普通环境的随机序列。独立模式只为需要替换的环境生成新值。省略 `reseed_generator` 时沿用原有随机序列。

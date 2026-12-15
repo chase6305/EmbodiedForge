@@ -415,6 +415,30 @@ def test_substep_metrics_keep_the_control_clock(demo):
     assert m["pulse_peak_force"] == 4
 
 
+def test_independent_reseed_matches_explicit_generator(demo, tmp_path):
+    from benchmarks.grad_advdr_recovery import recipe
+    from benchmarks.grad_advdr_replay import export_policy
+
+    cfg = recipe(19, 12, average_last=2, substeps=2, recontact_force=4.0)
+    cfg.horizon = 6
+    _, expected, _ = demo.fit_policy(
+        "adv", cfg, reseed_generator=torch.Generator().manual_seed(cfg.seed + 2)
+    )
+    cfg.independent_reseed = True
+    path = tmp_path / "paired.pt"
+    demo.fit_policy("adv", cfg, checkpoint=path)
+    _, trained, settings, updates = demo.load_policy(path)
+    for x, y in zip(expected.parameters(), trained.parameters(), strict=True):
+        assert torch.equal(x, y)
+    exported = tmp_path / "paired.json"
+    export_policy(exported, trained, settings, updates)
+    _, _, restored, _ = demo.load_policy(exported)
+    assert restored.training_mode == "adv"
+    assert restored.independent_reseed
+    with pytest.raises(ValueError, match="explicit reseed"):
+        demo.fit_policy("adv", cfg, reseed_generator=torch.Generator())
+
+
 def test_resume_during_weight_averaging_is_exact(demo, monkeypatch, tmp_path):
     from benchmarks.grad_advdr_recovery import recipe
 

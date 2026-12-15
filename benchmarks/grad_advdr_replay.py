@@ -50,6 +50,8 @@ def replay(
     return {
         "checkpoint": path.name,
         "seed": cfg.seed,
+        "training_mode": getattr(cfg, "training_mode", None),
+        "independent_reseed": cfg.independent_reseed,
         "completed": completed,
         "substeps": env.substeps,
         "train_substeps": cfg.train_substeps or env.substeps,
