@@ -233,6 +233,8 @@ python -m benchmarks.grad_advdr_replay runs/grad-advdr/slide.pt \
 
 这里的 `--horizon` 只决定无扰动轨迹长度。每次扰动都从初始状态独立运行，步号从 0 开始，窗口包含施加脉冲的那一步。示例的两次扰动都观察 320 毫秒。跨策略对比应保持物理子步数一致。
 
+加上 `--breakdown` 后，`by_parameter` 会按负载、接触刚度、电机增益和摩擦系数分别分组。每一组固定一个参数，遍历其余三个参数的 125 个组合。四种分组复用同一批轨迹，无需额外仿真。
+
 ## 接入其他可微训练循环
 
 在 [示例](../examples/grad_advdr.py) 中，`Cart`、`PlanarArm`、`WallPress` 和 `WallSlide` 实现了 [控制器](../src/embodiedforge/learning/adversarial_dr.py) 的两个接口。

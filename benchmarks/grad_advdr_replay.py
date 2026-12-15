@@ -10,7 +10,7 @@ from examples.grad_advdr import WallSlide, evaluate_pulse, load_policy, paramete
 
 
 @torch.no_grad()
-def replay(path, steps, window, newtons, horizon):
+def replay(path, steps, window, newtons, horizon, *, breakdown=False):
     env, policy, cfg, completed = load_policy(path)
     if not isinstance(env, WallSlide):
         raise ValueError(f"{path} is not a wall-slide checkpoint")
@@ -31,7 +31,12 @@ def replay(path, steps, window, newtons, horizon):
         "window": window,
         "newtons": newtons,
         "pulses": [
-            {"step": step, **evaluate_pulse(env, policy, grid, step, window, newtons)}
+            {
+                "step": step,
+                **evaluate_pulse(
+                    env, policy, grid, step, window, newtons, breakdown=breakdown
+                ),
+            }
             for step in steps
         ],
     }
@@ -44,12 +49,24 @@ def main():
     parser.add_argument("--window", type=int, default=16)
     parser.add_argument("--newtons", type=float, default=18.0)
     parser.add_argument("--horizon", type=int, default=96, help="Clean rollout length")
+    parser.add_argument(
+        "--breakdown",
+        action="store_true",
+        help="Group the same trajectories by each individual physical parameter.",
+    )
     args = parser.parse_args()
     if args.horizon < 1:
         parser.error("--horizon must be positive")
     torch.set_num_threads(1)
     for path in args.checkpoints:
-        result = replay(path, args.steps, args.window, args.newtons, args.horizon)
+        result = replay(
+            path,
+            args.steps,
+            args.window,
+            args.newtons,
+            args.horizon,
+            breakdown=args.breakdown,
+        )
         print(json.dumps(result, allow_nan=False), flush=True)
 
 

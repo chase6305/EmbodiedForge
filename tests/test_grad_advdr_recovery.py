@@ -74,7 +74,12 @@ def test_midpoint_matches_single_pulse_and_failed_eval_restores_params(demo):
 
     m = demo.evaluate(env, zero, 32, eval_pulse=14)
     grid = demo.parameter_grid(env)
-    paired = demo.evaluate_pulse(env, zero, grid, 16, 16, 14)
+    paired = demo.evaluate_pulse(env, zero, grid, 16, 16, 14, breakdown=True)
+    groups = paired.pop("by_parameter")
+    assert groups.keys() == env.physics_param_bounds().keys()
+    for rows in groups.values():
+        assert sum(row["worlds"] for row in rows) == len(grid)
+        assert max(row["pulse_peak_force"] for row in rows) == paired["pulse_peak_force"]
     assert {k: m[k] for k in paired} == paired
     previous = env.params
 

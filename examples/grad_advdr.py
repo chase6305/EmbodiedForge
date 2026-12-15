@@ -470,7 +470,7 @@ def parameter_grid(env):
 
 
 @torch.no_grad()
-def evaluate_pulse(env, policy, grid, start, window, magnitude):
+def evaluate_pulse(env, policy, grid, start, window, magnitude, *, breakdown=False):
     """Evaluate a pulse at a zero-based step with a fixed observation window."""
     if start < 0 or window < 3 or not math.isfinite(magnitude) or magnitude <= 0:
         raise ValueError("Expected start >= 0, window >= 3 and positive finite force")
@@ -495,15 +495,28 @@ def evaluate_pulse(env, policy, grid, start, window, magnitude):
         )
     finally:
         env.set_physics_params(previous)
-    metrics = recovery_metrics(
-        torch.stack(trace)[start:],
-        torch.stack(speeds)[start:],
-        env,
-        substep_forces=torch.stack(substeps[start * env.substeps :])
-        if substeps
-        else None,
-    )
+    force = torch.stack(trace)[start:]
+    speed = torch.stack(speeds)[start:]
+    dense = torch.stack(substeps[start * env.substeps :]) if substeps else None
+    metrics = recovery_metrics(force, speed, env, substep_forces=dense)
     metrics["pulse_grid_max_loss"] = losses.max().item()
+    if breakdown:
+        # Reuse the same trajectory for every marginal slice of the grid.
+        groups = {}
+        for name, column in zip(env.physics_param_bounds(), grid.T, strict=True):
+            groups[name] = []
+            for value in column.unique(sorted=True):
+                mask = column == value
+                subset = recovery_metrics(
+                    force[:, mask],
+                    speed[:, mask],
+                    env,
+                    substep_forces=None if dense is None else dense[:, mask],
+                )
+                groups[name].append(
+                    {"value": value.item(), "worlds": int(mask.sum()), **subset}
+                )
+        metrics["by_parameter"] = groups
     return metrics
 
 
