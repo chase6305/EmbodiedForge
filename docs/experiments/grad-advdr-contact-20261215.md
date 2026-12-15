@@ -1,8 +1,8 @@
 # 沿墙滑动的高频反馈与恢复策略
 
-本轮优先考虑两个扰动时刻中较低的窗口末稳定率。按这个标准，**4 N 高频反馈加速度触发的修正网络**在七组配置里表现最好。第 16 步和第 48 步的稳定率分别达到 83.20% 和 93.28%。若任务更看重尽快恢复接触，8 N 版本平均少脱离约 6–7 毫秒。
+本轮优先考虑两个扰动时刻中较低的窗口末稳定率。按这个标准，**4 N 高频反馈配合速度触发的修正网络**在七组配置里表现最好。第 16 步和第 48 步的稳定率分别达到 83.20% 和 93.28%。若任务更看重尽快恢复接触，8 N 版本平均少脱离约 6–7 毫秒。
 
-[训练指南](../grad-advdr.md) · [下载分组数据、离线报告与复现脚本](assets/grad-advdr-contact-20261215.tar.gz)
+[训练指南](../grad-advdr.md) · [下载七份策略权重、分组数据、离线报告与复现脚本](assets/grad-advdr-contact-20261215.tar.gz)
 
 这是单个开发种子 303 的二维仿真结果。所有配置均使用 Grad-AdvDR。扰动条件和网格已用于选型，无法据此推断跨种子收益、未见扰动泛化或相对 Uniform-DR 的优势。此前的[多种子实验](grad-advdr-recovery-20261214.md)使用了不同的时间步和训练预算。
 
@@ -34,18 +34,20 @@
 
 ## 回放与复现
 
-解压后直接打开 `index.html`，按策略、扰动时刻、物理参数查看分组指标。`results.jsonl` 每行对应一份检查点，`build.py` 用同目录的模板和数据重新生成网页。压缩包不包含检查点。已保存本地权重时，从仓库根目录运行以下命令即可回放。
+解压后直接打开 `index.html`，按策略、扰动时刻、物理参数查看分组指标。`results.jsonl` 每行对应一份检查点，`build.py` 用同目录的模板和数据重新生成网页。
 
-```bash
-out=runs/grad-advdr/contact
-python -m benchmarks.grad_advdr_replay "$out"/{fast,early,predict}.pt \
-  --steps 16 48 --window 16 --newtons 18 --horizon 96 --breakdown
-```
-
-如需从头复现全部七组，安装训练依赖后在仓库根目录执行以下命令。脚本单线程顺序运行，会创建新的输出目录，耗时较长。训练命令自己的 `--eval-pulse` 观察至轨迹末尾，表格使用脚本最后单独生成的固定窗口 `results.jsonl`。
+压缩包内的 `policies/` 提供七份独立的 JSON 策略，包含实际评估的平均权重和冻结的基础网络。只需安装训练依赖，在仓库根目录运行以下命令即可回放，无需重新训练。
 
 ```bash
 mkdir -p runs/grad-advdr/report
 tar -xzf docs/experiments/assets/grad-advdr-contact-20261215.tar.gz -C runs/grad-advdr/report
-bash runs/grad-advdr/report/contact-20261215/reproduce.sh runs/grad-advdr/reproduced-contact
+report=runs/grad-advdr/report/contact-20261215
+python -m benchmarks.grad_advdr_replay "$report"/policies/{fast,early,predict}.json \
+  --steps 16 48 --window 16 --newtons 18 --horizon 96 --breakdown
+```
+
+如需从头复现全部七组，解压后在同一个终端执行以下命令。脚本单线程顺序运行，会创建新的输出目录，耗时较长。训练命令自己的 `--eval-pulse` 观察至轨迹末尾，表格使用脚本最后单独生成的固定窗口 `results.jsonl`。
+
+```bash
+bash "$report/reproduce.sh" runs/grad-advdr/reproduced-contact
 ```

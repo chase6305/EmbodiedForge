@@ -9,11 +9,31 @@ import torch
 from examples.grad_advdr import WallSlide, evaluate_pulse, load_policy, parameter_grid
 
 
+def export_policy(path, policy, cfg, completed):
+    """Store the evaluated float32 network, including any frozen base, for replay."""
+    config = vars(cfg).copy()
+    if config.get("recovery_from"):
+        config["recovery_from"] = Path(config["recovery_from"]).name
+    state = {
+        "format": "grad-advdr-policy",
+        "version": 1,
+        "config": config,
+        "completed": completed,
+        "policy": {key: value.tolist() for key, value in policy.state_dict().items()},
+    }
+    encoded = json.dumps(state, allow_nan=False)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8") as stream:
+        stream.write(encoded + "\n")
+
+
 @torch.no_grad()
-def replay(path, steps, window, newtons, horizon, *, breakdown=False):
+def replay(path, steps, window, newtons, horizon, *, breakdown=False, export_dir=None):
     env, policy, cfg, completed = load_policy(path)
     if not isinstance(env, WallSlide):
         raise ValueError(f"{path} is not a wall-slide checkpoint")
+    if export_dir is not None:
+        export_policy(export_dir / (path.stem + ".json"), policy, cfg, completed)
     grid = parameter_grid(env)
     env.set_physics_params(dict(zip(env.physics_param_bounds(), grid.T, strict=True)))
     clean = env.losses(policy, len(grid), horizon)
@@ -56,6 +76,11 @@ def main():
         action="store_true",
         help="Group the same trajectories by each individual physical parameter.",
     )
+    parser.add_argument(
+        "--export-dir",
+        type=Path,
+        help="Write standalone JSON policies for replay without optimizer state.",
+    )
     args = parser.parse_args()
     if args.horizon < 1:
         parser.error("--horizon must be positive")
@@ -68,6 +93,7 @@ def main():
             args.newtons,
             args.horizon,
             breakdown=args.breakdown,
+            export_dir=args.export_dir,
         )
         print(json.dumps(result, allow_nan=False), flush=True)
 

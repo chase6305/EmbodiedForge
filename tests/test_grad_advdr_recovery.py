@@ -417,6 +417,15 @@ def test_resume_during_weight_averaging_is_exact(demo, monkeypatch, tmp_path):
     rng = torch.get_rng_state()
     _, restored, _, completed = demo.load_policy(path)
     assert completed == cfg.updates
+    from benchmarks.grad_advdr_replay import export_policy
+
+    exported = tmp_path / "policy.json"
+    export_policy(exported, restored, cfg, completed)
+    with pytest.raises(FileExistsError):
+        export_policy(exported, restored, cfg, completed)
+    _, replayed, _, _ = demo.load_policy(exported)
+    for p, q in zip(replayed.parameters(), restored.parameters(), strict=True):
+        assert torch.equal(p, q)
     assert torch.equal(rng, torch.get_rng_state())
     for p, q in zip(restored.parameters(), expected.parameters(), strict=True):
         assert torch.equal(p, q)

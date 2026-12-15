@@ -722,7 +722,17 @@ def build_policy(args, *, restoring=False):
 
 def load_policy(path):
     """Restore a self-contained snapshot without creating the trainer or reading its base."""
-    state = torch.load(path, map_location="cpu", weights_only=True)
+    if Path(path).suffix == ".json":
+        state = json.loads(Path(path).read_text(encoding="utf-8"))
+        if state.get("format") != "grad-advdr-policy":
+            raise ValueError("Expected an exported Grad-AdvDR policy")
+        state["policy"] = {
+            key: torch.tensor(value, dtype=torch.float32)
+            for key, value in state["policy"].items()
+        }
+        state["averaged"] = None
+    else:
+        state = torch.load(path, map_location="cpu", weights_only=True)
     if state["version"] != 1:
         raise ValueError("Unsupported checkpoint version")
     finite_tensors(state, check_scalars=True)
