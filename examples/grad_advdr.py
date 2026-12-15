@@ -262,6 +262,10 @@ class WallPress(PlanarArm):
                     normal_speed if self.observe_normal_speed else None,
                 )
                 output = policy(obs, gate)
+                if policy.feedback:
+                    bias = bias + policy.feedback * self.tracking_bias(
+                        q, jy, v, force, speed, gate
+                    )
             else:
                 output = policy(obs)
             # Hold the policy output and pulse for the full control tick. Only
@@ -366,6 +370,20 @@ class WallSlide(WallPress):
         self.recovery_damping = recovery_damping
         self.output_scale = 0.35 if residual else 1.0
 
+    @staticmethod
+    def tangent_jacobian(s1, s2):
+        return -0.5 * torch.stack((s1 + s2, s2), dim=-1)
+
+    def tracking_bias(self, q, jy, v, force, speed, gate):
+        """Fade in task-space tracking as normal contact builds back up."""
+        s2 = q.sum(-1).sin()
+        jx = self.tangent_jacobian(q[:, 0].sin(), s2)
+        active = gate * (force / self.target_force).clamp(0, 1)
+        fx = 12 * (self.target_speed - speed)
+        fy = self.target_force - force - 6 * (jy * v).sum(-1)
+        torque = jx * fx[:, None] + jy * fy[:, None]
+        return active[:, None] * torque / v.new_tensor([4.0, 2.0])
+
     def recontact_bias(self, gap, jy, v, touched):
         """Bound the normal correction using only measurements up to this instant."""
         normal_speed = (jy * v).sum(-1)
@@ -385,7 +403,7 @@ class WallSlide(WallPress):
         }
 
     def surface_response(self, v, gap, force, torque, jy, s1, s2, *, control=True):
-        jx = -0.5 * torch.stack((s1 + s2, s2), dim=-1)
+        jx = self.tangent_jacobian(s1, s2)
         speed = (jx * v).sum(-1)
         friction = -self.params["friction"] * force * torch.tanh(speed / 0.04)
         torque = torque + friction[:, None] * jx
@@ -623,11 +641,14 @@ def grouped_loss(losses, pulsed, *, rms, pulse_weight):
 class RecoveryPolicy(torch.nn.Module):
     """A frozen slide policy plus a bounded residual following measured contact loss."""
 
-    def __init__(self, base, trigger_speed=None, decay=16):
+    def __init__(self, base, trigger_speed=None, decay=16, feedback=0.0):
         super().__init__()
         self.base = base.requires_grad_(False)
         if type(decay) is not int or decay < 1:
             raise ValueError("Recovery decay must be a positive number of ticks")
+        if not math.isfinite(feedback) or feedback < 0:
+            raise ValueError("Recovery feedback must be nonnegative and finite")
+        self.feedback = feedback
         self.decay = decay
         self.trigger_speed = trigger_speed
         self.correction = torch.nn.Sequential(
@@ -707,6 +728,7 @@ def checkpoint_config(config):
         "fast_recovery": False,
         "trigger_speed": None,
         "recovery_decay": 16,
+        "recovery_feedback": 0.0,
         **config,
     }
 
@@ -746,6 +768,7 @@ def build_policy(args, *, restoring=False):
             policy,
             getattr(args, "trigger_speed", None),
             getattr(args, "recovery_decay", 16),
+            getattr(args, "recovery_feedback", 0.0),
         )
     return env, policy
 
@@ -1041,6 +1064,12 @@ def main():
         help="Continue the checkpoint using the same training options.",
     )
     parser.add_argument(
+        "--recovery-feedback",
+        type=float,
+        default=0.0,
+        help="Scale additional force and speed feedback during contact recovery.",
+    )
+    parser.add_argument(
         "--recovery-decay",
         type=int,
         default=16,
@@ -1077,6 +1106,14 @@ def main():
     ):
         parser.error(
             "--recovery-weight requires --train-pulses and a finite nonnegative weight"
+        )
+    if (
+        not math.isfinite(args.recovery_feedback)
+        or args.recovery_feedback < 0
+        or (args.recovery_feedback and not args.recovery_from)
+    ):
+        parser.error(
+            "--recovery-feedback requires a nonnegative finite scale and --recovery-from"
         )
     if args.recovery_decay < 1 or (
         args.recovery_decay != 16 and not args.recovery_from

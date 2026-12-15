@@ -526,6 +526,21 @@ def test_recovery_decay_counts_from_the_last_trigger(demo):
     assert not gate.any()
 
 
+def test_tracking_bias_requires_contact_and_an_active_gate(demo):
+    env = demo.WallSlide("error")
+    q = torch.zeros(4, 2)
+    jy = env.normal_jacobian(q)
+    force = torch.tensor([0.0, 3.0, 3.0, 1.0], requires_grad=True)
+    speed = torch.full_like(force, env.target_speed)
+    gate = torch.tensor([1.0, 0.0, 1.0, 1.0])
+    bias = env.tracking_bias(q, jy, torch.zeros_like(q), force, speed, gate)
+    assert not bias[:2].any()
+    assert (bias[2] < 0).all()
+    torch.testing.assert_close(bias[3], -0.5 * bias[2])
+    bias.sum().backward()
+    assert force.grad[2] < 0
+
+
 def test_fast_feedback_uses_only_past_substeps(demo, monkeypatch):
     env = demo.WallSlide(
         "error", residual=True, recontact_force=4.0, fast_recovery=True, substeps=10
