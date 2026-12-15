@@ -439,3 +439,28 @@ def test_recovery_windows_are_per_world_and_normalized(demo):
     for weights in (gap, tail):
         torch.testing.assert_close(weights.sum(0), torch.tensor([1.0, 1.0, 0.0]))
         assert (weights[18:, 1] == 0.5).all()
+
+
+def test_recovery_branch_preserves_base_and_forgets_separation(demo):
+    base = torch.nn.Sequential(
+        torch.nn.Linear(7, 16), torch.nn.Tanh(), torch.nn.Linear(16, 2)
+    )
+    policy = demo.RecoveryPolicy(base)
+    obs = torch.ones(3, 7, requires_grad=True)
+    force = torch.tensor([0.0, 0.0, 2.0])
+    touched = torch.tensor([False, True, True])
+    gate = policy.next_gate(torch.zeros(3), touched, force)
+    assert gate.tolist() == [0.0, 1.0, 0.0]
+    assert torch.equal(policy(obs, gate), base(obs))
+    with torch.no_grad():
+        policy.correction[-2].bias.fill_(0.5)
+    output = policy(obs, gate)
+    assert torch.equal(output[::2], base(obs)[::2])
+    assert (output[1] > base(obs)[1]).all()
+    output.sum().backward()
+    assert all(p.grad is None for p in base.parameters())
+    assert obs.grad[0].abs().sum() > 0
+    assert policy.correction[-2].bias.grad.abs().sum() > 0
+    for _ in range(16):
+        gate = policy.next_gate(gate, touched, torch.ones(3))
+    assert not gate.any()

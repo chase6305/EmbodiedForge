@@ -221,6 +221,8 @@ class WallPress(PlanarArm):
         gap, force, torque, speed, bias = self.contact(q, v, jy=jy)
         accumulated = torch.zeros_like(force)
         touched = False
+        adapting = isinstance(policy, RecoveryPolicy)
+        gate = torch.zeros_like(force) if adapting else None
         dt = self.dt / self.substeps
         if (clean_tail_weight or recovery_weight) and (speed is None or pulses is None):
             raise ValueError("Extra tracking costs require sliding pulse labels")
@@ -246,16 +248,22 @@ class WallPress(PlanarArm):
                 features.append((speed / self.target_speed - 1)[:, None])
             if self.observe_normal_speed:
                 features.append((jy * v).sum(-1, keepdim=True) / 0.2)
-            if self.recontact_force:
+            if self.recontact_force or adapting:
                 # Never anticipate a pulse or accelerate the initial approach.
                 touched = touched | (force > 0)
+            if self.recontact_force:
                 normal_speed = (jy * v).sum(-1)
                 # Taper over the last millimeter, allowing for imminent contact.
                 remaining = gap - 0.25 * self.dt * normal_speed.relu()
                 activation = touched * (remaining / 0.001).clamp(0, 1)
                 correction = self.recontact_force * activation
                 bias = bias + jy * correction[:, None] / v.new_tensor([4.0, 2.0])
-            output = policy(torch.cat(features, dim=-1))
+            obs = torch.cat(features, dim=-1)
+            if adapting:
+                gate = policy.next_gate(gate, touched, force)
+                output = policy(obs, gate)
+            else:
+                output = policy(obs)
             command = (bias + self.output_scale * output).tanh()
             # Hold the action and Cartesian disturbance for the entire control tick.
             pulse = None if pulses is None else pulses[step, :, None]
@@ -553,6 +561,62 @@ def grouped_loss(losses, pulsed, *, rms, pulse_weight):
     ) * aggregate_loss(clean, rms=rms)
 
 
+class RecoveryPolicy(torch.nn.Module):
+    """A frozen slide policy plus a bounded residual following measured contact loss."""
+
+    def __init__(self, base):
+        super().__init__()
+        self.base = base.requires_grad_(False)
+        self.correction = torch.nn.Sequential(
+            torch.nn.Linear(base[0].in_features + 1, 16),
+            torch.nn.Tanh(),
+            torch.nn.Linear(16, base[-1].out_features),
+            torch.nn.Tanh(),
+        )
+        torch.nn.init.zeros_(self.correction[-2].weight)
+        torch.nn.init.zeros_(self.correction[-2].bias)
+
+    @staticmethod
+    def next_gate(previous, touched, force):
+        # Decay over 16 control intervals after the latest zero-force observation.
+        return torch.where(touched & (force <= 0), 1.0, (previous - 1 / 16).relu())
+
+    def forward(self, obs, gate):
+        level = gate[:, None]
+        return self.base(obs) + level * self.correction(torch.cat((obs, level), dim=-1))
+
+
+def load_slide_base(policy, path, args):
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    finite_tensors(state, check_scalars=True)
+    cfg = state["config"]
+    keys = (
+        "task",
+        "observation",
+        "force_integral",
+        "residual",
+        "normal_speed",
+        "recontact_force",
+        "recovery_damping",
+        "substeps",
+    )
+    if (
+        state["version"] != 1
+        or cfg.get("recovery_from")
+        or cfg["task"] != "slide"
+        or any(cfg[k] != getattr(args, k) for k in keys)
+    ):
+        raise ValueError(
+            "Expected a compatible sliding checkpoint without a recovery policy"
+        )
+    if state["averaged"] is not None:
+        averaged = torch.optim.swa_utils.AveragedModel(policy)
+        averaged.load_state_dict(state["averaged"])
+        return averaged.module
+    policy.load_state_dict(state["policy"])
+    return policy
+
+
 def save_checkpoint(path, state):
     """Keep the previous checkpoint intact if serialization is interrupted."""
     finite_tensors(state, check_scalars=True)
@@ -566,6 +630,7 @@ def checkpoint_config(config):
         "pulse_range": None,
         "pulse_steps": None,
         "recovery_weight": 0.0,
+        "recovery_from": None,
         **config,
     }
 
@@ -605,7 +670,13 @@ def fit_policy(
         with torch.no_grad():
             policy[-1].weight.mul_(0.1)
             policy[-1].bias.zero_()
-    optimizer = torch.optim.Adam(policy.parameters(), lr=args.lr)
+    if getattr(args, "recovery_from", None):
+        if not resume:
+            policy = load_slide_base(policy, args.recovery_from, args)
+        policy = RecoveryPolicy(policy)
+    optimizer = torch.optim.Adam(
+        (p for p in policy.parameters() if p.requires_grad), lr=args.lr
+    )
     controller = None
     if mode != "nominal":
         cfg = AdversarialDRCfg(
@@ -860,6 +931,11 @@ def main():
         action="store_true",
         help="Continue the checkpoint using the same training options.",
     )
+    parser.add_argument(
+        "--recovery-from",
+        metavar="PATH",
+        help="Freeze a saved slide policy and learn only a post-separation correction.",
+    )
     add_pulse_ranges(parser)
     args = parser.parse_args()
     if args.pulse_range is not None or args.pulse_steps is not None:
@@ -877,6 +953,13 @@ def main():
         parser.error(
             "--recovery-weight requires --train-pulses and a finite nonnegative weight"
         )
+    if args.recovery_from is not None:
+        if not args.train_pulses or not args.residual or args.mode == "all":
+            parser.error(
+                "--recovery-from requires --residual, --train-pulses and a single --mode"
+            )
+        if not args.resume and not Path(args.recovery_from).is_file():
+            parser.error("--recovery-from must refer to a saved baseline policy")
     mode = args.mode
     options = dict(
         checkpoint=args.checkpoint, save_every=args.save_every, resume=args.resume
