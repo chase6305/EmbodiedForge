@@ -232,6 +232,8 @@ python examples/grad_advdr.py "${args[@]}"
 
 ### 用相同窗口回放滑动策略
 
+[持续跟踪配对实验](experiments/grad-advdr-tracking-20261215.md)提供 8 个种子的基础权重、三种修正策略、半预算对照及可筛选的离线报告。可以直接从基础 JSON 训练新的修正网络。
+
 [高频反馈与恢复策略实验](experiments/grad-advdr-contact-20261215.md)提供七组策略的分组数据、离线报告和训练脚本。
 
 ```bash
