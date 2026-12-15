@@ -341,3 +341,48 @@ def test_recontact_requires_prior_touch_and_is_world_local(demo):
     assert torch.equal(base[:17], corrected[:17])
     assert torch.equal(base[:, 1], corrected[:, 1])
     assert (corrected[16:, 0] == 0).sum() < (base[16:, 0] == 0).sum()
+
+
+def test_substeps_hold_action_and_impulse_for_one_control_interval(demo, monkeypatch):
+    env = demo.WallSlide("delta", substeps=4)
+    actions, forces = [], []
+
+    def policy(obs):
+        actions.append(obs.detach().clone())
+        return obs.new_zeros(len(obs), 2)
+
+    def acceleration(q, v, command, *, external):
+        forces.append(external.clone())
+        return torch.ones_like(v)
+
+    monkeypatch.setattr(env, "acceleration", acceleration)
+    pulses = torch.zeros(3, 2)
+    pulses[1, 0] = 8
+    trace = []
+    env.losses(policy, 2, 3, pulses=pulses, substep_forces=trace)
+    assert len(trace) == len(forces) == 12 and len(actions) == 3
+    torch.testing.assert_close(actions[1][:, 4:6], torch.full((2, 2), env.dt))
+    for i, tau in enumerate(forces):
+        if 4 <= i < 8:
+            # Unit acceleration and semi-implicit Euler give the angle before step i.
+            q = (
+                tau.new_tensor([env.initial_angles])
+                + i * (i + 1) / 2 * (env.dt / 4) ** 2
+            )
+            torch.testing.assert_close(tau[0] - tau[1], -8 * env.normal_jacobian(q)[0])
+        else:
+            torch.testing.assert_close(tau[0], tau[1])
+
+
+def test_substep_metrics_keep_the_control_clock(demo):
+    env = demo.WallSlide("error", substeps=4)
+    f = torch.full((3, 1), 2.0)
+    dense = f.repeat_interleave(4, dim=0)
+    dense[1] = 0
+    dense[4] = 4
+    m = demo.recovery_metrics(
+        f, torch.full_like(f, env.target_speed), env, substep_forces=dense
+    )
+    assert m["pulse_capped_time_s"] == pytest.approx(3 * env.dt)
+    assert m["pulse_zero_force_s"] == pytest.approx(env.dt / 4)
+    assert m["pulse_peak_force"] == 4

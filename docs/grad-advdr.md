@@ -132,6 +132,12 @@ python examples/grad_advdr.py --task slide --seed 180 --horizon 32 --updates 120
 
 权重不改变每个环境 50% 的受扰概率，也不改变对抗环境的数量。分组仅用于训练。可对同一种子依次移除 `--pulse-weight 0.25` 和 `--normal-speed`，对比恢复率、无扰末段力误差与两种工况下的网格最大损失。
 
+### 细分接触积分
+
+`press`、`slide` 和滑动基准都支持 `--substeps N`，默认 1。控制周期仍为 20 ms，每个周期执行 N 次半隐式欧拉积分，电机命令和外力大小保持不变。每个子步按当前姿态重算雅可比、接触力与摩擦。单次脉冲仍持续一个控制周期，例如 18 N 对应 0.36 N·s。历史观测中的速度变化覆盖整个控制周期。
+
+`pulse_zero_force_s`、`pulse_separation_rate` 和 `pulse_peak_force` 使用脉冲后的物理子步采样，捕获两次控制之间的短暂中断或力峰值。力与速度误差、连续三步恢复判断、无扰评估和训练损失仍按控制周期计算。增大 N 会增加运行时间和反向传播所需内存。比较训练配方时应固定 N。
+
 ### 配对复测不同力度与时刻
 
 [64 个种子的对比与数据包](experiments/grad-advdr-recovery-20261214.md) 覆盖 18 种扰动。120 轮时，使用 `--adv-frac 0.25 --clean-tail-weight 2 --average-last 40 --small-residual-init` 将 Grad-AdvDR 在标准九种条件下的末段稳定率从 83.67% 提高到 90.52%。这项指标要求窗口结束时仍达标，与前文单次脉冲的曾恢复率口径不同。

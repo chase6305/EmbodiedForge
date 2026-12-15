@@ -143,7 +143,10 @@ class PlanarArm(PhysicsBatch):
 class WallPress(PlanarArm):
     """Press a frictionless, unilateral spring wall with the arm tip."""
 
-    def __init__(self, observation, *, integral=False):
+    def __init__(self, observation, *, integral=False, substeps=1):
+        if type(substeps) is not int or substeps < 1:
+            raise ValueError("Contact substeps must be a positive integer")
+        self.substeps = substeps
         super().__init__(observation)
         self.integral = integral
         self.input_size += int(integral)
@@ -172,7 +175,7 @@ class WallPress(PlanarArm):
         distal_cos = q.sum(-1).cos()
         return 0.5 * torch.stack((q[:, 0].cos() + distal_cos, distal_cos), dim=-1)
 
-    def contact(self, q, v, *, jy=None):
+    def contact(self, q, v, *, jy=None, control=True):
         shoulder = q[:, 0]
         distal = q.sum(-1)
         s1, s2 = shoulder.sin(), distal.sin()
@@ -181,9 +184,9 @@ class WallPress(PlanarArm):
         if jy is None:
             jy = self.normal_jacobian(q)
         torque = -force[:, None] * jy
-        return self.surface_response(v, gap, force, torque, jy, s1, s2)
+        return self.surface_response(v, gap, force, torque, jy, s1, s2, control=control)
 
-    def surface_response(self, v, gap, force, torque, jy, s1, s2):
+    def surface_response(self, v, gap, force, torque, jy, s1, s2, *, control=True):
         return gap, force, torque, None, self.motor_bias
 
     def integrate_error(self, accumulated, force):
@@ -201,6 +204,7 @@ class WallPress(PlanarArm):
         speed_trace=None,
         pulses=None,
         clean_tail_weight=0.0,
+        substep_forces=None,
     ):
         q = self.params["payload"].new_zeros(worlds, 2)
         v = delta = command = q
@@ -209,6 +213,7 @@ class WallPress(PlanarArm):
         gap, force, torque, speed, bias = self.contact(q, v, jy=jy)
         accumulated = torch.zeros_like(force)
         touched = False
+        dt = self.dt / self.substeps
         if clean_tail_weight and (speed is None or pulses is None):
             raise ValueError("Clean tail tracking requires sliding pulse labels")
         tail_error = 0
@@ -241,14 +246,22 @@ class WallPress(PlanarArm):
                 bias = bias + jy * correction[:, None] / v.new_tensor([4.0, 2.0])
             output = policy(torch.cat(features, dim=-1))
             command = (bias + self.output_scale * output).tanh()
-            if pulses is not None:
-                # Apply an unobserved outward endpoint force after choosing the action.
-                torque = torque - pulses[step, :, None] * jy
-            delta = self.dt * self.acceleration(q, v, command, external=torque)
-            v = v + delta
-            q = q + self.dt * v
-            jy = self.normal_jacobian(q)
-            gap, force, torque, speed, bias = self.contact(q, v, jy=jy)
+            # Hold the action and Cartesian disturbance for the entire control tick.
+            pulse = None if pulses is None else pulses[step, :, None]
+            previous_v = v
+            for index in range(self.substeps):
+                external = torque if pulse is None else torque - pulse * jy
+                delta = dt * self.acceleration(q, v, command, external=external)
+                v = v + delta
+                q = q + dt * v
+                jy = self.normal_jacobian(q)
+                gap, force, torque, speed, bias = self.contact(
+                    q, v, jy=jy, control=index + 1 == self.substeps
+                )
+                if substep_forces is not None:
+                    substep_forces.append(force)
+            if self.substeps > 1:
+                delta = v - previous_v
             if speed is not None:
                 speed_error = 0.25 * (speed / self.target_speed - 1).square()
                 total = total + speed_error
@@ -285,8 +298,9 @@ class WallSlide(WallPress):
         recovery_damping=0.0,
         normal_speed=False,
         recontact_force=0.0,
+        substeps=1,
     ):
-        super().__init__(observation, integral=integral)
+        super().__init__(observation, integral=integral, substeps=substeps)
         if (
             not math.isfinite(recontact_force)
             or recontact_force < 0
@@ -308,13 +322,13 @@ class WallSlide(WallPress):
             "friction": (torch.tensor(0.1), torch.tensor(0.9)),
         }
 
-    def surface_response(self, v, gap, force, torque, jy, s1, s2):
+    def surface_response(self, v, gap, force, torque, jy, s1, s2, *, control=True):
         jx = -0.5 * torch.stack((s1 + s2, s2), dim=-1)
         speed = (jx * v).sum(-1)
         friction = -self.params["friction"] * force * torch.tanh(speed / 0.04)
         torque = torque + friction[:, None] * jx
         bias = self.motor_bias
-        if self.residual:
+        if control and self.residual:
             # Use only measured state and nominal friction in the controller.
             fx = 6 * (self.target_speed - speed) - 0.5 * force
             normal_speed = (jy * v).sum(-1)
@@ -335,7 +349,7 @@ def sample_pulses(worlds, horizon, generator):
     )
 
 
-def recovery_metrics(force, speed, env):
+def recovery_metrics(force, speed, env, *, substep_forces=None):
     """Post-pulse traces include the first sample affected by the disturbance."""
     good = ((force - env.target_force).abs() <= 0.4) & (
         (speed - env.target_speed).abs() <= 0.04
@@ -344,14 +358,16 @@ def recovery_metrics(force, speed, env):
     recovered = windows.any(dim=0)
     first = windows.int().argmax(dim=0) + 3
     elapsed = torch.where(recovered, first, len(force))
-    separated = force <= 0
+    contact = force if substep_forces is None else substep_forces
+    sample_dt = env.dt if substep_forces is None else env.dt / env.substeps
+    separated = contact <= 0
     return {
         "pulse_recovery_rate": recovered.float().mean().item(),
         "pulse_terminal_rate": windows[-1].float().mean().item(),
         "pulse_capped_time_s": elapsed.float().mean().item() * env.dt,
         "pulse_separation_rate": separated.any(dim=0).float().mean().item(),
-        "pulse_zero_force_s": separated.sum(dim=0).float().mean().item() * env.dt,
-        "pulse_peak_force": force.max().item(),
+        "pulse_zero_force_s": separated.sum(dim=0).float().mean().item() * sample_dt,
+        "pulse_peak_force": contact.max().item(),
         "pulse_force_mae": (force - env.target_force).abs().mean().item(),
         "pulse_speed_mae": (speed - env.target_speed).abs().mean().item(),
     }
@@ -372,6 +388,7 @@ def evaluate_pulse(env, policy, grid, start, window, magnitude):
     pulses = grid.new_zeros(horizon, len(grid))
     pulses[start] = magnitude
     trace, speeds = [], []
+    substeps = []
     previous = env.params
     try:
         env.set_physics_params(
@@ -384,11 +401,17 @@ def evaluate_pulse(env, policy, grid, start, window, magnitude):
             force_trace=trace,
             speed_trace=speeds,
             pulses=pulses,
+            **({"substep_forces": substeps} if env.substeps > 1 else {}),
         )
     finally:
         env.set_physics_params(previous)
     metrics = recovery_metrics(
-        torch.stack(trace)[start:], torch.stack(speeds)[start:], env
+        torch.stack(trace)[start:],
+        torch.stack(speeds)[start:],
+        env,
+        substep_forces=torch.stack(substeps[start * env.substeps :])
+        if substeps
+        else None,
     )
     metrics["pulse_grid_max_loss"] = losses.max().item()
     return metrics
@@ -479,9 +502,12 @@ def fit_policy(mode, args, *, reseed_generator=None):
             recovery_damping=args.recovery_damping,
             normal_speed=args.normal_speed,
             recontact_force=args.recontact_force,
+            substeps=args.substeps,
         )
     elif args.task == "press":
-        env = WallPress(args.observation, integral=args.force_integral)
+        env = WallPress(
+            args.observation, integral=args.force_integral, substeps=args.substeps
+        )
     else:
         env = (PlanarArm if args.task == "arm" else Cart)(args.observation)
     policy = torch.nn.Sequential(
@@ -663,7 +689,17 @@ def main():
         default=0.0,
         help="Maximum additional normal force command (N) after losing contact.",
     )
+    parser.add_argument(
+        "--substeps",
+        type=int,
+        default=1,
+        help="Physics steps per 20 ms control interval for press and slide.",
+    )
     args = parser.parse_args()
+    if args.substeps < 1 or (
+        args.substeps != 1 and args.task not in ("press", "slide")
+    ):
+        parser.error("--substeps requires a positive count and a contact task")
     if (
         not math.isfinite(args.recontact_force)
         or args.recontact_force < 0

@@ -59,6 +59,7 @@ def recipe(
     adv_frac=0.5,
     small_residual_init=False,
     recontact_force=0.0,
+    substeps=1,
 ):
     return argparse.Namespace(
         task="slide",
@@ -66,6 +67,7 @@ def recipe(
         residual=True,
         small_residual_init=small_residual_init,
         recontact_force=recontact_force,
+        substeps=substeps,
         normal_speed=True,
         force_integral=True,
         train_pulses=True,
@@ -124,7 +126,10 @@ def main():
     )
     parser.add_argument("--small-residual-init", action="store_true")
     parser.add_argument("--recontact-force", type=float, default=0.0)
+    parser.add_argument("--substeps", type=int, default=1)
     args = parser.parse_args()
+    if args.substeps < 1:
+        parser.error("--substeps must be a positive integer")
     if not math.isfinite(args.recontact_force) or args.recontact_force < 0:
         parser.error("--recontact-force must be finite and nonnegative")
     if not 0 <= args.average_last <= args.updates:
@@ -152,6 +157,7 @@ def main():
                 check_interior=args.check_interior,
                 small_residual_init=args.small_residual_init,
                 recontact_force=args.recontact_force,
+                substeps=args.substeps,
             )
             print(json.dumps(row, allow_nan=False), file=stream, flush=True)
             print(

@@ -113,9 +113,12 @@ def summarize(rows, *, baseline=None):
         old_config, old_version, old = collect(baseline)
         if old.keys() != pairs.keys():
             raise ValueError("Baseline must have the same training seeds")
-        if version != old_version or config.get(
-            "check_interior", False
-        ) != old_config.get("check_interior", False):
+        if (
+            version != old_version
+            or config.get("check_interior", False)
+            != old_config.get("check_interior", False)
+            or config.get("substeps", 1) != old_config.get("substeps", 1)
+        ):
             raise ValueError(
                 "Baseline must use the same Torch version and evaluation suite"
             )
