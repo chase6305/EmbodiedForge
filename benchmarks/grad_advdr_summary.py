@@ -166,7 +166,9 @@ def collect_replays(rows, *, group=None):
             key: row[key]
             for key in ("worlds", "substeps", "clean_horizon", "window", "newtons")
         }
-        current.update(steps=steps, deadline=row.get("deadline"))
+        current.update(
+            steps=steps, deadline=row.get("deadline"), grid=row.get("grid", "standard")
+        )
         if group is not None:
             cases = [select_slice(case, *group) for case in cases]
             sizes = {case["worlds"] for case in cases}

@@ -554,6 +554,14 @@ def parameter_grid(env):
     )
 
 
+def interior_grid(env, bins=8):
+    """Cartesian product of bin midpoints, excluding the parameter bounds."""
+    fractions = (torch.arange(bins) + 0.5) / bins
+    return torch.cartesian_prod(
+        *(torch.lerp(lo, hi, fractions) for lo, hi in env.physics_param_bounds().values())
+    )
+
+
 @torch.no_grad()
 def evaluate_pulse(
     env, policy, grid, start, window, magnitude, *, breakdown=False, deadline=None
@@ -650,11 +658,7 @@ def evaluate(env, policy, horizon, *, eval_pulse=0):
             evaluate_pulse(env, policy, grid, start, horizon - start, eval_pulse)
         )
 
-    # Midpoints of eight bins per axis exclude the training corners and original grid.
-    fractions = (torch.arange(8) + 0.5) / 8
-    interior = torch.cartesian_prod(
-        *(torch.lerp(lo, hi, fractions) for lo, hi in bounds.values())
-    )
+    interior = interior_grid(env)
     env.set_physics_params(dict(zip(bounds, interior.T, strict=True)))
     interior_losses = env.losses(policy, len(interior), horizon)
     return {

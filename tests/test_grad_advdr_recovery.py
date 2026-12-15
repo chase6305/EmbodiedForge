@@ -788,3 +788,13 @@ def test_dynamics_coefficients_are_local_to_the_rollout(demo, monkeypatch):
         grad = torch.autograd.grad(loss.sum(), env.params["payload"])[0]
         assert torch.isfinite(grad)
     assert len(calls) == 2 + 2 * 3 * 3
+
+
+def test_replay_interior_grid(demo):
+    env = demo.WallSlide("error", residual=True)
+    grid = demo.interior_grid(env)
+    assert grid.shape == (4096, 4)
+    for column, original in zip(grid.T, demo.parameter_grid(env).T, strict=True):
+        assert len(column.unique()) == 8
+        assert not torch.isin(column, original).any()
+        assert original.min() < column.min() < column.max() < original.max()

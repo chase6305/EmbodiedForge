@@ -10,6 +10,7 @@ from examples.grad_advdr import (
     WallSlide,
     build_environment,
     evaluate_pulse,
+    interior_grid,
     load_policy,
     parameter_grid,
 )
@@ -45,7 +46,11 @@ def replay(
     export_dir=None,
     deadline=None,
     unload_boost=None,
+    grid_name="standard",
 ):
+    grids = {"standard": parameter_grid, "interior": interior_grid}
+    if grid_name not in grids:
+        raise ValueError(f"Unknown replay grid {grid_name}")
     env, policy, cfg, completed = load_policy(path)
     if not isinstance(env, WallSlide):
         raise ValueError(f"{path} is not a wall-slide checkpoint")
@@ -57,7 +62,7 @@ def replay(
         env = build_environment(cfg, substeps=cfg.substeps)
     if export_dir is not None:
         export_policy(export_dir / (path.stem + ".json"), policy, cfg, completed)
-    grid = parameter_grid(env)
+    grid = grids[grid_name](env)
     env.set_physics_params(dict(zip(env.physics_param_bounds(), grid.T, strict=True)))
     clean = env.losses(policy, len(grid), horizon)
     return {
@@ -78,6 +83,7 @@ def replay(
         "recovery_feedback": cfg.recovery_feedback,
         "recovery_context": cfg.recovery_context,
         "recovery_from": Path(cfg.recovery_from).name if cfg.recovery_from else None,
+        "grid": grid_name,
         "worlds": len(grid),
         "clean_horizon": horizon,
         "clean_mean_loss": clean.mean().item(),
@@ -119,6 +125,12 @@ def main():
         type=float,
         help="Override the unloading boost in newtons for this replay.",
     )
+    parser.add_argument(
+        "--grid",
+        choices=("standard", "interior"),
+        default="standard",
+        help="Use five inclusive points or eight bin midpoints per physical axis.",
+    )
     parser.add_argument("--newtons", type=float, default=18.0)
     parser.add_argument("--horizon", type=int, default=96, help="Clean rollout length")
     parser.add_argument(
@@ -148,6 +160,7 @@ def main():
             export_dir=args.export_dir,
             deadline=args.deadline,
             unload_boost=args.unload_boost,
+            grid_name=args.grid,
         )
         print(json.dumps(result, allow_nan=False), flush=True)
 

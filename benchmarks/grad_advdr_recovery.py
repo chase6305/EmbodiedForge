@@ -15,6 +15,7 @@ from examples.grad_advdr import (
     evaluate,
     evaluate_pulse,
     fit_policy,
+    interior_grid,
     parameter_grid,
     pulse_ranges,
 )
@@ -30,13 +31,7 @@ def benchmark_policy(env, policy, *, check_interior=False):
     }
     if check_interior:
         # Centers of four cells per axis exclude every standard grid coordinate.
-        fractions = (torch.arange(4) + 0.5) / 4
-        interior = torch.cartesian_prod(
-            *(
-                torch.lerp(lo, hi, fractions)
-                for lo, hi in env.physics_param_bounds().values()
-            )
-        )
+        interior = interior_grid(env, bins=4)
         result["interior"] = pulse_suite(
             env, policy, interior, (12, 20, 28), (10, 16, 20)
         )
