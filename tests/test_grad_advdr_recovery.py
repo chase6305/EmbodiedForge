@@ -583,3 +583,46 @@ def test_fast_feedback_uses_only_past_substeps(demo, monkeypatch):
     assert torch.equal(commands[:161, 0], commands[:161, 1])
     assert not torch.equal(commands[161:170, 0], commands[161:170, 1])
     assert torch.equal(commands[161:170, 1], commands[160, 1].expand(9, 2))
+
+
+def test_compare_replays_pairs_by_seed_and_timing(demo):
+    from benchmarks.grad_advdr_summary import compare_replays
+
+    def record(seed, rates):
+        return dict(
+            seed=seed,
+            worlds=625,
+            substeps=20,
+            clean_horizon=96,
+            newtons=18,
+            window=16,
+            clean_mean_loss=1,
+            clean_max_loss=2,
+            pulses=[
+                dict(
+                    step=k,
+                    pulse_terminal_rate=v,
+                    pulse_zero_force_s=0,
+                    pulse_peak_force=3,
+                    pulse_separation_rate=0,
+                )
+                for k, v in rates
+            ],
+        )
+
+    a = record(1, [(16, 0.25), (48, 0.75)])
+    b = record(2, [(16, 1), (48, 1)])
+    c = record(1, [(48, 1), (16, 0.5)])
+    result = compare_replays([b, c], [a, b])
+    assert result["metrics"]["mean/terminal_rate"]["candidate_minus_baseline"] == 0.125
+    assert result["metrics"]["step_16/terminal_rate"]["paired_se"] == pytest.approx(
+        0.125
+    )
+    for invalid in (
+        [b],
+        [b, b],
+        [b, dict(c, window=32)],
+        [b, record(1, [(16, 1), (16, 0)])],
+    ):
+        with pytest.raises(ValueError):
+            compare_replays(invalid, [a, b])

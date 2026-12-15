@@ -134,6 +134,60 @@ def summarize(rows, *, baseline=None):
     return report
 
 
+def collect_replays(rows):
+    """Collect one checkpoint per training seed under a fixed replay protocol."""
+    config = None
+    by_seed = {}
+    for row in rows:
+        seed = row["seed"]
+        if seed in by_seed:
+            raise ValueError(f"Duplicate replay seed {seed}")
+        cases = row["pulses"]
+        steps = sorted(case["step"] for case in cases)
+        if not steps or len(set(steps)) != len(steps):
+            raise ValueError("Expected one replay per pulse step")
+        current = {
+            key: row[key]
+            for key in ("worlds", "substeps", "clean_horizon", "window", "newtons")
+        }
+        current.update(steps=steps, deadline=row.get("deadline"))
+        if config is not None and config != current:
+            raise ValueError("Inconsistent replay settings")
+        config = current
+        metrics = {key: row[key] for key in ("clean_mean_loss", "clean_max_loss")}
+        names = ["terminal_rate", "zero_force_s", "peak_force", "separation_rate"]
+        if config["deadline"] is not None:
+            names += ["deadline_rate", "sustained_rate", "relapse_rate"]
+        for name in names:
+            field = "pulse_" + name
+            values = []
+            for case in cases:
+                value = case[field]
+                values.append(value)
+                metrics[f"step_{case['step']}/{name}"] = value
+            metrics[f"mean/{name}"] = fmean(values)
+        if not all(math.isfinite(x) for x in metrics.values()):
+            raise ValueError("Non-finite replay metric")
+        by_seed[seed] = metrics
+    if not by_seed:
+        raise ValueError("No replay records")
+    return config, by_seed
+
+
+def compare_replays(rows, baseline):
+    """Pair by seed before computing differences, keeping each pulse timing visible."""
+    config, current = collect_replays(rows)
+    reference, old = collect_replays(baseline)
+    if old.keys() != current.keys() or reference != config:
+        raise ValueError("Expected identical replay settings and seed sets")
+    pairs = {seed: (old[seed], current[seed]) for seed in sorted(old)}
+    return {
+        "seeds": sorted(pairs),
+        "config": config,
+        "metrics": compare(pairs, "baseline", "candidate"),
+    }
+
+
 def records(paths):
     for path in paths:
         with path.open(encoding="utf-8") as stream:
@@ -150,10 +204,18 @@ if __name__ == "__main__":
         nargs="+",
         help="Reference JSONL shards using the same seeds and evaluation suite",
     )
-    args = parser.parse_args()
-    baseline = records(args.baseline) if args.baseline else None
-    print(
-        json.dumps(
-            summarize(records(args.paths), baseline=baseline), indent=2, allow_nan=False
-        )
+    parser.add_argument(
+        "--replay",
+        action="store_true",
+        help="Pair grad_advdr_replay JSONL records by seed against --baseline.",
     )
+    args = parser.parse_args()
+    if args.replay and not args.baseline:
+        parser.error("--replay requires --baseline")
+    baseline = records(args.baseline) if args.baseline else None
+    report = (
+        compare_replays(records(args.paths), baseline)
+        if args.replay
+        else summarize(records(args.paths), baseline=baseline)
+    )
+    print(json.dumps(report, indent=2, allow_nan=False))

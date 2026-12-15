@@ -255,6 +255,14 @@ python -m benchmarks.grad_advdr_replay runs/grad-advdr/slide.pt \
 
 后两项之和等于第一项。其余指标仍统计完整窗口，包括最后三次响应的 `pulse_terminal_rate`。持续性按策略时钟判断，不能排除两次控制采样之间的短暂脱离。
 
+多种子比较时，每种配方分别保存一份回放 JSONL，每个种子只保留一个策略。运行下列命令按种子配对。两个文件需使用相同的环境数、物理子步数、无扰动长度、脉冲强度、时刻集合、窗口和期限。训练预算与基础权重是否一致需另行核对。
+
+```bash
+python -m benchmarks.grad_advdr_summary --replay candidate.jsonl --baseline baseline.jsonl
+```
+
+`step_16/` 等条目单独比较各脉冲时刻，`mean/` 在每个种子内先对各时刻等权平均。`candidate_minus_baseline` 是配对差均值，`paired_se` 是种子间配对差的标准误。次数统计只表示数值升降，脱离时间和损失以降低为优。
+
 ## 接入其他可微训练循环
 
 在 [示例](../examples/grad_advdr.py) 中，`Cart`、`PlanarArm`、`WallPress` 和 `WallSlide` 实现了 [控制器](../src/embodiedforge/learning/adversarial_dr.py) 的两个接口。
