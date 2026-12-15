@@ -226,6 +226,8 @@ python examples/grad_advdr.py "${args[@]}"
 
 ### 用相同窗口回放滑动策略
 
+[高频反馈与恢复策略实验](experiments/grad-advdr-contact-20261215.md)提供七组策略的分组数据、离线报告和训练脚本。
+
 ```bash
 python -m benchmarks.grad_advdr_replay runs/grad-advdr/slide.pt \
   --steps 16 48 --window 16 --newtons 18 --horizon 96
