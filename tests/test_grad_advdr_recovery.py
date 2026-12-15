@@ -79,7 +79,9 @@ def test_midpoint_matches_single_pulse_and_failed_eval_restores_params(demo):
     assert groups.keys() == env.physics_param_bounds().keys()
     for rows in groups.values():
         assert sum(row["worlds"] for row in rows) == len(grid)
-        assert max(row["pulse_peak_force"] for row in rows) == paired["pulse_peak_force"]
+        assert (
+            max(row["pulse_peak_force"] for row in rows) == paired["pulse_peak_force"]
+        )
     assert {k: m[k] for k in paired} == paired
     previous = env.params
 
@@ -475,6 +477,10 @@ def test_recovery_branch_preserves_base_and_forgets_separation(demo):
     for _ in range(16):
         gate = policy.next_gate(gate, touched, torch.ones(3))
     assert not gate.any()
+    policy.trigger_speed = 0.12
+    speed = torch.tensor([-0.2, -0.12, 0.2])
+    gate = policy.next_gate(gate, touched, torch.ones(3), speed)
+    assert gate.tolist() == [0.0, 1.0, 0.0]
 
 
 def test_fast_feedback_uses_only_past_substeps(demo, monkeypatch):

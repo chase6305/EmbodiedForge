@@ -248,13 +248,19 @@ class WallPress(PlanarArm):
             if speed is not None:
                 features.append((speed / self.target_speed - 1)[:, None])
             if self.observe_normal_speed:
-                features.append((jy * v).sum(-1, keepdim=True) / 0.2)
+                normal_speed = (jy * v).sum(-1)
+                features.append(normal_speed[:, None] / 0.2)
             if adapting:
                 # Never anticipate a pulse or accelerate the initial approach.
                 touched = touched | (force > 0)
             obs = torch.cat(features, dim=-1)
             if adapting:
-                gate = policy.next_gate(gate, touched, force)
+                gate = policy.next_gate(
+                    gate,
+                    touched,
+                    force,
+                    normal_speed if self.observe_normal_speed else None,
+                )
                 output = policy(obs, gate)
             else:
                 output = policy(obs)
@@ -597,9 +603,10 @@ def grouped_loss(losses, pulsed, *, rms, pulse_weight):
 class RecoveryPolicy(torch.nn.Module):
     """A frozen slide policy plus a bounded residual following measured contact loss."""
 
-    def __init__(self, base):
+    def __init__(self, base, trigger_speed=None):
         super().__init__()
         self.base = base.requires_grad_(False)
+        self.trigger_speed = trigger_speed
         self.correction = torch.nn.Sequential(
             torch.nn.Linear(base[0].in_features + 1, 16),
             torch.nn.Tanh(),
@@ -609,10 +616,11 @@ class RecoveryPolicy(torch.nn.Module):
         torch.nn.init.zeros_(self.correction[-2].weight)
         torch.nn.init.zeros_(self.correction[-2].bias)
 
-    @staticmethod
-    def next_gate(previous, touched, force):
-        # Decay over 16 control intervals after the latest zero-force observation.
-        return torch.where(touched & (force <= 0), 1.0, (previous - 1 / 16).relu())
+    def next_gate(self, previous, touched, force, normal_speed=None):
+        trigger = force <= 0
+        if self.trigger_speed is not None:
+            trigger = trigger | (normal_speed <= -self.trigger_speed)
+        return torch.where(touched & trigger, 1.0, (previous - 1 / 16).relu())
 
     def forward(self, obs, gate):
         level = gate[:, None]
@@ -672,6 +680,7 @@ def checkpoint_config(config):
         "recovery_weight": 0.0,
         "recovery_from": None,
         "fast_recovery": False,
+        "trigger_speed": None,
         **config,
     }
 
@@ -707,7 +716,7 @@ def build_policy(args, *, restoring=False):
     if getattr(args, "recovery_from", None):
         if not restoring:
             policy = load_slide_base(policy, args.recovery_from, args)
-        policy = RecoveryPolicy(policy)
+        policy = RecoveryPolicy(policy, getattr(args, "trigger_speed", None))
     return env, policy
 
 
@@ -992,9 +1001,14 @@ def main():
         help="Continue the checkpoint using the same training options.",
     )
     parser.add_argument(
+        "--trigger-speed",
+        type=float,
+        help="Also activate recovery after touch at this outward normal speed (m/s).",
+    )
+    parser.add_argument(
         "--recovery-from",
         metavar="PATH",
-        help="Freeze a saved slide policy and learn only a post-separation correction.",
+        help="Freeze a saved slide policy and learn only a recovery correction.",
     )
     parser.add_argument(
         "--fast-recovery",
@@ -1017,6 +1031,15 @@ def main():
     ):
         parser.error(
             "--recovery-weight requires --train-pulses and a finite nonnegative weight"
+        )
+    if args.trigger_speed is not None and (
+        not args.recovery_from
+        or not args.normal_speed
+        or not math.isfinite(args.trigger_speed)
+        or args.trigger_speed <= 0
+    ):
+        parser.error(
+            "--trigger-speed requires a positive finite speed, --normal-speed and --recovery-from"
         )
     if args.recovery_from is not None:
         if not args.train_pulses or not args.residual or args.mode == "all":
