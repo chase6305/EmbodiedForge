@@ -492,6 +492,20 @@ def test_recovery_branch_preserves_base_and_forgets_separation(demo):
     assert gate.tolist() == [0.0, 1.0, 0.0]
 
 
+def test_recovery_decay_counts_from_the_last_trigger(demo):
+    base = torch.nn.Sequential(torch.nn.Linear(2, 2))
+    with pytest.raises(ValueError):
+        demo.RecoveryPolicy(base, decay=0)
+    policy = demo.RecoveryPolicy(base, decay=10)
+    gate = torch.zeros(2)
+    for tick in range(13):
+        force = torch.tensor([tick != 0, tick not in (0, 2)], dtype=torch.float32)
+        gate = policy.next_gate(gate, torch.ones_like(force, dtype=torch.bool), force)
+        if tick == 10:
+            assert gate.tolist() == pytest.approx([0.0, 0.2])
+    assert not gate.any()
+
+
 def test_fast_feedback_uses_only_past_substeps(demo, monkeypatch):
     env = demo.WallSlide(
         "error", residual=True, recontact_force=4.0, fast_recovery=True, substeps=10

@@ -603,9 +603,12 @@ def grouped_loss(losses, pulsed, *, rms, pulse_weight):
 class RecoveryPolicy(torch.nn.Module):
     """A frozen slide policy plus a bounded residual following measured contact loss."""
 
-    def __init__(self, base, trigger_speed=None):
+    def __init__(self, base, trigger_speed=None, decay=16):
         super().__init__()
         self.base = base.requires_grad_(False)
+        if type(decay) is not int or decay < 1:
+            raise ValueError("Recovery decay must be a positive number of ticks")
+        self.decay = decay
         self.trigger_speed = trigger_speed
         self.correction = torch.nn.Sequential(
             torch.nn.Linear(base[0].in_features + 1, 16),
@@ -620,7 +623,9 @@ class RecoveryPolicy(torch.nn.Module):
         trigger = force <= 0
         if self.trigger_speed is not None:
             trigger = trigger | (normal_speed <= -self.trigger_speed)
-        return torch.where(touched & trigger, 1.0, (previous - 1 / 16).relu())
+        # Recover integer ticks so a non-binary fraction cannot leave a residual gate.
+        ticks = (previous * self.decay).round()
+        return torch.where(touched & trigger, 1.0, (ticks - 1).relu() / self.decay)
 
     def forward(self, obs, gate):
         level = gate[:, None]
@@ -681,6 +686,7 @@ def checkpoint_config(config):
         "recovery_from": None,
         "fast_recovery": False,
         "trigger_speed": None,
+        "recovery_decay": 16,
         **config,
     }
 
@@ -716,7 +722,11 @@ def build_policy(args, *, restoring=False):
     if getattr(args, "recovery_from", None):
         if not restoring:
             policy = load_slide_base(policy, args.recovery_from, args)
-        policy = RecoveryPolicy(policy, getattr(args, "trigger_speed", None))
+        policy = RecoveryPolicy(
+            policy,
+            getattr(args, "trigger_speed", None),
+            getattr(args, "recovery_decay", 16),
+        )
     return env, policy
 
 
@@ -1011,6 +1021,12 @@ def main():
         help="Continue the checkpoint using the same training options.",
     )
     parser.add_argument(
+        "--recovery-decay",
+        type=int,
+        default=16,
+        help="Control ticks to fade the correction after the last trigger.",
+    )
+    parser.add_argument(
         "--trigger-speed",
         type=float,
         help="Also activate recovery after touch at this outward normal speed (m/s).",
@@ -1042,6 +1058,10 @@ def main():
         parser.error(
             "--recovery-weight requires --train-pulses and a finite nonnegative weight"
         )
+    if args.recovery_decay < 1 or (
+        args.recovery_decay != 16 and not args.recovery_from
+    ):
+        parser.error("--recovery-decay requires a positive count and --recovery-from")
     if args.trigger_speed is not None and (
         not args.recovery_from
         or not args.normal_speed
