@@ -28,7 +28,17 @@ def export_policy(path, policy, cfg, completed):
 
 
 @torch.no_grad()
-def replay(path, steps, window, newtons, horizon, *, breakdown=False, export_dir=None):
+def replay(
+    path,
+    steps,
+    window,
+    newtons,
+    horizon,
+    *,
+    breakdown=False,
+    export_dir=None,
+    deadline=None,
+):
     env, policy, cfg, completed = load_policy(path)
     if not isinstance(env, WallSlide):
         raise ValueError(f"{path} is not a wall-slide checkpoint")
@@ -52,12 +62,20 @@ def replay(path, steps, window, newtons, horizon, *, breakdown=False, export_dir
         "clean_mean_loss": clean.mean().item(),
         "clean_max_loss": clean.max().item(),
         "window": window,
+        "deadline": deadline,
         "newtons": newtons,
         "pulses": [
             {
                 "step": step,
                 **evaluate_pulse(
-                    env, policy, grid, step, window, newtons, breakdown=breakdown
+                    env,
+                    policy,
+                    grid,
+                    step,
+                    window,
+                    newtons,
+                    breakdown=breakdown,
+                    deadline=deadline,
                 ),
             }
             for step in steps
@@ -70,6 +88,11 @@ def main():
     parser.add_argument("checkpoints", type=Path, nargs="+")
     parser.add_argument("--steps", type=int, nargs="+", default=[16, 48])
     parser.add_argument("--window", type=int, default=16)
+    parser.add_argument(
+        "--deadline",
+        type=int,
+        help="Check tracking at this response count and continuously thereafter.",
+    )
     parser.add_argument("--newtons", type=float, default=18.0)
     parser.add_argument("--horizon", type=int, default=96, help="Clean rollout length")
     parser.add_argument(
@@ -85,6 +108,8 @@ def main():
     args = parser.parse_args()
     if args.horizon < 1:
         parser.error("--horizon must be positive")
+    if args.deadline is not None and not 3 <= args.deadline <= args.window:
+        parser.error("Expected 3 <= deadline <= window")
     torch.set_num_threads(1)
     for path in args.checkpoints:
         result = replay(
@@ -95,6 +120,7 @@ def main():
             args.horizon,
             breakdown=args.breakdown,
             export_dir=args.export_dir,
+            deadline=args.deadline,
         )
         print(json.dumps(result, allow_nan=False), flush=True)
 

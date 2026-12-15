@@ -243,6 +243,14 @@ python -m benchmarks.grad_advdr_replay runs/grad-advdr/slide.pt \
 
 加上 `--breakdown` 后，`by_parameter` 会按负载、接触刚度、电机增益和摩擦系数分别分组。每一组固定一个参数，遍历其余三个参数的 125 个组合。四种分组复用同一批轨迹，无需额外仿真。
 
+用 `--window 48 --deadline 16` 可以把同一条轨迹观察到 960 ms，并检查第 16 次响应时能否稳定跟踪。下列三个比例都以全部环境为分母，分组回放时以组内全部环境为分母。
+
+- `pulse_deadline_rate` 要求第 14、15、16 次响应的力与速度同时达标。
+- `pulse_sustained_rate` 要求按时达标，且此后每次控制采样持续达标。
+- `pulse_relapse_rate` 表示按时达标后至少一次偏离，即使最后恢复也会计入。
+
+后两项之和等于第一项。其余指标仍统计完整窗口，包括最后三次响应的 `pulse_terminal_rate`。持续性按策略时钟判断，不能排除两次控制采样之间的短暂脱离。
+
 ## 接入其他可微训练循环
 
 在 [示例](../examples/grad_advdr.py) 中，`Cart`、`PlanarArm`、`WallPress` 和 `WallSlide` 实现了 [控制器](../src/embodiedforge/learning/adversarial_dr.py) 的两个接口。

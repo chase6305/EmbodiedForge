@@ -17,6 +17,26 @@ def demo(monkeypatch):
     return grad_advdr
 
 
+def test_deadline_distinguishes_relapse_from_late_recovery(demo):
+    env = demo.WallSlide("error")
+    force = torch.full((7, 4), env.target_force)
+    speed = torch.full_like(force, env.target_speed)
+    force[3, 1] = 0  # Recovered at the deadline but subsequently separated.
+    speed[2, 2] = 0  # Failed the deadline, then stabilized.
+    force[:, 3] = 0
+    result = demo.recovery_metrics(force, speed, env, deadline=3)
+    assert result["pulse_deadline_rate"] == 0.5
+    assert result["pulse_sustained_rate"] == 0.25
+    assert result["pulse_relapse_rate"] == 0.25
+    assert result["pulse_terminal_rate"] == 0.75
+    assert (
+        demo.recovery_metrics(force, speed, env, deadline=7)["pulse_sustained_rate"]
+        == 0.75
+    )
+    with pytest.raises(ValueError):
+        demo.recovery_metrics(force, speed, env, deadline=8)
+
+
 def test_recovery_distinguishes_transient_and_terminal(demo):
     env = demo.WallSlide("error")
     force = torch.full((6, 3), 2.0)

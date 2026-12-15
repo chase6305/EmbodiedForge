@@ -445,7 +445,7 @@ def sample_pulses(worlds, horizon, generator, *, magnitude=None, steps=None):
     )
 
 
-def recovery_metrics(force, speed, env, *, substep_forces=None):
+def recovery_metrics(force, speed, env, *, substep_forces=None, deadline=None):
     """Post-pulse traces include the first sample affected by the disturbance."""
     good = ((force - env.target_force).abs() <= 0.4) & (
         (speed - env.target_speed).abs() <= 0.04
@@ -457,7 +457,7 @@ def recovery_metrics(force, speed, env, *, substep_forces=None):
     contact = force if substep_forces is None else substep_forces
     sample_dt = env.dt if substep_forces is None else env.dt / env.substeps
     separated = contact <= 0
-    return {
+    metrics = {
         "pulse_recovery_rate": recovered.float().mean().item(),
         "pulse_terminal_rate": windows[-1].float().mean().item(),
         "pulse_capped_time_s": elapsed.float().mean().item() * env.dt,
@@ -468,6 +468,19 @@ def recovery_metrics(force, speed, env, *, substep_forces=None):
         "pulse_speed_mae": (speed - env.target_speed).abs().mean().item(),
     }
 
+    if deadline is not None:
+        if not 3 <= deadline <= len(force):
+            raise ValueError("Expected 3 <= deadline <= window")
+        # Both rates use all worlds as denominator, even if none meet the deadline.
+        met = windows[deadline - 3]
+        held = met & good[deadline:].all(dim=0)
+        metrics.update(
+            pulse_deadline_rate=met.float().mean().item(),
+            pulse_sustained_rate=held.float().mean().item(),
+            pulse_relapse_rate=(met & ~held).float().mean().item(),
+        )
+    return metrics
+
 
 def parameter_grid(env):
     return torch.cartesian_prod(
@@ -476,10 +489,14 @@ def parameter_grid(env):
 
 
 @torch.no_grad()
-def evaluate_pulse(env, policy, grid, start, window, magnitude, *, breakdown=False):
+def evaluate_pulse(
+    env, policy, grid, start, window, magnitude, *, breakdown=False, deadline=None
+):
     """Evaluate a pulse at a zero-based step with a fixed observation window."""
     if start < 0 or window < 3 or not math.isfinite(magnitude) or magnitude <= 0:
         raise ValueError("Expected start >= 0, window >= 3 and positive finite force")
+    if deadline is not None and not 3 <= deadline <= window:
+        raise ValueError("Expected 3 <= deadline <= window")
     horizon = start + window
     pulses = grid.new_zeros(horizon, len(grid))
     pulses[start] = magnitude
@@ -504,7 +521,9 @@ def evaluate_pulse(env, policy, grid, start, window, magnitude, *, breakdown=Fal
     force = torch.stack(trace)[start:]
     speed = torch.stack(speeds)[start:]
     dense = torch.stack(substeps[start * env.substeps :]) if substeps else None
-    metrics = recovery_metrics(force, speed, env, substep_forces=dense)
+    metrics = recovery_metrics(
+        force, speed, env, substep_forces=dense, deadline=deadline
+    )
     metrics["pulse_grid_max_loss"] = losses.max().item()
     if breakdown:
         # Reuse the same trajectory for every marginal slice of the grid.
@@ -518,6 +537,7 @@ def evaluate_pulse(env, policy, grid, start, window, magnitude, *, breakdown=Fal
                     speed[:, mask],
                     env,
                     substep_forces=None if dense is None else dense[:, mask],
+                    deadline=deadline,
                 )
                 groups[name].append(
                     {"value": value.item(), "worlds": int(mask.sum()), **subset}
