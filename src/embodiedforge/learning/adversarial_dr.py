@@ -257,15 +257,27 @@ class GradAdvDRController:
     def _statistics(self) -> dict[str, float]:
         # Transfer all summaries together to avoid per-parameter host syncs.
         rows = []
-        for x in self.batch.values():
-            values = x[: self.n_adv].flatten()
+        corners = []
+        for key, x in self.batch.items():
+            cohort = x[: self.n_adv]
+            values = cohort.flatten()
             if values.dtype != torch.float64:
                 values = values.float()
             q = torch.quantile(values, values.new_tensor([0.25, 0.75]))
-            rows.append(torch.cat((values.mean().reshape(1), q)))
-        summaries = torch.stack(rows).tolist()
-        return {
-            f"adv/{key}/{name}": value
-            for key, row in zip(self.batch, summaries, strict=True)
-            for name, value in zip(("mean", "q25", "q75"), row, strict=True)
-        }
+            # A fixed component is always on both limits. Exclude it from both
+            # counts and the denominator, returning zeros for entirely fixed keys.
+            lo, hi = self.bounds[key]
+            movable = lo < hi
+            total = (movable.sum() * self.n_adv).clamp_min(1)
+            lower, upper = cohort == lo, cohort == hi
+            corners.append((lower | upper).reshape(self.n_adv, -1).all(dim=1))
+            endpoints = torch.stack(((lower & movable).sum(), (upper & movable).sum()))
+            fractions = endpoints.to(values.dtype) / total
+            rows.append(torch.cat((values.mean().reshape(1), q, fractions)))
+        # Only a simultaneous endpoint hit on every axis is a box corner.
+        corner_frac = torch.stack(corners).all(dim=0).float().mean()
+        names = ("mean", "q25", "q75", "lower_frac", "upper_frac")
+        keys = [f"adv/{key}/{name}" for key in self.batch for name in names]
+        keys.append("adv_corner_frac")
+        rows.append(corner_frac.reshape(1))
+        return dict(zip(keys, torch.cat(rows).tolist(), strict=True))

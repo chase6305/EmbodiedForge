@@ -47,10 +47,49 @@ def test_joint_backward_projects_only_adversarial_worlds():
     torch.testing.assert_close(actor.grad, before["mass"].mean())
     assert metrics["actor"] == 1 and metrics["adv_active_components"] == 4
     assert metrics["adv/mass/q25"] == metrics["adv/mass/q75"] == 3
+    assert metrics["adv_corner_frac"] == 1
+    assert metrics["adv/mass/upper_frac"] == 1
+    assert metrics["adv/mass/lower_frac"] == 0
+    assert metrics["adv/gains/lower_frac"] == 1
+    assert metrics["adv/gains/upper_frac"] == 0
     torch.testing.assert_close(dr.batch["gains"][:2], torch.tensor([[0.0, 2.0]] * 2))
     for key, x in dr.env.params.items():
         assert not x.requires_grad
         torch.testing.assert_close(x[2:], before[key][2:])
+
+
+def test_bound_fractions_exclude_fixed_components_and_uniform_anchors():
+    class FixedPhysics(Physics):
+        def physics_param_bounds(self):
+            fixed = torch.tensor([1.0, 2.0])
+            return {"fixed": (fixed, fixed), **super().physics_param_bounds()}
+
+    dr = GradAdvDRController(FixedPhysics(), 4, AdversarialDRCfg(alpha=1))
+
+    def update():
+        p = dr.env.params
+        loss = p["mass"][0] - p["mass"][1] + p["gains"].sum() + p["fixed"].sum()
+        loss.backward()
+        return {}
+
+    metrics = dr.run_update(update)
+    for name in ("lower_frac", "upper_frac"):
+        assert metrics[f"adv/mass/{name}"] == 0.5
+        assert metrics[f"adv/fixed/{name}"] == 0
+
+
+def test_corner_fraction_requires_all_axes_in_the_same_world():
+    dr = make(alpha=1, adv_frac=1)
+
+    def update():
+        p = dr.env.params
+        (p["mass"][:3].sum() + p["gains"][1:].sum()).backward()
+        return {}
+
+    metrics = dr.run_update(update)
+    assert metrics["adv/mass/upper_frac"] == 0.75
+    assert metrics["adv/gains/upper_frac"] == 0.75
+    assert metrics["adv_corner_frac"] == 0.5
 
 
 def test_schedule_and_reseed():
@@ -203,6 +242,7 @@ def test_stats_schedule_is_independent_of_ascent(every, expected):
 
     results = [dr.run_update(update) for _ in range(6)]
     assert [i for i, m in enumerate(results) if "adv/mass/mean" in m] == expected
+    assert [i for i, m in enumerate(results) if "adv_corner_frac" in m] == expected
     assert results[-1]["adv_steps_taken"] == 3
 
 

@@ -843,6 +843,7 @@ def checkpoint_config(config):
         "train_substeps": None,
         "refine_last": 0,
         "independent_reseed": False,
+        "stats_every": 0,
         "unload_boost": 0.0,
         **config,
     }
@@ -960,7 +961,7 @@ def fit_policy(
             alpha=args.alpha,
             warmup_updates=args.updates // 5,
             interval=args.interval,
-            stats_every=0,
+            stats_every=getattr(args, "stats_every", 0),
         )
         controller = GradAdvDRController(
             env,
@@ -1060,6 +1061,8 @@ def fit_policy(
         if refine_last and index >= args.updates - refine_last:
             env.substeps = eval_env.substeps
         metrics = controller.run_update(update) if controller else update()
+        if "adv_corner_frac" in metrics:
+            print(json.dumps({"update": index + 1, **metrics}), file=sys.stderr)
         if args.average_last and index >= args.updates - args.average_last:
             if averaged is None:
                 averaged = torch.optim.swa_utils.AveragedModel(policy)
@@ -1109,6 +1112,12 @@ def main():
         "--task", choices=("cart", "arm", "press", "slide"), default="cart"
     )
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument(
+        "--stats-every",
+        type=int,
+        default=0,
+        help="Emit physics statistics to stderr every N adversarial opportunities (0 disables).",
+    )
     parser.add_argument(
         "--independent-reseed",
         action="store_true",
@@ -1287,6 +1296,8 @@ def main():
         parser.error(
             "--recovery-weight requires --train-pulses and a finite nonnegative weight"
         )
+    if args.stats_every < 0:
+        parser.error("--stats-every must be nonnegative")
     if args.context_alpha != 0.25 and not args.recovery_context:
         parser.error("--context-alpha requires --recovery-context")
     if args.recovery_context and not args.recovery_from:
