@@ -455,6 +455,29 @@ def test_resume_during_weight_averaging_is_exact(demo, monkeypatch, tmp_path):
         demo.fit_policy("adv", cfg, checkpoint=path)
 
 
+def test_portable_base_is_self_contained_after_training(demo, tmp_path):
+    from benchmarks.grad_advdr_recovery import recipe
+    from benchmarks.grad_advdr_replay import export_policy
+
+    cfg = recipe(13, 2, average_last=1, substeps=2, recontact_force=4.0)
+    cfg.horizon = 6
+    _, base, _ = demo.fit_policy("adv", cfg)
+    exported = tmp_path / "base.json"
+    export_policy(exported, base, cfg, cfg.updates)
+    cfg.recovery_from = str(exported)
+    cfg.recovery_decay = 32
+    cfg.recovery_feedback = 1.0
+    checkpoint = tmp_path / "adapted.pt"
+    demo.fit_policy("adv", cfg, checkpoint=checkpoint)
+    exported.unlink()
+    _, restored, _, _ = demo.load_policy(checkpoint)
+    assert (restored.decay, restored.feedback) == (32, 1.0)
+    for p, q in zip(base.parameters(), restored.base.parameters(), strict=True):
+        assert torch.equal(p, q)
+    with pytest.raises(ValueError, match="without a recovery policy"):
+        demo.load_slide_base(base, checkpoint, cfg)
+
+
 def test_pulse_ranges_keep_the_mask_and_allow_a_fixed_case(demo):
     def draw(**kw):
         return demo.sample_pulses(64, 32, torch.Generator().manual_seed(42), **kw)

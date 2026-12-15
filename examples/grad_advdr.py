@@ -674,8 +674,7 @@ class RecoveryPolicy(torch.nn.Module):
 
 
 def load_slide_base(policy, path, args):
-    state = torch.load(path, map_location="cpu", weights_only=True)
-    finite_tensors(state, check_scalars=True)
+    state = read_policy_state(path)
     cfg = checkpoint_config(state["config"])
     current = checkpoint_config(vars(args))
     keys = (
@@ -690,8 +689,7 @@ def load_slide_base(policy, path, args):
         "substeps",
     )
     if (
-        state["version"] != 1
-        or cfg.get("recovery_from")
+        cfg.get("recovery_from")
         or cfg["task"] != "slide"
         or any(cfg[k] != current[k] for k in keys)
     ):
@@ -773,8 +771,8 @@ def build_policy(args, *, restoring=False):
     return env, policy
 
 
-def load_policy(path):
-    """Restore a self-contained snapshot without creating the trainer or reading its base."""
+def read_policy_state(path):
+    """Read evaluation weights from a checkpoint or a portable JSON export."""
     if Path(path).suffix == ".json":
         state = json.loads(Path(path).read_text(encoding="utf-8"))
         if state.get("format") != "grad-advdr-policy":
@@ -789,6 +787,12 @@ def load_policy(path):
     if state["version"] != 1:
         raise ValueError("Unsupported checkpoint version")
     finite_tensors(state, check_scalars=True)
+    return state
+
+
+def load_policy(path):
+    """Restore a self-contained snapshot without creating the trainer or reading its base."""
+    state = read_policy_state(path)
     args = argparse.Namespace(**checkpoint_config(state["config"]))
     with torch.random.fork_rng(devices=[]):
         env, policy = build_policy(args, restoring=True)
@@ -1083,7 +1087,7 @@ def main():
     parser.add_argument(
         "--recovery-from",
         metavar="PATH",
-        help="Freeze a saved slide policy and learn only a recovery correction.",
+        help="Freeze a slide checkpoint or JSON export and train a recovery correction.",
     )
     parser.add_argument(
         "--fast-recovery",
