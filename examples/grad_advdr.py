@@ -302,7 +302,7 @@ class WallPress(PlanarArm):
                         touched = touched | (force > 0)
                         bias = bias + self.recontact_bias(gap, jy, v, touched)
                     command = (bias + residual).tanh()
-                if remember and index == 0:
+                if remember and index == 0 and policy.context_alpha:
                     # Store only policy-rate commands, before the first physics substep.
                     context = policy.update_context(
                         context,
@@ -310,6 +310,7 @@ class WallPress(PlanarArm):
                         command,
                         force / self.target_force,
                         speed / self.target_speed,
+                        alpha=policy.context_alpha,
                     )
                 external = torque if pulse is None else torque - pulse * jy
                 delta = dt * self.acceleration(
@@ -558,7 +559,10 @@ def interior_grid(env, bins=8):
     """Cartesian product of bin midpoints, excluding the parameter bounds."""
     fractions = (torch.arange(bins) + 0.5) / bins
     return torch.cartesian_prod(
-        *(torch.lerp(lo, hi, fractions) for lo, hi in env.physics_param_bounds().values())
+        *(
+            torch.lerp(lo, hi, fractions)
+            for lo, hi in env.physics_param_bounds().values()
+        )
     )
 
 
@@ -693,13 +697,24 @@ def grouped_loss(losses, pulsed, *, rms, pulse_weight):
 class RecoveryPolicy(torch.nn.Module):
     """A frozen slide policy plus a bounded residual following measured contact loss."""
 
-    def __init__(self, base, trigger_speed=None, decay=16, feedback=0.0, context=False):
+    def __init__(
+        self,
+        base,
+        trigger_speed=None,
+        decay=16,
+        feedback=0.0,
+        context=False,
+        context_alpha=0.25,
+    ):
         super().__init__()
         self.base = base.requires_grad_(False)
         if type(decay) is not int or decay < 1:
             raise ValueError("Recovery decay must be a positive number of ticks")
         if not math.isfinite(feedback) or feedback < 0:
             raise ValueError("Recovery feedback must be nonnegative and finite")
+        if not 0 <= context_alpha <= 1:
+            raise ValueError("Context alpha must be in [0, 1]")
+        self.context_alpha = context_alpha
         self.context = context
         self.feedback = feedback
         self.decay = decay
@@ -722,13 +737,15 @@ class RecoveryPolicy(torch.nn.Module):
         return torch.where(touched & trigger, 1.0, (ticks - 1).relu() / self.decay)
 
     @staticmethod
-    def update_context(previous, gate, command, force_ratio, speed_ratio):
+    def update_context(
+        previous, gate, command, force_ratio, speed_ratio, *, alpha=0.25
+    ):
         sample = torch.cat(
             (command, force_ratio[:, None], speed_ratio[:, None]), dim=-1
         )
         update = (gate == 0) & (force_ratio > 0)
         return torch.where(
-            update[:, None], torch.lerp(previous, sample, 0.25), previous
+            update[:, None], torch.lerp(previous, sample, alpha), previous
         )
 
     def forward(self, obs, gate, context=None):
@@ -792,6 +809,7 @@ def checkpoint_config(config):
         "recovery_decay": 16,
         "recovery_feedback": 0.0,
         "recovery_context": False,
+        "context_alpha": 0.25,
         "train_substeps": None,
         "refine_last": 0,
         "independent_reseed": False,
@@ -841,6 +859,7 @@ def build_policy(args, *, restoring=False):
             getattr(args, "recovery_decay", 16),
             getattr(args, "recovery_feedback", 0.0),
             getattr(args, "recovery_context", False),
+            getattr(args, "context_alpha", 0.25),
         )
     return env, policy
 
@@ -1183,6 +1202,12 @@ def main():
         help="Remember pre-trigger contact and motor effort for the recovery policy.",
     )
     parser.add_argument(
+        "--context-alpha",
+        type=float,
+        default=0.25,
+        help="Weight of each new contact sample. Use 0 for zero inputs or 1 for the latest sample.",
+    )
+    parser.add_argument(
         "--recovery-feedback",
         type=float,
         default=0.0,
@@ -1232,6 +1257,8 @@ def main():
         parser.error(
             "--recovery-weight requires --train-pulses and a finite nonnegative weight"
         )
+    if args.context_alpha != 0.25 and not args.recovery_context:
+        parser.error("--context-alpha requires --recovery-context")
     if args.recovery_context and not args.recovery_from:
         parser.error("--recovery-context requires --recovery-from")
     if (

@@ -623,7 +623,8 @@ def test_tracking_bias_requires_contact_and_an_active_gate(demo):
     assert force.grad[2] < 0
 
 
-def test_contact_context_freezes_per_world_and_keeps_gradients(demo):
+@pytest.mark.parametrize("alpha", [0.0, 0.25, 1.0])
+def test_contact_context_freezes_per_world_and_keeps_gradients(demo, alpha):
     command = torch.ones(3, 2, requires_grad=True)
     last = torch.zeros(3, 4)
     state = demo.RecoveryPolicy.update_context(
@@ -632,15 +633,16 @@ def test_contact_context_freezes_per_world_and_keeps_gradients(demo):
         command,
         torch.tensor([1.0, 1.0, 0.0]),
         torch.ones(3),
+        alpha=alpha,
     )
-    assert torch.equal(state[0], torch.full((4,), 0.25))
+    assert torch.equal(state[0], torch.full((4,), alpha))
     assert not state[1:].any()
     held = demo.RecoveryPolicy.update_context(
         state, torch.ones(3), 2 * command, torch.ones(3), torch.zeros(3)
     )
     assert torch.equal(held, state)
     held.sum().backward()
-    assert torch.equal(command.grad[0], torch.full((2,), 0.25))
+    assert torch.equal(command.grad[0], torch.full((2,), alpha))
     assert not command.grad[1:].any()
 
 

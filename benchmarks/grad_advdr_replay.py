@@ -82,6 +82,7 @@ def replay(
         "recovery_decay": cfg.recovery_decay if cfg.recovery_from else None,
         "recovery_feedback": cfg.recovery_feedback,
         "recovery_context": cfg.recovery_context,
+        "context_alpha": cfg.context_alpha if cfg.recovery_context else None,
         "recovery_from": Path(cfg.recovery_from).name if cfg.recovery_from else None,
         "grid": grid_name,
         "worlds": len(grid),
