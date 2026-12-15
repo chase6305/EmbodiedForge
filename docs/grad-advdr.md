@@ -252,6 +252,8 @@ python examples/grad_advdr.py "${args[@]}"
 
 `benchmarks.grad_advdr_replay` 默认在每个参数轴取含端点的五个值，共 625 组。指定 `--grid interior` 时，每个轴取八个等宽区间的中点，共 4096 组，与标准网格各轴的取值都不重合。内部网格最低和最高电机增益分别是 0.7375 和 1.2625。两种网格需要分开汇总，旧回放记录默认视作标准网格。
 
+[接触历史与对抗采样实验](experiments/grad-advdr-context-20261215.md)提供相同网络结构下的历史输入对照、三种采样比例、两档降预算方案和可直接回放的 JSON 策略。
+
 [持续跟踪配对实验](experiments/grad-advdr-tracking-20261215.md)提供 8 个种子的基础权重、三种修正策略、半预算对照及可筛选的离线报告。可以直接从基础 JSON 训练新的修正网络。
 
 [高频反馈与恢复策略实验](experiments/grad-advdr-contact-20261215.md)提供七组策略的分组数据、离线报告和训练脚本。
