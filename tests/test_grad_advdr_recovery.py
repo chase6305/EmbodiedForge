@@ -426,3 +426,16 @@ def test_pulse_ranges_keep_the_mask_and_allow_a_fixed_case(demo):
         draw(steps=(0, 33))
     with pytest.raises(ValueError):
         draw(magnitude=(0, 4))
+
+
+def test_recovery_windows_are_per_world_and_normalized(demo):
+    pulses = torch.zeros(20, 3)
+    pulses[1, 0] = 8
+    pulses[18, 1] = 17
+    gap, tail = demo.recovery_weights(pulses)
+    assert not gap[:, 2].any() and not tail[:, 2].any()
+    assert torch.equal(gap[:, 0].nonzero().flatten(), torch.arange(1, 17))
+    assert torch.equal(tail[:, 0].nonzero().flatten(), torch.arange(14, 17))
+    for weights in (gap, tail):
+        torch.testing.assert_close(weights.sum(0), torch.tensor([1.0, 1.0, 0.0]))
+        assert (weights[18:, 1] == 0.5).all()

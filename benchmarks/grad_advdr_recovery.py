@@ -69,6 +69,7 @@ def recipe(
     substeps=1,
     pulse_range=None,
     pulse_steps=None,
+    recovery_weight=0.0,
 ):
     return argparse.Namespace(
         task="slide",
@@ -80,6 +81,7 @@ def recipe(
         substeps=substeps,
         pulse_range=pulse_range,
         pulse_steps=pulse_steps,
+        recovery_weight=recovery_weight,
         normal_speed=True,
         force_integral=True,
         train_pulses=True,
@@ -145,6 +147,8 @@ def main():
         pulse_ranges(32, args.pulse_range, args.pulse_steps)
     except ValueError as exc:
         parser.error(str(exc))
+    if not math.isfinite(args.recovery_weight) or args.recovery_weight < 0:
+        parser.error("--recovery-weight must be finite and nonnegative")
     if args.substeps < 1:
         parser.error("--substeps must be a positive integer")
     if not math.isfinite(args.recontact_force) or args.recontact_force < 0:
@@ -177,6 +181,7 @@ def main():
                 substeps=args.substeps,
                 pulse_range=args.pulse_range,
                 pulse_steps=args.pulse_steps,
+                recovery_weight=args.recovery_weight,
             )
             print(json.dumps(row, allow_nan=False), file=stream, flush=True)
             print(

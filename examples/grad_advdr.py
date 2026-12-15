@@ -7,11 +7,15 @@ import json
 import math
 import sys
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 import torch
 
 from embodiedforge.learning.adversarial_dr import AdversarialDRCfg, GradAdvDRController
+from embodiedforge.learning.checkpoints import (
+    atomic_save,
+    finite_tensors,
+    validate_adam_checkpoint,
+)
 
 
 class PhysicsBatch:
@@ -208,6 +212,7 @@ class WallPress(PlanarArm):
         pulses=None,
         clean_tail_weight=0.0,
         substep_forces=None,
+        recovery_weight=0.0,
     ):
         q = self.params["payload"].new_zeros(worlds, 2)
         v = delta = command = q
@@ -217,8 +222,11 @@ class WallPress(PlanarArm):
         accumulated = torch.zeros_like(force)
         touched = False
         dt = self.dt / self.substeps
-        if clean_tail_weight and (speed is None or pulses is None):
-            raise ValueError("Clean tail tracking requires sliding pulse labels")
+        if (clean_tail_weight or recovery_weight) and (speed is None or pulses is None):
+            raise ValueError("Extra tracking costs require sliding pulse labels")
+        if recovery_weight:
+            gap_weights, tracking_weights = recovery_weights(pulses)
+            recovery = 0
         tail_error = 0
         total = 0
         for step in range(horizon):
@@ -275,15 +283,32 @@ class WallPress(PlanarArm):
             force_error = (1 - force / self.target_force).square()
             if clean_tail_weight and step >= horizon // 2:
                 tail_error = tail_error + speed_error + force_error
-            total = (
-                total
-                + force_error
-                + (gap.relu() / 0.02).square()
-                + 0.01 * v.square().sum(-1)
-            )
+            distance = gap.relu() / 0.02
+            if recovery_weight:
+                recovery = (
+                    recovery
+                    + gap_weights[step] * distance
+                    + tracking_weights[step] * (force_error + speed_error)
+                )
+            total = total + force_error + distance.square() + 0.01 * v.square().sum(-1)
         if clean_tail_weight:
             total = total + clean_tail_weight * tail_error * ~pulses.any(dim=0)
+        if recovery_weight:
+            return total / horizon + recovery_weight * recovery
         return total / horizon
+
+
+def recovery_weights(pulses):
+    """Per-world means over the first 16 responses and their final three samples."""
+    # sample_pulses produces at most one nonzero entry per column.
+    ticks = torch.arange(len(pulses), device=pulses.device)[:, None]
+    start = pulses.abs().argmax(dim=0)
+    stop = (start + 16).clamp_max(len(pulses))
+    window = pulses.any(dim=0) & (ticks >= start) & (ticks < stop)
+    tail = window & (ticks >= stop - 3)
+    return tuple(
+        mask.to(pulses.dtype) / mask.sum(dim=0).clamp_min(1) for mask in (window, tail)
+    )
 
 
 class WallSlide(WallPress):
@@ -343,6 +368,12 @@ class WallSlide(WallPress):
 
 
 def add_pulse_ranges(parser):
+    parser.add_argument(
+        "--recovery-weight",
+        type=float,
+        default=0.0,
+        help="Extra loss for separation and late tracking error over the first 16 responses.",
+    )
     parser.add_argument(
         "--pulse-range",
         nargs=2,
@@ -524,16 +555,19 @@ def grouped_loss(losses, pulsed, *, rms, pulse_weight):
 
 def save_checkpoint(path, state):
     """Keep the previous checkpoint intact if serialization is interrupted."""
+    finite_tensors(state, check_scalars=True)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(
-        dir=path.parent, prefix=path.name + ".", delete=False
-    ) as tmp:
-        temp = Path(tmp.name)
-    try:
-        torch.save(state, temp)
-        temp.replace(path)
-    finally:
-        temp.unlink(missing_ok=True)
+    atomic_save(lambda temp, payload: torch.save(payload, temp), path, state)
+
+
+def checkpoint_config(config):
+    # Optional pulse shaping was added after the first version of the snapshots.
+    return {
+        "pulse_range": None,
+        "pulse_steps": None,
+        "recovery_weight": 0.0,
+        **config,
+    }
 
 
 def fit_policy(
@@ -624,6 +658,7 @@ def fit_policy(
                 args.horizon,
                 pulses=pulses,
                 clean_tail_weight=args.clean_tail_weight,
+                recovery_weight=getattr(args, "recovery_weight", 0.0),
             )
         if pulses is None or args.pulse_weight is None:
             loss = aggregate_loss(losses, rms=args.rms)
@@ -645,12 +680,19 @@ def fit_policy(
         if (
             state["version"] != 1
             or state["mode"] != mode
-            or state["config"] != vars(args)
+            or checkpoint_config(state["config"]) != checkpoint_config(vars(args))
         ):
             raise ValueError("Checkpoint training mode or configuration differs")
         completed = state["completed"]
         if type(completed) is not int or not 0 <= completed <= args.updates:
             raise ValueError("Invalid completed update count")
+        finite_tensors(state, check_scalars=True)
+        validate_adam_checkpoint(optimizer, state["optimizer"])
+        if any(
+            slot["step"].item() != completed
+            for slot in state["optimizer"]["state"].values()
+        ):
+            raise ValueError("Inconsistent optimizer step count")
         policy.load_state_dict(state["policy"])
         optimizer.load_state_dict(state["optimizer"])
         if controller is not None:
@@ -827,6 +869,14 @@ def main():
             pulse_ranges(args.horizon, args.pulse_range, args.pulse_steps)
         except ValueError as exc:
             parser.error(str(exc))
+    if (
+        not math.isfinite(args.recovery_weight)
+        or args.recovery_weight < 0
+        or (args.recovery_weight and not args.train_pulses)
+    ):
+        parser.error(
+            "--recovery-weight requires --train-pulses and a finite nonnegative weight"
+        )
     mode = args.mode
     options = dict(
         checkpoint=args.checkpoint, save_every=args.save_every, resume=args.resume
