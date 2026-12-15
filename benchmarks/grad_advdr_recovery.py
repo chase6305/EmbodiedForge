@@ -66,6 +66,7 @@ def recipe(
     adv_frac=0.5,
     small_residual_init=False,
     recontact_force=0.0,
+    fast_recovery=False,
     substeps=1,
     pulse_range=None,
     pulse_steps=None,
@@ -78,6 +79,7 @@ def recipe(
         residual=True,
         small_residual_init=small_residual_init,
         recontact_force=recontact_force,
+        fast_recovery=fast_recovery,
         substeps=substeps,
         pulse_range=pulse_range,
         pulse_steps=pulse_steps,
@@ -141,6 +143,7 @@ def main():
     parser.add_argument("--small-residual-init", action="store_true")
     parser.add_argument("--recontact-force", type=float, default=0.0)
     parser.add_argument("--substeps", type=int, default=1)
+    parser.add_argument("--fast-recovery", action="store_true")
     add_pulse_ranges(parser)
     args = parser.parse_args()
     try:
@@ -149,6 +152,10 @@ def main():
         parser.error(str(exc))
     if not math.isfinite(args.recovery_weight) or args.recovery_weight < 0:
         parser.error("--recovery-weight must be finite and nonnegative")
+    if args.fast_recovery and (not args.recontact_force or args.substeps < 2):
+        parser.error(
+            "--fast-recovery requires --recontact-force and at least two substeps"
+        )
     if args.substeps < 1:
         parser.error("--substeps must be a positive integer")
     if not math.isfinite(args.recontact_force) or args.recontact_force < 0:
@@ -178,6 +185,7 @@ def main():
                 check_interior=args.check_interior,
                 small_residual_init=args.small_residual_init,
                 recontact_force=args.recontact_force,
+                fast_recovery=args.fast_recovery,
                 substeps=args.substeps,
                 pulse_range=args.pulse_range,
                 pulse_steps=args.pulse_steps,

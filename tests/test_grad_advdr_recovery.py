@@ -464,3 +464,24 @@ def test_recovery_branch_preserves_base_and_forgets_separation(demo):
     for _ in range(16):
         gate = policy.next_gate(gate, touched, torch.ones(3))
     assert not gate.any()
+
+
+def test_fast_feedback_uses_only_past_substeps(demo, monkeypatch):
+    env = demo.WallSlide(
+        "error", residual=True, recontact_force=4.0, fast_recovery=True, substeps=10
+    )
+    commands = []
+    accelerate = env.acceleration
+
+    def capture(q, v, command, *, external):
+        commands.append(command.clone())
+        return accelerate(q, v, command, external=external)
+
+    monkeypatch.setattr(env, "acceleration", capture)
+    pulses = torch.zeros(18, 2)
+    pulses[16, 0] = 18
+    env.losses(lambda obs: torch.zeros_like(obs[:, :2]), 2, len(pulses), pulses=pulses)
+    commands = torch.stack(commands)
+    assert torch.equal(commands[:161, 0], commands[:161, 1])
+    assert not torch.equal(commands[161:170, 0], commands[161:170, 1])
+    assert torch.equal(commands[161:170, 1], commands[160, 1].expand(9, 2))

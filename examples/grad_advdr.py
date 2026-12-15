@@ -160,6 +160,7 @@ class WallPress(PlanarArm):
 
     observe_normal_speed = False
     recontact_force = 0.0
+    fast_recovery = False
     initial_angles = (0.0, 0.0)
     output_scale = 1.0
     wall_y = 0.015
@@ -248,27 +249,28 @@ class WallPress(PlanarArm):
                 features.append((speed / self.target_speed - 1)[:, None])
             if self.observe_normal_speed:
                 features.append((jy * v).sum(-1, keepdim=True) / 0.2)
-            if self.recontact_force or adapting:
+            if adapting:
                 # Never anticipate a pulse or accelerate the initial approach.
                 touched = touched | (force > 0)
-            if self.recontact_force:
-                normal_speed = (jy * v).sum(-1)
-                # Taper over the last millimeter, allowing for imminent contact.
-                remaining = gap - 0.25 * self.dt * normal_speed.relu()
-                activation = touched * (remaining / 0.001).clamp(0, 1)
-                correction = self.recontact_force * activation
-                bias = bias + jy * correction[:, None] / v.new_tensor([4.0, 2.0])
             obs = torch.cat(features, dim=-1)
             if adapting:
                 gate = policy.next_gate(gate, touched, force)
                 output = policy(obs, gate)
             else:
                 output = policy(obs)
-            command = (bias + self.output_scale * output).tanh()
-            # Hold the action and Cartesian disturbance for the entire control tick.
+            # Hold the policy output and pulse for the full control tick. Only
+            # the optional low-level correction can use measurements in between.
+            base_bias = bias
+            residual = self.output_scale * output
             pulse = None if pulses is None else pulses[step, :, None]
             previous_v = v
             for index in range(self.substeps):
+                if index == 0 or self.fast_recovery:
+                    bias = base_bias
+                    if self.recontact_force:
+                        touched = touched | (force > 0)
+                        bias = bias + self.recontact_bias(gap, jy, v, touched)
+                    command = (bias + residual).tanh()
                 external = torque if pulse is None else torque - pulse * jy
                 delta = dt * self.acceleration(q, v, command, external=external)
                 v = v + delta
@@ -334,6 +336,7 @@ class WallSlide(WallPress):
         recovery_damping=0.0,
         normal_speed=False,
         recontact_force=0.0,
+        fast_recovery=False,
         substeps=1,
     ):
         super().__init__(observation, integral=integral, substeps=substeps)
@@ -345,12 +348,29 @@ class WallSlide(WallPress):
             raise ValueError(
                 "Recontact requires residual control and a finite nonnegative force"
             )
+        if fast_recovery and (not recontact_force or substeps < 2):
+            raise ValueError(
+                "Fast recovery requires multiple substeps and a positive recontact force"
+            )
+        self.fast_recovery = fast_recovery
         self.recontact_force = recontact_force
         self.observe_normal_speed = normal_speed
         self.input_size += 1 + int(normal_speed)
         self.residual = residual
         self.recovery_damping = recovery_damping
         self.output_scale = 0.35 if residual else 1.0
+
+    def recontact_bias(self, gap, jy, v, touched):
+        """Bound the normal correction using only measurements up to this instant."""
+        normal_speed = (jy * v).sum(-1)
+        remaining = gap - 0.25 * self.dt * normal_speed.relu()
+        activation = remaining / 0.001
+        if self.fast_recovery:
+            # React to rapid unloading before the spring fully decompresses.
+            unloading = (-normal_speed - 0.05) / 0.1
+            activation = torch.maximum(activation, unloading)
+        correction = self.recontact_force * (touched * activation.clamp(0, 1))
+        return jy * correction[:, None] / v.new_tensor([4.0, 2.0])
 
     def physics_param_bounds(self):
         return {
@@ -589,7 +609,8 @@ class RecoveryPolicy(torch.nn.Module):
 def load_slide_base(policy, path, args):
     state = torch.load(path, map_location="cpu", weights_only=True)
     finite_tensors(state, check_scalars=True)
-    cfg = state["config"]
+    cfg = checkpoint_config(state["config"])
+    current = checkpoint_config(vars(args))
     keys = (
         "task",
         "observation",
@@ -597,6 +618,7 @@ def load_slide_base(policy, path, args):
         "residual",
         "normal_speed",
         "recontact_force",
+        "fast_recovery",
         "recovery_damping",
         "substeps",
     )
@@ -604,7 +626,7 @@ def load_slide_base(policy, path, args):
         state["version"] != 1
         or cfg.get("recovery_from")
         or cfg["task"] != "slide"
-        or any(cfg[k] != getattr(args, k) for k in keys)
+        or any(cfg[k] != current[k] for k in keys)
     ):
         raise ValueError(
             "Expected a compatible sliding checkpoint without a recovery policy"
@@ -631,6 +653,7 @@ def checkpoint_config(config):
         "pulse_steps": None,
         "recovery_weight": 0.0,
         "recovery_from": None,
+        "fast_recovery": False,
         **config,
     }
 
@@ -652,6 +675,7 @@ def fit_policy(
             recovery_damping=args.recovery_damping,
             normal_speed=args.normal_speed,
             recontact_force=args.recontact_force,
+            fast_recovery=getattr(args, "fast_recovery", False),
             substeps=args.substeps,
         )
     elif args.task == "press":
@@ -936,6 +960,11 @@ def main():
         metavar="PATH",
         help="Freeze a saved slide policy and learn only a post-separation correction.",
     )
+    parser.add_argument(
+        "--fast-recovery",
+        action="store_true",
+        help="Update the normal correction at physics frequency using measured unloading speed.",
+    )
     add_pulse_ranges(parser)
     args = parser.parse_args()
     if args.pulse_range is not None or args.pulse_steps is not None:
@@ -960,6 +989,10 @@ def main():
             )
         if not args.resume and not Path(args.recovery_from).is_file():
             parser.error("--recovery-from must refer to a saved baseline policy")
+    if args.fast_recovery and (not args.recontact_force or args.substeps < 2):
+        parser.error(
+            "--fast-recovery requires --recontact-force and at least two substeps"
+        )
     mode = args.mode
     options = dict(
         checkpoint=args.checkpoint, save_every=args.save_every, resume=args.resume
