@@ -58,12 +58,14 @@ def recipe(
     average_last=0,
     adv_frac=0.5,
     small_residual_init=False,
+    recontact_force=0.0,
 ):
     return argparse.Namespace(
         task="slide",
         observation="error",
         residual=True,
         small_residual_init=small_residual_init,
+        recontact_force=recontact_force,
         normal_speed=True,
         force_integral=True,
         train_pulses=True,
@@ -121,7 +123,10 @@ def main():
         help="Also test shifted disturbances on 256 off-grid physics combinations.",
     )
     parser.add_argument("--small-residual-init", action="store_true")
+    parser.add_argument("--recontact-force", type=float, default=0.0)
     args = parser.parse_args()
+    if not math.isfinite(args.recontact_force) or args.recontact_force < 0:
+        parser.error("--recontact-force must be finite and nonnegative")
     if not 0 <= args.average_last <= args.updates:
         parser.error("--average-last must be between zero and the number of updates")
     if not math.isfinite(args.clean_tail_weight) or args.clean_tail_weight < 0:
@@ -146,6 +151,7 @@ def main():
                 average_last=args.average_last,
                 check_interior=args.check_interior,
                 small_residual_init=args.small_residual_init,
+                recontact_force=args.recontact_force,
             )
             print(json.dumps(row, allow_nan=False), file=stream, flush=True)
             print(

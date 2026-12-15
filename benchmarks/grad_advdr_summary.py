@@ -44,6 +44,12 @@ def suite_metrics(record, steps, forces):
         "pulse_peak_force",
     ):
         result[name] = fmean(c[name] for c in cases.values())
+    # Older records only tracked whether contact was lost at least once.
+    for name in ("pulse_separation_rate", "pulse_zero_force_s"):
+        if any(name in c for c in cases.values()):
+            if not all(name in c for c in cases.values()):
+                raise ValueError(f"Incomplete disturbance metric: {name}")
+            result[name] = fmean(c[name] for c in cases.values())
     result["worst_terminal"] = min(c["pulse_terminal_rate"] for c in cases.values())
     for (step, force), case in sorted(cases.items()):
         result[f"terminal_{step}_{force}N"] = case["pulse_terminal_rate"]
@@ -78,7 +84,8 @@ def collect(rows):
 
 def compare(pairs, left, right):
     metrics = {}
-    for name in next(iter(pairs.values()))[0]:
+    shared = set.intersection(*(set(row) for pair in pairs.values() for row in pair))
+    for name in sorted(shared):
         differences = [b[name] - a[name] for a, b in pairs.values()]
         metrics[name] = {
             left: fmean(a[name] for a, _ in pairs.values()),

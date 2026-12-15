@@ -149,6 +149,7 @@ class WallPress(PlanarArm):
         self.input_size += int(integral)
 
     observe_normal_speed = False
+    recontact_force = 0.0
     initial_angles = (0.0, 0.0)
     output_scale = 1.0
     wall_y = 0.015
@@ -207,6 +208,7 @@ class WallPress(PlanarArm):
         jy = self.normal_jacobian(q)
         gap, force, torque, speed, bias = self.contact(q, v, jy=jy)
         accumulated = torch.zeros_like(force)
+        touched = False
         if clean_tail_weight and (speed is None or pulses is None):
             raise ValueError("Clean tail tracking requires sliding pulse labels")
         tail_error = 0
@@ -228,6 +230,15 @@ class WallPress(PlanarArm):
                 features.append((speed / self.target_speed - 1)[:, None])
             if self.observe_normal_speed:
                 features.append((jy * v).sum(-1, keepdim=True) / 0.2)
+            if self.recontact_force:
+                # Never anticipate a pulse or accelerate the initial approach.
+                touched = touched | (force > 0)
+                normal_speed = (jy * v).sum(-1)
+                # Taper over the last millimeter, allowing for imminent contact.
+                remaining = gap - 0.25 * self.dt * normal_speed.relu()
+                activation = touched * (remaining / 0.001).clamp(0, 1)
+                correction = self.recontact_force * activation
+                bias = bias + jy * correction[:, None] / v.new_tensor([4.0, 2.0])
             output = policy(torch.cat(features, dim=-1))
             command = (bias + self.output_scale * output).tanh()
             if pulses is not None:
@@ -273,8 +284,18 @@ class WallSlide(WallPress):
         residual=False,
         recovery_damping=0.0,
         normal_speed=False,
+        recontact_force=0.0,
     ):
         super().__init__(observation, integral=integral)
+        if (
+            not math.isfinite(recontact_force)
+            or recontact_force < 0
+            or (recontact_force and not residual)
+        ):
+            raise ValueError(
+                "Recontact requires residual control and a finite nonnegative force"
+            )
+        self.recontact_force = recontact_force
         self.observe_normal_speed = normal_speed
         self.input_size += 1 + int(normal_speed)
         self.residual = residual
@@ -323,11 +344,13 @@ def recovery_metrics(force, speed, env):
     recovered = windows.any(dim=0)
     first = windows.int().argmax(dim=0) + 3
     elapsed = torch.where(recovered, first, len(force))
+    separated = force <= 0
     return {
         "pulse_recovery_rate": recovered.float().mean().item(),
         "pulse_terminal_rate": windows[-1].float().mean().item(),
         "pulse_capped_time_s": elapsed.float().mean().item() * env.dt,
-        "pulse_separation_rate": (force <= 0).any(dim=0).float().mean().item(),
+        "pulse_separation_rate": separated.any(dim=0).float().mean().item(),
+        "pulse_zero_force_s": separated.sum(dim=0).float().mean().item() * env.dt,
         "pulse_peak_force": force.max().item(),
         "pulse_force_mae": (force - env.target_force).abs().mean().item(),
         "pulse_speed_mae": (speed - env.target_speed).abs().mean().item(),
@@ -455,6 +478,7 @@ def fit_policy(mode, args, *, reseed_generator=None):
             residual=args.residual,
             recovery_damping=args.recovery_damping,
             normal_speed=args.normal_speed,
+            recontact_force=args.recontact_force,
         )
     elif args.task == "press":
         env = WallPress(args.observation, integral=args.force_integral)
@@ -633,7 +657,21 @@ def main():
         action="store_true",
         help="Start with 0.1 times the output weights and zero output bias.",
     )
+    parser.add_argument(
+        "--recontact-force",
+        type=float,
+        default=0.0,
+        help="Maximum additional normal force command (N) after losing contact.",
+    )
     args = parser.parse_args()
+    if (
+        not math.isfinite(args.recontact_force)
+        or args.recontact_force < 0
+        or (args.recontact_force and not args.residual)
+    ):
+        parser.error(
+            "--recontact-force requires --residual and a finite nonnegative force"
+        )
     if args.small_residual_init and not args.residual:
         parser.error("--small-residual-init requires --residual")
     if not 0 <= args.average_last <= args.updates:

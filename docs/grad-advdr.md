@@ -103,6 +103,7 @@ python examples/grad_advdr.py --task slide --seed 160 --horizon 32 --updates 120
 ```
 
 - `--train-pulses` 在每次训练更新中给各环境独立设置 50% 的扰动概率。触发时在时域中间三分之一随机选择一步，沿负 y 方向施加 6–12 N 的均匀随机末端外力，持续 0.02 秒。外力作用于已选定动作的动力学更新，策略不读取扰动计划。采样使用独立随机数生成器，训练的 rollout 数量不变。
+- `--recontact-force 4` 在滑动中添加上限为 4 N 的法向力指令，需配合 `--residual`。每个环境在首次测得正接触力后才允许补偿，下一条轨迹重新开始计数。已接触时补偿为零。脱离时用当前间隙减去向墙运动 5 ms 的预计位移，剩余距离在 0 至 1 mm 间线性加力，更远时达到设定上限。该值约束的是额外指令，实际接触力还受惯性、刚度和电机饱和影响。控制器看不到下一次脉冲。比较时请同时查看 `pulse_zero_force_s`、`pulse_peak_force` 和 `pulse_terminal_rate`。
 - `--recovery-damping K` 在残差控制器的法向指令上增加 `K × max(0, −vy − 0.05)`，K 的单位为 N·s/m。它只响应超过 0.05 m/s 的离墙速度，无需知道外力是否触发。默认 K 为零。
 - `--eval-pulse 14` 在 625 个网格环境中额外执行一次评估，在时域中点施加单步 14 N 外力。该幅度超出训练扰动范围。原网格与内部点的指标仍按无扰动轨迹计算。两个扰动选项均仅用于 `slide`，时域至少 6 步。
 
@@ -110,6 +111,7 @@ python examples/grad_advdr.py --task slide --seed 160 --horizon 32 --updates 120
 
 | JSON 字段 | 含义 |
 | --- | --- |
+| `pulse_zero_force_s` | 每个环境在观察窗口内的累计零接触时长，再对全部环境取平均，单位为秒。持续接触的环境计 0，多次中断的步数累加。 |
 | `pulse_recovery_rate` | 观察窗口内满足恢复条件的环境比例 |
 | `pulse_terminal_rate` | 观察窗口最后三步均满足力和速度容差的环境比例 |
 | `pulse_capped_time_s` | 从外力施加到首次满足连续三步条件的平均时间。未恢复的环境按整个窗口时长计入，32 步实验的上限为 0.32 秒 |
@@ -163,6 +165,8 @@ python -m benchmarks.grad_advdr_recovery --first-seed 200 --seeds 2 --output run
 ```bash
 python -m benchmarks.grad_advdr_summary runs/grad-advdr/pairs.jsonl
 ```
+
+新版汇总同时列出至少一次零接触的比例 `pulse_separation_rate` 和平均累计时长 `pulse_zero_force_s`。与缺少时长字段的旧数据比较时，只计算双方共有的指标。
 
 先对每个种子的九个条件等权平均，再按种子计算 Grad-AdvDR 减去 Uniform-DR 的差值。`paired_se` 是种子差值的样本标准差除以种子数的平方根，只有一个种子时为 `null`。同一个策略的网格点和脉冲条件不计为独立训练样本。`adv_higher` 和 `adv_lower` 分别统计数值升高和降低的种子数。损失和误差越低越好，恢复率和末段达标率越高越好。`terminal_16_14N` 等字段保留每个条件的结果。
 

@@ -29,6 +29,16 @@ def test_recovery_distinguishes_transient_and_terminal(demo):
     assert m["pulse_terminal_rate"] == pytest.approx(1 / 3)
 
 
+def test_zero_force_duration_includes_repeated_separations_and_clean_worlds(demo):
+    env = demo.WallSlide("error")
+    force = torch.tensor([[0.0, 2.0], [2.0, 2.0], [0.0, 2.0], [0.0, 2.0]])
+    metrics = demo.recovery_metrics(
+        force, torch.full_like(force, env.target_speed), env
+    )
+    assert metrics["pulse_separation_rate"] == 0.5
+    assert metrics["pulse_zero_force_s"] == pytest.approx(1.5 * env.dt)
+
+
 def test_sweep_equal_windows_and_state_restoration(demo, monkeypatch):
     env = demo.WallSlide("error", residual=True, normal_speed=True)
     grid = demo.parameter_grid(env)
@@ -311,3 +321,23 @@ def test_weighted_rollout_joint_gradients_match_central_differences(demo):
         )
     )
     assert torch.autograd.gradcheck(objective, inputs, rtol=1e-5, atol=1e-7)
+
+
+def test_recontact_requires_prior_touch_and_is_world_local(demo):
+    def traces(cap, pulses):
+        env = demo.WallSlide("error", residual=True, recontact_force=cap)
+
+        def idle(observation):
+            return torch.zeros_like(observation[:, :2])
+
+        trace = []
+        env.losses(idle, 2, len(pulses), pulses=pulses, force_trace=trace)
+        return torch.stack(trace)
+
+    pulses = torch.zeros(32, 2)
+    pulses[16, 0] = 18
+    base, corrected = (traces(cap, pulses) for cap in (0.0, 4.0))
+    assert base[0, 0] == 0 and base[15, 0] > 0
+    assert torch.equal(base[:17], corrected[:17])
+    assert torch.equal(base[:, 1], corrected[:, 1])
+    assert (corrected[16:, 0] == 0).sum() < (base[16:, 0] == 0).sum()
