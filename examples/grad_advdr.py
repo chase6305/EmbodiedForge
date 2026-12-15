@@ -631,6 +631,11 @@ def load_slide_base(policy, path, args):
         raise ValueError(
             "Expected a compatible sliding checkpoint without a recovery policy"
         )
+    return restore_weights(policy, state)
+
+
+def restore_weights(policy, state):
+    """Use the same weights as evaluation, including partial tail averages."""
     if state["averaged"] is not None:
         averaged = torch.optim.swa_utils.AveragedModel(policy)
         averaged.load_state_dict(state["averaged"])
@@ -658,15 +663,7 @@ def checkpoint_config(config):
     }
 
 
-def fit_policy(
-    mode, args, *, reseed_generator=None, checkpoint=None, save_every=20, resume=False
-):
-    """Train once so different test conditions can use exactly the same policy."""
-    if checkpoint is not None and checkpoint.exists() and not resume:
-        raise FileExistsError(f"Choose a new checkpoint or resume {checkpoint}")
-    if save_every < 1 or (resume and checkpoint is None):
-        raise ValueError("Expected a positive save interval and a path for resume")
-    torch.manual_seed(args.seed)
+def build_policy(args, *, restoring=False):
     if args.task == "slide":
         env = WallSlide(
             args.observation,
@@ -695,9 +692,35 @@ def fit_policy(
             policy[-1].weight.mul_(0.1)
             policy[-1].bias.zero_()
     if getattr(args, "recovery_from", None):
-        if not resume:
+        if not restoring:
             policy = load_slide_base(policy, args.recovery_from, args)
         policy = RecoveryPolicy(policy)
+    return env, policy
+
+
+def load_policy(path):
+    """Restore a self-contained snapshot without creating the trainer or reading its base."""
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    if state["version"] != 1:
+        raise ValueError("Unsupported checkpoint version")
+    finite_tensors(state, check_scalars=True)
+    args = argparse.Namespace(**checkpoint_config(state["config"]))
+    with torch.random.fork_rng(devices=[]):
+        env, policy = build_policy(args, restoring=True)
+        policy = restore_weights(policy, state)
+    return env, policy.eval(), args, state["completed"]
+
+
+def fit_policy(
+    mode, args, *, reseed_generator=None, checkpoint=None, save_every=20, resume=False
+):
+    """Train once so different test conditions can use exactly the same policy."""
+    if checkpoint is not None and checkpoint.exists() and not resume:
+        raise FileExistsError(f"Choose a new checkpoint or resume {checkpoint}")
+    if save_every < 1 or (resume and checkpoint is None):
+        raise ValueError("Expected a positive save interval and a path for resume")
+    torch.manual_seed(args.seed)
+    env, policy = build_policy(args, restoring=resume)
     optimizer = torch.optim.Adam(
         (p for p in policy.parameters() if p.requires_grad), lr=args.lr
     )

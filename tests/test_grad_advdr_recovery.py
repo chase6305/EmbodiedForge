@@ -407,6 +407,12 @@ def test_resume_during_weight_averaging_is_exact(demo, monkeypatch, tmp_path):
     _, resumed, steps = demo.fit_policy("adv", cfg, checkpoint=path, resume=True)
     _, expected, expected_steps = demo.fit_policy("adv", cfg)
     assert steps == expected_steps
+    rng = torch.get_rng_state()
+    _, restored, _, completed = demo.load_policy(path)
+    assert completed == cfg.updates
+    assert torch.equal(rng, torch.get_rng_state())
+    for p, q in zip(restored.parameters(), expected.parameters(), strict=True):
+        assert torch.equal(p, q)
     for p, q in zip(resumed.parameters(), expected.parameters(), strict=True):
         assert torch.equal(p, q)
     with pytest.raises(FileExistsError):

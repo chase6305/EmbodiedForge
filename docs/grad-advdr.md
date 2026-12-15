@@ -222,6 +222,17 @@ python examples/grad_advdr.py "${args[@]}"
 
 示例保存原始策略、Adam 状态、平均策略及其计数、脉冲采样器和域随机化控制器。保存点在一轮完整更新之后，当前轨迹不会跨轮延续。独立接入时，`controller.state_dict()` 和 `controller.load_state_dict(state)` 只负责物理参数批次、调度计数和传入的随机数生成器。恢复时要求环境数、控制器选项、参数顺序、上下界和生成器配置一致。使用全局随机源或跨轮保留模拟器状态的应用还需自行保存这些状态。
 
+### 用相同窗口回放滑动策略
+
+```bash
+python -m benchmarks.grad_advdr_replay runs/grad-advdr/slide.pt \
+  --steps 16 48 --window 16 --newtons 18 --horizon 96
+```
+
+可以在选项前依次传入多份可信的滑动任务检查点。每份输出一行 JSON，记录已训练轮数、无扰动网格损失以及每个扰动时刻的恢复指标。回放优先使用保存的平均权重。修正网络的检查点已包含冻结的基础策略，移动文件后可独立回放。
+
+这里的 `--horizon` 只决定无扰动轨迹长度。每次扰动都从初始状态独立运行，步号从 0 开始，窗口包含施加脉冲的那一步。示例的两次扰动都观察 320 毫秒。跨策略对比应保持物理子步数一致。
+
 ## 接入其他可微训练循环
 
 在 [示例](../examples/grad_advdr.py) 中，`Cart`、`PlanarArm`、`WallPress` 和 `WallSlide` 实现了 [控制器](../src/embodiedforge/learning/adversarial_dr.py) 的两个接口。
