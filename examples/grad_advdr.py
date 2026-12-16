@@ -6,6 +6,7 @@ import argparse
 import json
 import math
 import sys
+from collections import deque
 from pathlib import Path
 
 import torch
@@ -180,6 +181,7 @@ class WallPress(PlanarArm):
     recontact_force = 0.0
     fast_recovery = False
     tangent_feedback = None
+    tangent_delay = 0
     initial_angles = (0.0, 0.0)
     output_scale = 1.0
     wall_y = 0.015
@@ -232,8 +234,11 @@ class WallPress(PlanarArm):
         pulses=None,
         clean_tail_weight=0.0,
         substep_forces=None,
+        substep_speeds=None,
         recovery_weight=0.0,
     ):
+        # The simulated transport queue belongs to this trajectory only.
+        pending = deque() if self.tangent_delay else None
         coefficients = self.rollout_coefficients()
         q = self.params["payload"].new_zeros(worlds, 2)
         v = delta = command = q
@@ -304,9 +309,15 @@ class WallPress(PlanarArm):
                         touched = touched | (force > 0)
                         correction = self.recontact_bias(gap, jy, v, touched)
                         if self.tangent_feedback:
-                            correction = correction + self.tangent_bias(
-                                q, force, speed, tick_speed
-                            )
+                            tangent = self.tangent_bias(q, force, speed, tick_speed)
+                            if pending is not None:
+                                pending.append(tangent)
+                                tangent = (
+                                    pending.popleft()
+                                    if len(pending) > self.tangent_delay
+                                    else 0
+                                )
+                            correction = correction + tangent
                         bias = bias + correction
                     command = (bias + residual).tanh()
                 if remember and index == 0 and policy.context_alpha:
@@ -331,6 +342,8 @@ class WallPress(PlanarArm):
                 )
                 if substep_forces is not None:
                     substep_forces.append(force)
+                if substep_speeds is not None:
+                    substep_speeds.append(speed)
             if self.substeps > 1:
                 delta = v - previous_v
             if speed is not None:
@@ -582,13 +595,17 @@ class ContactWindow:
         return self.zeros[mask], self.peak[mask]
 
 
+def recovery_in_band(force, speed, env):
+    return ((force - env.target_force).abs() <= 0.4) & (
+        (speed - env.target_speed).abs() <= 0.04
+    )
+
+
 def recovery_metrics(
     force, speed, env, *, substep_forces=None, deadline=None, contact_summary=None
 ):
     """Post-pulse traces include the first sample affected by the disturbance."""
-    good = ((force - env.target_force).abs() <= 0.4) & (
-        (speed - env.target_speed).abs() <= 0.04
-    )
+    good = recovery_in_band(force, speed, env)
     windows = good.unfold(0, 3, 1).all(-1)
     recovered = windows.any(dim=0)
     first = windows.int().argmax(dim=0) + 3

@@ -35,25 +35,15 @@ def export_policy(path, policy, cfg, completed):
         stream.write(encoded + "\n")
 
 
-@torch.no_grad()
-def replay(
+def load_replay(
     path,
-    steps,
-    window,
-    newtons,
-    horizon,
     *,
-    breakdown=False,
-    export_dir=None,
-    deadline=None,
     unload_boost=None,
     tangent_feedback=None,
     tangent_limit=None,
-    grid_name="standard",
+    tangent_delay=0,
 ):
-    grids = {"standard": parameter_grid, "interior": interior_grid}
-    if grid_name not in grids:
-        raise ValueError(f"Unknown replay grid {grid_name}")
+    """Restore evaluation controls. Delay is a replay condition, never a weight setting."""
     env, policy, cfg, completed = load_policy(path)
     if not isinstance(env, WallSlide):
         raise ValueError(f"{path} is not a wall-slide checkpoint")
@@ -73,6 +63,41 @@ def replay(
             setattr(cfg, name, value)
     if any(value is not None for value in overrides.values()):
         env = build_environment(cfg, substeps=cfg.substeps)
+    if type(tangent_delay) is not int or tangent_delay < 0:
+        raise ValueError("Expected a nonnegative tangent delay in physics steps")
+    if tangent_delay and not env.tangent_feedback:
+        raise ValueError("A tangent delay requires active tangent feedback")
+    env.tangent_delay = tangent_delay
+    return env, policy, cfg, completed
+
+
+@torch.no_grad()
+def replay(
+    path,
+    steps,
+    window,
+    newtons,
+    horizon,
+    *,
+    breakdown=False,
+    export_dir=None,
+    deadline=None,
+    unload_boost=None,
+    tangent_feedback=None,
+    tangent_limit=None,
+    tangent_delay=0,
+    grid_name="standard",
+):
+    grids = {"standard": parameter_grid, "interior": interior_grid}
+    if grid_name not in grids:
+        raise ValueError(f"Unknown replay grid {grid_name}")
+    env, policy, cfg, completed = load_replay(
+        path,
+        unload_boost=unload_boost,
+        tangent_feedback=tangent_feedback,
+        tangent_limit=tangent_limit,
+        tangent_delay=tangent_delay,
+    )
     if export_dir is not None:
         export_policy(export_dir / (path.stem + ".json"), policy, cfg, completed)
     grid = grids[grid_name](env)
@@ -91,6 +116,7 @@ def replay(
         "refine_last": cfg.refine_last,
         "fast_recovery": cfg.fast_recovery,
         "unload_boost": cfg.unload_boost,
+        "tangent_delay": env.tangent_delay,
         "tangent_limit": cfg.tangent_limit,
         "trained_tangent_limit": getattr(
             cfg, "trained_tangent_limit", cfg.tangent_limit
@@ -146,6 +172,12 @@ def main():
     )
     add_tangent_feedback(parser, limit_default=None)
     parser.add_argument(
+        "--tangent-delay",
+        type=int,
+        default=0,
+        help="Delay only the extra tangential correction by this many physics steps.",
+    )
+    parser.add_argument(
         "--unload-boost",
         type=float,
         help="Override the unloading boost in newtons for this replay.",
@@ -187,6 +219,7 @@ def main():
             unload_boost=args.unload_boost,
             tangent_feedback=args.tangent_feedback,
             tangent_limit=args.tangent_limit,
+            tangent_delay=args.tangent_delay,
             grid_name=args.grid,
         )
         print(json.dumps(result, allow_nan=False), flush=True)

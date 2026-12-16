@@ -167,7 +167,10 @@ def collect_replays(rows, *, group=None):
             for key in ("worlds", "substeps", "clean_horizon", "window", "newtons")
         }
         current.update(
-            steps=steps, deadline=row.get("deadline"), grid=row.get("grid", "standard")
+            steps=steps,
+            deadline=row.get("deadline"),
+            grid=row.get("grid", "standard"),
+            tangent_delay=row.get("tangent_delay", 0),
         )
         if group is not None:
             cases = [select_slice(case, *group) for case in cases]

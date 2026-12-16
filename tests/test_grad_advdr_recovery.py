@@ -900,3 +900,64 @@ def test_tangent_feedback_export_remembers_training_settings(demo, tmp_path):
     disabled = evaluate(portable, tangent_feedback=[0.0, 0.0])
     assert disabled["trained_tangent_feedback"] == [12.0, 6.0]
     assert disabled["pulses"] == evaluate(path, tangent_feedback=[0.0, 0.0])["pulses"]
+
+
+def test_delayed_command_resets_and_matches_independent_pulses(demo, tmp_path):
+    from benchmarks.grad_advdr_recovery import recipe
+    from benchmarks.grad_advdr_replay import load_replay
+    from benchmarks.grad_advdr_timing import CORNER, timing_sweep
+
+    cfg = recipe(23, 2, substeps=4, recontact_force=4.0)
+    cfg.fast_recovery = True
+    cfg.horizon = 8
+    cfg.tangent_feedback = [12.0, 6.0]
+    path = tmp_path / "fast.pt"
+    demo.fit_policy("adv", cfg, checkpoint=path)
+    with pytest.raises(ValueError, match="active tangent"):
+        load_replay(path, tangent_feedback=[0, 0], tangent_delay=1)
+    grid = torch.tensor([CORNER])
+    env, policy, *_ = load_replay(path, tangent_delay=5)
+    row = timing_sweep(path, steps=[12, 0], tangent_delay=5)
+    for onset, misses, dense in zip(
+        row["steps"], row["tick_misses"], row["substep_misses"], strict=True
+    ):
+        case = demo.evaluate_pulse(env, policy, grid, onset, 48, 18.0, deadline=16)
+        assert case["pulse_sustained_rate"] == float(misses == 0)
+        assert dense >= misses
+
+    def trace(e):
+        e.set_physics_params(dict(zip(e.physics_param_bounds(), grid.T, strict=True)))
+        speeds = []
+        e.losses(policy, 1, 4, substep_speeds=speeds)
+        return torch.stack(speeds)
+
+    # Inject a known nonzero command even before initial contact.
+    env.tangent_bias = lambda q, *_: torch.full_like(q, 0.1)
+    delayed = trace(env)
+    assert torch.equal(delayed, trace(env))
+    off = trace(load_replay(path, tangent_feedback=[0, 0])[0])
+    assert torch.equal(delayed[:5], off[:5])
+    assert not torch.equal(delayed[5], off[5])
+
+
+def test_timing_counts_between_tick_misses_and_window_edges(demo, monkeypatch):
+    from types import SimpleNamespace
+
+    from benchmarks import grad_advdr_timing as timing
+
+    env = demo.WallSlide("error", substeps=2)
+
+    def simulate(policy, n, horizon, *, pulses, substep_forces, substep_speeds):
+        assert pulses.nonzero().tolist() == [[0, 1], [2, 0]]
+        force = torch.full((horizon * 2, n), env.target_force)
+        force[[26, 27, 28, 95, 96], 1] = 0
+        substep_forces.extend(force)
+        substep_speeds.extend(torch.full_like(force, env.target_speed))
+
+    monkeypatch.setattr(env, "losses", simulate)
+    monkeypatch.setattr(
+        timing, "load_replay", lambda *a, **kw: (env, None, SimpleNamespace(seed=1), 0)
+    )
+    row = timing.timing_sweep(Path("test.json"), steps=[2, 0])
+    assert row["tick_misses"] == [0, 2]
+    assert row["substep_misses"] == [0, 3]
