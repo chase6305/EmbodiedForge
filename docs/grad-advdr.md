@@ -162,7 +162,7 @@ Fx = clip(D * (v0 - v) + K * (-0.12 - v), -L, L) * clip(Fn / 2, 0, 1)
 
 [高增益稳定性实验](experiments/grad-advdr-tangent-20261216.md)提供 2 N 与 3 N 上限的策略权重、反馈延迟复核和逐毫秒交互回放。
 
-[冲击时刻与延迟复核](experiments/grad-advdr-timing-20261216.md) 提供 3.75 N 回放命令和逐毫秒稳定性数据。
+[冲击时刻与延迟复核](experiments/grad-advdr-timing-20261216.md) 提供逐毫秒稳定性数据和基于待执行指令的速度预测实验。回放参数 `--tangent-inverse-mass` 默认为 0，开启时应与 `--tangent-delay` 一起设置。
 
 ### 训练与回放使用不同的物理步长
 

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 import torch
@@ -42,6 +43,7 @@ def load_replay(
     tangent_feedback=None,
     tangent_limit=None,
     tangent_delay=0,
+    tangent_inverse_mass=0.0,
 ):
     """Restore evaluation controls. Delay is a replay condition, never a weight setting."""
     env, policy, cfg, completed = load_policy(path)
@@ -67,6 +69,11 @@ def load_replay(
         raise ValueError("Expected a nonnegative tangent delay in physics steps")
     if tangent_delay and not env.tangent_feedback:
         raise ValueError("A tangent delay requires active tangent feedback")
+    if not math.isfinite(tangent_inverse_mass) or tangent_inverse_mass < 0:
+        raise ValueError("Expected a finite nonnegative tangential inverse mass")
+    if tangent_inverse_mass and not env.tangent_feedback:
+        raise ValueError("Prediction requires active tangent feedback")
+    env.tangent_inverse_mass = tangent_inverse_mass
     env.tangent_delay = tangent_delay
     return env, policy, cfg, completed
 
@@ -86,6 +93,7 @@ def replay(
     tangent_feedback=None,
     tangent_limit=None,
     tangent_delay=0,
+    tangent_inverse_mass=0.0,
     grid_name="standard",
 ):
     grids = {"standard": parameter_grid, "interior": interior_grid}
@@ -97,6 +105,7 @@ def replay(
         tangent_feedback=tangent_feedback,
         tangent_limit=tangent_limit,
         tangent_delay=tangent_delay,
+        tangent_inverse_mass=tangent_inverse_mass,
     )
     if export_dir is not None:
         export_policy(export_dir / (path.stem + ".json"), policy, cfg, completed)
@@ -117,6 +126,7 @@ def replay(
         "fast_recovery": cfg.fast_recovery,
         "unload_boost": cfg.unload_boost,
         "tangent_delay": env.tangent_delay,
+        "tangent_inverse_mass": env.tangent_inverse_mass,
         "tangent_limit": cfg.tangent_limit,
         "trained_tangent_limit": getattr(
             cfg, "trained_tangent_limit", cfg.tangent_limit
@@ -160,6 +170,15 @@ def replay(
     }
 
 
+def add_predictor(parser):
+    parser.add_argument(
+        "--tangent-inverse-mass",
+        type=float,
+        default=0.0,
+        help="Replay-only speed prediction from pending commands in 1/kg (0 disables).",
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoints", type=Path, nargs="+")
@@ -171,6 +190,7 @@ def main():
         help="Check tracking at this response count and continuously thereafter.",
     )
     add_tangent_feedback(parser, limit_default=None)
+    add_predictor(parser)
     parser.add_argument(
         "--tangent-delay",
         type=int,
@@ -220,6 +240,7 @@ def main():
             tangent_feedback=args.tangent_feedback,
             tangent_limit=args.tangent_limit,
             tangent_delay=args.tangent_delay,
+            tangent_inverse_mass=args.tangent_inverse_mass,
             grid_name=args.grid,
         )
         print(json.dumps(result, allow_nan=False), flush=True)

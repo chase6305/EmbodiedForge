@@ -915,6 +915,9 @@ def test_delayed_command_resets_and_matches_independent_pulses(demo, tmp_path):
     demo.fit_policy("adv", cfg, checkpoint=path)
     with pytest.raises(ValueError, match="active tangent"):
         load_replay(path, tangent_feedback=[0, 0], tangent_delay=1)
+    for invalid in (-1, float("inf"), float("nan")):
+        with pytest.raises(ValueError, match="inverse mass"):
+            load_replay(path, tangent_inverse_mass=invalid)
     grid = torch.tensor([CORNER])
     env, policy, *_ = load_replay(path, tangent_delay=5)
     row = timing_sweep(path, steps=[12, 0], tangent_delay=5)
@@ -930,6 +933,13 @@ def test_delayed_command_resets_and_matches_independent_pulses(demo, tmp_path):
         speeds = []
         e.losses(policy, 1, 4, substep_speeds=speeds)
         return torch.stack(speeds)
+
+    predicted = load_replay(path, tangent_delay=5, tangent_inverse_mass=0.5)[0]
+    assert torch.equal(trace(predicted), trace(predicted))
+    assert torch.equal(
+        trace(load_replay(path)[0]),
+        trace(load_replay(path, tangent_inverse_mass=0.5)[0]),
+    )
 
     # Inject a known nonzero command even before initial contact.
     env.tangent_bias = lambda q, *_: torch.full_like(q, 0.1)
@@ -961,3 +971,30 @@ def test_timing_counts_between_tick_misses_and_window_edges(demo, monkeypatch):
     row = timing.timing_sweep(Path("test.json"), steps=[2, 0])
     assert row["tick_misses"] == [0, 2]
     assert row["substep_misses"] == [0, 3]
+
+
+def test_prediction_uses_only_pending_contact_scaled_impulses(demo):
+    from collections import deque
+
+    env = demo.WallSlide(
+        "error",
+        residual=True,
+        recontact_force=4,
+        fast_recovery=True,
+        substeps=10,
+        tangent_feedback=(100, 0),
+        tangent_limit=2,
+    )
+    env.tangent_inverse_mass = 0.5
+    q = torch.tensor([[0.0, torch.pi / 2]])
+    queue = deque(maxlen=1)
+    tick = torch.tensor([0.0])
+    # Half contact scales the saturated 2 N command to 1 N for 2 ms.
+    env.tangent_bias(q, torch.tensor([1.0]), torch.tensor([-1.0]), tick, queue)
+    torch.testing.assert_close(queue[0], torch.tensor([0.002]))
+    # At rest, only the pending impulse contributes to the speed estimate.
+    correction = env.tangent_bias(q, torch.tensor([2.0]), tick, tick, queue)
+    torch.testing.assert_close(correction, torch.tensor([[0.0125, 0.025]]))
+    torch.testing.assert_close(queue[0], torch.tensor([-0.0002]))
+    env.tangent_bias(q, torch.tensor([0.0]), tick, tick, queue)
+    assert queue[0].item() == 0

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import torch
 
-from benchmarks.grad_advdr_replay import load_replay
+from benchmarks.grad_advdr_replay import add_predictor, load_replay
 from examples.grad_advdr import recovery_in_band
 
 CORNER = (0.0, 320.0, 1.3, 0.1)
@@ -22,6 +22,8 @@ def timing_sweep(
     newtons=18.0,
     tangent_limit=None,
     tangent_delay=0,
+    tangent_feedback=None,
+    tangent_inverse_mass=0.0,
 ):
     """Check ticks 14 through 48 after onset, including the intervening physics steps."""
     if (
@@ -33,7 +35,11 @@ def timing_sweep(
     if not math.isfinite(newtons) or newtons <= 0:
         raise ValueError("Expected a finite positive pulse")
     env, policy, cfg, _ = load_replay(
-        path, tangent_limit=tangent_limit, tangent_delay=tangent_delay
+        path,
+        tangent_limit=tangent_limit,
+        tangent_delay=tangent_delay,
+        tangent_feedback=tangent_feedback,
+        tangent_inverse_mass=tangent_inverse_mass,
     )
     params = dict(zip(("payload", "stiffness", "gain", "friction"), point, strict=True))
     n = len(steps)
@@ -64,6 +70,7 @@ def timing_sweep(
         tangent_feedback=env.tangent_feedback,
         tangent_limit=env.tangent_limit,
         tangent_delay=tangent_delay,
+        tangent_inverse_mass=tangent_inverse_mass,
         substeps=stride,
         steps=list(steps),
         tick_misses=(~good[::stride]).sum(0).tolist(),
@@ -91,6 +98,10 @@ def main():
         default=[0],
         help="Tangential command delay in physics steps",
     )
+    add_predictor(parser)
+    parser.add_argument(
+        "--tangent-feedback", type=float, nargs=2, metavar=("DAMPING", "TRACKING")
+    )
     args = parser.parse_args()
     for delay in args.delays:
         for limit in args.limits:
@@ -102,6 +113,8 @@ def main():
                     newtons=args.newtons,
                     tangent_limit=limit,
                     tangent_delay=delay,
+                    tangent_inverse_mass=args.tangent_inverse_mass,
+                    tangent_feedback=args.tangent_feedback,
                 )
                 print(json.dumps(row, allow_nan=False), flush=True)
 

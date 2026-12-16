@@ -182,6 +182,7 @@ class WallPress(PlanarArm):
     fast_recovery = False
     tangent_feedback = None
     tangent_delay = 0
+    tangent_inverse_mass = 0.0
     initial_angles = (0.0, 0.0)
     output_scale = 1.0
     wall_y = 0.015
@@ -239,6 +240,11 @@ class WallPress(PlanarArm):
     ):
         # The simulated transport queue belongs to this trajectory only.
         pending = deque() if self.tangent_delay else None
+        impulses = (
+            deque(maxlen=self.tangent_delay)
+            if self.tangent_inverse_mass and pending is not None
+            else None
+        )
         coefficients = self.rollout_coefficients()
         q = self.params["payload"].new_zeros(worlds, 2)
         v = delta = command = q
@@ -309,7 +315,9 @@ class WallPress(PlanarArm):
                         touched = touched | (force > 0)
                         correction = self.recontact_bias(gap, jy, v, touched)
                         if self.tangent_feedback:
-                            tangent = self.tangent_bias(q, force, speed, tick_speed)
+                            tangent = self.tangent_bias(
+                                q, force, speed, tick_speed, impulses
+                            )
                             if pending is not None:
                                 pending.append(tangent)
                                 tangent = (
@@ -447,14 +455,19 @@ class WallSlide(WallPress):
     def tangent_jacobian(s1, s2):
         return -0.5 * torch.stack((s1 + s2, s2), dim=-1)
 
-    def tangent_bias(self, q, force, speed, tick_speed):
-        """Damp within-tick speed changes and track sliding while in contact."""
+    def tangent_bias(self, q, force, speed, tick_speed, impulses=None):
+        """Predict the effect of previously issued commands before computing feedback."""
+        if impulses:
+            # Approximate the speed change without reading the world's true inertia.
+            speed = speed + self.tangent_inverse_mass * sum(impulses)
         damping, tracking = self.tangent_feedback
         fx = damping * (tick_speed - speed) + tracking * (self.target_speed - speed)
         # Limit effort before ramping it down during unloading.
         fx = fx.clamp(-self.tangent_limit, self.tangent_limit) * (
             force / self.target_force
         ).clamp(0, 1)
+        if impulses is not None:
+            impulses.append((self.dt / self.substeps) * fx)
         jx = self.tangent_jacobian(q[:, 0].sin(), q.sum(-1).sin())
         return jx * fx[:, None] / q.new_tensor([4.0, 2.0])
 
