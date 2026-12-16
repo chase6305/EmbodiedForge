@@ -839,7 +839,14 @@ def test_invalid_tangent_feedback(demo, gains):
         demo.WallSlide("error", tangent_feedback=gains)
 
 
-def test_tangent_feedback_requires_fast_loop_and_preserves_gradients(demo):
+@pytest.mark.parametrize("limit", [0, -1, float("nan"), float("inf")])
+def test_invalid_tangent_limit(demo, limit):
+    with pytest.raises(ValueError, match="tangent-limit"):
+        demo.WallSlide("error", tangent_limit=limit)
+
+
+@pytest.mark.parametrize("limit", [2.0, 3.0])
+def test_tangent_feedback_requires_fast_loop_and_preserves_gradients(demo, limit):
     with pytest.raises(ValueError, match="fast-recovery"):
         demo.WallSlide("error", tangent_feedback=(1, 2))
     env = demo.WallSlide(
@@ -849,6 +856,7 @@ def test_tangent_feedback_requires_fast_loop_and_preserves_gradients(demo):
         fast_recovery=True,
         substeps=10,
         tangent_feedback=(10, 5),
+        tangent_limit=limit,
     )
     q = torch.tensor([[0.0, torch.pi / 2]]).repeat(4, 1)
     speed = torch.tensor([0.0, -0.1, 1.0, -1.0], requires_grad=True)
@@ -856,7 +864,7 @@ def test_tangent_feedback_requires_fast_loop_and_preserves_gradients(demo):
     force = torch.tensor([0.0, 2.0, 1.0, 4.0])
     correction = env.tangent_bias(q, force, speed, tick)
     # The Jacobian is (-0.5, -0.5), with 4 and 2 N m joint scales.
-    fx = torch.tensor([0.0, 0.1, -1.0, 2.0])
+    fx = torch.tensor([0.0, 0.1, -limit / 2, limit])
     torch.testing.assert_close(correction, fx[:, None] * torch.tensor([-0.125, -0.25]))
     correction[:, 0].sum().backward()
     torch.testing.assert_close(speed.grad, torch.tensor([0.0, 1.875, 0.0, 0.0]))
@@ -879,11 +887,14 @@ def test_tangent_feedback_export_remembers_training_settings(demo, tmp_path):
 
     initial = evaluate(path)
     folder = tmp_path / "export"
-    changed = evaluate(path, tangent_feedback=[192.0, 48.0], export_dir=folder)
+    changed = evaluate(
+        path, tangent_feedback=[192.0, 48.0], tangent_limit=3.0, export_dir=folder
+    )
     assert initial["pulses"] != changed["pulses"]
     portable = folder / "fast.json"
     loaded = evaluate(portable)
     assert loaded["pulses"] == changed["pulses"]
+    assert loaded["tangent_limit"] == 3 and loaded["trained_tangent_limit"] == 2
     assert loaded["trained_tangent_feedback"] == [12.0, 6.0]
     assert loaded["tangent_feedback"] == [192.0, 48.0]
     disabled = evaluate(portable, tangent_feedback=[0.0, 0.0])

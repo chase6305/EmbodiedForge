@@ -389,6 +389,7 @@ class WallSlide(WallPress):
         fast_recovery=False,
         unload_boost=0.0,
         tangent_feedback=None,
+        tangent_limit=2.0,
         substeps=1,
     ):
         super().__init__(observation, integral=integral, substeps=substeps)
@@ -412,6 +413,9 @@ class WallSlide(WallPress):
             raise ValueError(
                 "Unloading boost requires fast recovery and a finite nonnegative force"
             )
+        if not math.isfinite(tangent_limit) or tangent_limit <= 0:
+            raise ValueError("--tangent-limit must be finite and positive")
+        self.tangent_limit = tangent_limit
         if tangent_feedback is not None:
             validate_tangent_feedback(tangent_feedback, fast_recovery)
             self.tangent_feedback = (
@@ -435,7 +439,9 @@ class WallSlide(WallPress):
         damping, tracking = self.tangent_feedback
         fx = damping * (tick_speed - speed) + tracking * (self.target_speed - speed)
         # Limit effort before ramping it down during unloading.
-        fx = fx.clamp(-2.0, 2.0) * (force / self.target_force).clamp(0, 1)
+        fx = fx.clamp(-self.tangent_limit, self.tangent_limit) * (
+            force / self.target_force
+        ).clamp(0, 1)
         jx = self.tangent_jacobian(q[:, 0].sin(), q.sum(-1).sin())
         return jx * fx[:, None] / q.new_tensor([4.0, 2.0])
 
@@ -497,7 +503,13 @@ def validate_tangent_feedback(gains, fast_recovery):
         raise ValueError("--tangent-feedback requires --fast-recovery")
 
 
-def add_tangent_feedback(parser):
+def add_tangent_feedback(parser, *, limit_default=2.0):
+    parser.add_argument(
+        "--tangent-limit",
+        type=float,
+        default=limit_default,
+        help="Force cap in N for the extra tangential feedback, before contact scaling.",
+    )
     parser.add_argument(
         "--tangent-feedback",
         type=float,
@@ -885,6 +897,7 @@ def checkpoint_config(config):
         "stats_every": 0,
         "unload_boost": 0.0,
         "tangent_feedback": None,
+        "tangent_limit": 2.0,
         **config,
     }
 
@@ -901,6 +914,7 @@ def build_environment(args, *, substeps):
             fast_recovery=getattr(args, "fast_recovery", False),
             unload_boost=getattr(args, "unload_boost", 0.0),
             tangent_feedback=getattr(args, "tangent_feedback", None),
+            tangent_limit=getattr(args, "tangent_limit", 2.0),
             substeps=substeps,
         )
     if args.task == "press":
@@ -1380,6 +1394,8 @@ def main():
         parser.error(
             "--unload-boost requires --fast-recovery and a nonnegative finite force"
         )
+    if not math.isfinite(args.tangent_limit) or args.tangent_limit <= 0:
+        parser.error("--tangent-limit must be finite and positive")
     if args.tangent_feedback is not None:
         try:
             validate_tangent_feedback(args.tangent_feedback, args.fast_recovery)

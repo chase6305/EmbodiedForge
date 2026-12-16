@@ -48,6 +48,7 @@ def replay(
     deadline=None,
     unload_boost=None,
     tangent_feedback=None,
+    tangent_limit=None,
     grid_name="standard",
 ):
     grids = {"standard": parameter_grid, "interior": interior_grid}
@@ -56,16 +57,21 @@ def replay(
     env, policy, cfg, completed = load_policy(path)
     if not isinstance(env, WallSlide):
         raise ValueError(f"{path} is not a wall-slide checkpoint")
-    if unload_boost is not None:
-        # Keep the training value when exporting a replay-time override.
-        if not hasattr(cfg, "trained_unload_boost"):
-            cfg.trained_unload_boost = cfg.unload_boost
-        cfg.unload_boost = unload_boost
-    if tangent_feedback is not None:
-        if not hasattr(cfg, "trained_tangent_feedback"):
-            cfg.trained_tangent_feedback = cfg.tangent_feedback
-        cfg.tangent_feedback = list(tangent_feedback)
-    if unload_boost is not None or tangent_feedback is not None:
+    overrides = {
+        "unload_boost": unload_boost,
+        "tangent_feedback": list(tangent_feedback)
+        if tangent_feedback is not None
+        else None,
+        "tangent_limit": tangent_limit,
+    }
+    # Keep the original training values even across repeated JSON exports.
+    for name, value in overrides.items():
+        if value is not None:
+            trained = f"trained_{name}"
+            if not hasattr(cfg, trained):
+                setattr(cfg, trained, getattr(cfg, name))
+            setattr(cfg, name, value)
+    if any(value is not None for value in overrides.values()):
         env = build_environment(cfg, substeps=cfg.substeps)
     if export_dir is not None:
         export_policy(export_dir / (path.stem + ".json"), policy, cfg, completed)
@@ -85,6 +91,10 @@ def replay(
         "refine_last": cfg.refine_last,
         "fast_recovery": cfg.fast_recovery,
         "unload_boost": cfg.unload_boost,
+        "tangent_limit": cfg.tangent_limit,
+        "trained_tangent_limit": getattr(
+            cfg, "trained_tangent_limit", cfg.tangent_limit
+        ),
         "tangent_feedback": cfg.tangent_feedback,
         "trained_tangent_feedback": getattr(
             cfg, "trained_tangent_feedback", cfg.tangent_feedback
@@ -134,7 +144,7 @@ def main():
         type=int,
         help="Check tracking at this response count and continuously thereafter.",
     )
-    add_tangent_feedback(parser)
+    add_tangent_feedback(parser, limit_default=None)
     parser.add_argument(
         "--unload-boost",
         type=float,
@@ -176,6 +186,7 @@ def main():
             deadline=args.deadline,
             unload_boost=args.unload_boost,
             tangent_feedback=args.tangent_feedback,
+            tangent_limit=args.tangent_limit,
             grid_name=args.grid,
         )
         print(json.dumps(result, allow_nan=False), flush=True)
