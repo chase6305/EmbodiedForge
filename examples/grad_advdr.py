@@ -179,6 +179,7 @@ class WallPress(PlanarArm):
     observe_normal_speed = False
     recontact_force = 0.0
     fast_recovery = False
+    tangent_feedback = None
     initial_angles = (0.0, 0.0)
     output_scale = 1.0
     wall_y = 0.015
@@ -295,12 +296,18 @@ class WallPress(PlanarArm):
             residual = self.output_scale * output
             pulse = None if pulses is None else pulses[step, :, None]
             previous_v = v
+            tick_speed = speed
             for index in range(self.substeps):
                 if index == 0 or self.fast_recovery:
                     bias = base_bias
                     if self.recontact_force:
                         touched = touched | (force > 0)
-                        bias = bias + self.recontact_bias(gap, jy, v, touched)
+                        correction = self.recontact_bias(gap, jy, v, touched)
+                        if self.tangent_feedback:
+                            correction = correction + self.tangent_bias(
+                                q, force, speed, tick_speed
+                            )
+                        bias = bias + correction
                     command = (bias + residual).tanh()
                 if remember and index == 0 and policy.context_alpha:
                     # Store only policy-rate commands, before the first physics substep.
@@ -381,6 +388,7 @@ class WallSlide(WallPress):
         recontact_force=0.0,
         fast_recovery=False,
         unload_boost=0.0,
+        tangent_feedback=None,
         substeps=1,
     ):
         super().__init__(observation, integral=integral, substeps=substeps)
@@ -404,6 +412,11 @@ class WallSlide(WallPress):
             raise ValueError(
                 "Unloading boost requires fast recovery and a finite nonnegative force"
             )
+        if tangent_feedback is not None:
+            validate_tangent_feedback(tangent_feedback, fast_recovery)
+            self.tangent_feedback = (
+                tuple(tangent_feedback) if any(tangent_feedback) else None
+            )
         self.unload_boost = unload_boost
         self.fast_recovery = fast_recovery
         self.recontact_force = recontact_force
@@ -416,6 +429,15 @@ class WallSlide(WallPress):
     @staticmethod
     def tangent_jacobian(s1, s2):
         return -0.5 * torch.stack((s1 + s2, s2), dim=-1)
+
+    def tangent_bias(self, q, force, speed, tick_speed):
+        """Damp within-tick speed changes and track sliding while in contact."""
+        damping, tracking = self.tangent_feedback
+        fx = damping * (tick_speed - speed) + tracking * (self.target_speed - speed)
+        # Limit effort before ramping it down during unloading.
+        fx = fx.clamp(-2.0, 2.0) * (force / self.target_force).clamp(0, 1)
+        jx = self.tangent_jacobian(q[:, 0].sin(), q.sum(-1).sin())
+        return jx * fx[:, None] / q.new_tensor([4.0, 2.0])
 
     def tracking_bias(self, q, jy, v, force, speed, gate):
         """Fade in task-space tracking as normal contact builds back up."""
@@ -466,6 +488,23 @@ class WallSlide(WallPress):
                 fy = fy + self.recovery_damping * (-normal_speed - 0.05).relu()
             bias = (jx * fx[:, None] + jy * fy[:, None]) / v.new_tensor([4.0, 2.0])
         return gap, force, torque, speed, bias
+
+
+def validate_tangent_feedback(gains, fast_recovery):
+    if len(gains) != 2 or any(not math.isfinite(x) or x < 0 for x in gains):
+        raise ValueError("--tangent-feedback expects two finite nonnegative gains")
+    if any(gains) and not fast_recovery:
+        raise ValueError("--tangent-feedback requires --fast-recovery")
+
+
+def add_tangent_feedback(parser):
+    parser.add_argument(
+        "--tangent-feedback",
+        type=float,
+        nargs=2,
+        metavar=("DAMPING", "TRACKING"),
+        help="Fast within-tick damping and target speed feedback in N s/m. Use 0 0 to disable.",
+    )
 
 
 def add_pulse_ranges(parser):
@@ -845,6 +884,7 @@ def checkpoint_config(config):
         "independent_reseed": False,
         "stats_every": 0,
         "unload_boost": 0.0,
+        "tangent_feedback": None,
         **config,
     }
 
@@ -860,6 +900,7 @@ def build_environment(args, *, substeps):
             recontact_force=args.recontact_force,
             fast_recovery=getattr(args, "fast_recovery", False),
             unload_boost=getattr(args, "unload_boost", 0.0),
+            tangent_feedback=getattr(args, "tangent_feedback", None),
             substeps=substeps,
         )
     if args.task == "press":
@@ -1268,6 +1309,7 @@ def main():
         metavar="PATH",
         help="Freeze a slide checkpoint or JSON export and train a recovery correction.",
     )
+    add_tangent_feedback(parser)
     parser.add_argument(
         "--unload-boost",
         type=float,
@@ -1338,6 +1380,11 @@ def main():
         parser.error(
             "--unload-boost requires --fast-recovery and a nonnegative finite force"
         )
+    if args.tangent_feedback is not None:
+        try:
+            validate_tangent_feedback(args.tangent_feedback, args.fast_recovery)
+        except ValueError as error:
+            parser.error(str(error))
     if args.fast_recovery and (not args.recontact_force or args.substeps < 2):
         parser.error(
             "--fast-recovery requires --recontact-force and at least two substeps"

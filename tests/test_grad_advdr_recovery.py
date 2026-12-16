@@ -687,9 +687,15 @@ def test_extra_unloading_limit_requires_touch_and_outward_motion(demo):
     torch.testing.assert_close(bias[:, 0], torch.tensor([0.0, 2.0, 1.5, 1.0, 1.0]))
 
 
-def test_fast_feedback_uses_only_past_substeps(demo, monkeypatch):
+@pytest.mark.parametrize("gains", [None, (192, 48)])
+def test_fast_feedback_uses_only_past_substeps(demo, monkeypatch, gains):
     env = demo.WallSlide(
-        "error", residual=True, recontact_force=4.0, fast_recovery=True, substeps=10
+        "error",
+        residual=True,
+        recontact_force=4.0,
+        fast_recovery=True,
+        substeps=10,
+        tangent_feedback=gains,
     )
     commands = []
     accelerate = env.acceleration
@@ -705,7 +711,10 @@ def test_fast_feedback_uses_only_past_substeps(demo, monkeypatch):
     commands = torch.stack(commands)
     assert torch.equal(commands[:161, 0], commands[:161, 1])
     assert not torch.equal(commands[161:170, 0], commands[161:170, 1])
-    assert torch.equal(commands[161:170, 1], commands[160, 1].expand(9, 2))
+    if gains is None:
+        assert torch.equal(commands[161:170, 1], commands[160, 1].expand(9, 2))
+    else:
+        assert not torch.equal(commands[161, 1], commands[160, 1])
 
 
 def test_compare_replays_pairs_by_seed_and_timing(demo):
@@ -822,3 +831,61 @@ def test_replay_interior_grid(demo):
         assert len(column.unique()) == 8
         assert not torch.isin(column, original).any()
         assert original.min() < column.min() < column.max() < original.max()
+
+
+@pytest.mark.parametrize("gains", [(-1, 0), (0, float("inf")), (float("nan"), 1), (1,)])
+def test_invalid_tangent_feedback(demo, gains):
+    with pytest.raises(ValueError, match="finite nonnegative"):
+        demo.WallSlide("error", tangent_feedback=gains)
+
+
+def test_tangent_feedback_requires_fast_loop_and_preserves_gradients(demo):
+    with pytest.raises(ValueError, match="fast-recovery"):
+        demo.WallSlide("error", tangent_feedback=(1, 2))
+    env = demo.WallSlide(
+        "error",
+        residual=True,
+        recontact_force=4,
+        fast_recovery=True,
+        substeps=10,
+        tangent_feedback=(10, 5),
+    )
+    q = torch.tensor([[0.0, torch.pi / 2]]).repeat(4, 1)
+    speed = torch.tensor([0.0, -0.1, 1.0, -1.0], requires_grad=True)
+    tick = torch.tensor([0.0, -0.08, 0.0, 0.0], requires_grad=True)
+    force = torch.tensor([0.0, 2.0, 1.0, 4.0])
+    correction = env.tangent_bias(q, force, speed, tick)
+    # The Jacobian is (-0.5, -0.5), with 4 and 2 N m joint scales.
+    fx = torch.tensor([0.0, 0.1, -1.0, 2.0])
+    torch.testing.assert_close(correction, fx[:, None] * torch.tensor([-0.125, -0.25]))
+    correction[:, 0].sum().backward()
+    torch.testing.assert_close(speed.grad, torch.tensor([0.0, 1.875, 0.0, 0.0]))
+    torch.testing.assert_close(tick.grad, torch.tensor([0.0, -1.25, 0.0, 0.0]))
+
+
+def test_tangent_feedback_export_remembers_training_settings(demo, tmp_path):
+    from benchmarks.grad_advdr_recovery import recipe
+    from benchmarks.grad_advdr_replay import replay
+
+    cfg = recipe(23, 2, substeps=4, recontact_force=4.0)
+    cfg.fast_recovery = True
+    cfg.horizon = 8
+    cfg.tangent_feedback = [12.0, 6.0]
+    path = tmp_path / "fast.pt"
+    demo.fit_policy("adv", cfg, checkpoint=path)
+
+    def evaluate(file, **opts):
+        return replay(file, [16], 16, 18, 32, deadline=16, **opts)
+
+    initial = evaluate(path)
+    folder = tmp_path / "export"
+    changed = evaluate(path, tangent_feedback=[192.0, 48.0], export_dir=folder)
+    assert initial["pulses"] != changed["pulses"]
+    portable = folder / "fast.json"
+    loaded = evaluate(portable)
+    assert loaded["pulses"] == changed["pulses"]
+    assert loaded["trained_tangent_feedback"] == [12.0, 6.0]
+    assert loaded["tangent_feedback"] == [192.0, 48.0]
+    disabled = evaluate(portable, tangent_feedback=[0.0, 0.0])
+    assert disabled["trained_tangent_feedback"] == [12.0, 6.0]
+    assert disabled["pulses"] == evaluate(path, tangent_feedback=[0.0, 0.0])["pulses"]

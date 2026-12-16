@@ -8,6 +8,7 @@ import torch
 
 from examples.grad_advdr import (
     WallSlide,
+    add_tangent_feedback,
     build_environment,
     evaluate_pulse,
     interior_grid,
@@ -46,6 +47,7 @@ def replay(
     export_dir=None,
     deadline=None,
     unload_boost=None,
+    tangent_feedback=None,
     grid_name="standard",
 ):
     grids = {"standard": parameter_grid, "interior": interior_grid}
@@ -59,6 +61,11 @@ def replay(
         if not hasattr(cfg, "trained_unload_boost"):
             cfg.trained_unload_boost = cfg.unload_boost
         cfg.unload_boost = unload_boost
+    if tangent_feedback is not None:
+        if not hasattr(cfg, "trained_tangent_feedback"):
+            cfg.trained_tangent_feedback = cfg.tangent_feedback
+        cfg.tangent_feedback = list(tangent_feedback)
+    if unload_boost is not None or tangent_feedback is not None:
         env = build_environment(cfg, substeps=cfg.substeps)
     if export_dir is not None:
         export_policy(export_dir / (path.stem + ".json"), policy, cfg, completed)
@@ -78,6 +85,10 @@ def replay(
         "refine_last": cfg.refine_last,
         "fast_recovery": cfg.fast_recovery,
         "unload_boost": cfg.unload_boost,
+        "tangent_feedback": cfg.tangent_feedback,
+        "trained_tangent_feedback": getattr(
+            cfg, "trained_tangent_feedback", cfg.tangent_feedback
+        ),
         "trained_unload_boost": getattr(cfg, "trained_unload_boost", cfg.unload_boost),
         "recontact_force": cfg.recontact_force,
         "trigger_speed": cfg.trigger_speed,
@@ -123,6 +134,7 @@ def main():
         type=int,
         help="Check tracking at this response count and continuously thereafter.",
     )
+    add_tangent_feedback(parser)
     parser.add_argument(
         "--unload-boost",
         type=float,
@@ -163,6 +175,7 @@ def main():
             export_dir=args.export_dir,
             deadline=args.deadline,
             unload_boost=args.unload_boost,
+            tangent_feedback=args.tangent_feedback,
             grid_name=args.grid,
         )
         print(json.dumps(result, allow_nan=False), flush=True)
