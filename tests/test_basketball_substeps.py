@@ -1609,3 +1609,60 @@ def test_finger_split_preserves_neutral_wrist(audit, side):
     mj.mj_step(m, d)
     np.testing.assert_allclose(d.actuator_force, [2, 0])
     assert d.qpos[1] > 0
+
+
+def test_queue_correction_preserves_zero_delay_and_frozen_coefficients(audit):
+    from fit_g1_digits import compensated, delay_basis
+
+    parent = np.arange(28, dtype=float).reshape(2, 14) / 10
+    before = parent.copy()
+    correction = np.arange(56, dtype=float).reshape(4, 14) / 20
+    for distance in (2, 2.6, 3.2):
+        np.testing.assert_array_equal(
+            compensated(parent, correction, distance, 0), before
+        )
+    np.testing.assert_allclose(delay_basis(2, 10), [1, -1, 1, -1])
+    result = compensated(parent, correction, 2.6, 5)
+    np.testing.assert_allclose(result[0], before[0] + 0.5 * correction[0])
+    np.testing.assert_array_equal(result[1], before[1])
+    np.testing.assert_array_equal(parent, before)
+    for bad in (-1, 11, True, 1.5):
+        with pytest.raises(ValueError):
+            delay_basis(2.6, bad)
+    for invalid in (correction.T, np.full((4, 14), np.nan)):
+        with pytest.raises(ValueError):
+            compensated(parent, invalid, 2.6, 5)
+
+
+def test_queue_suites_are_reproducible(audit):
+    from fit_g1_digits import delay_cases, samples
+
+    assert len(list(delay_cases())) == 48
+    sweep = list(samples("delay"))
+    assert [t["delay"] for _, t, _ in sweep] == list(range(0, 11, 2))
+    assert all(dict(t, delay=0) == sweep[0][1] and f == 4 for _, t, f in sweep)
+    fresh = list(samples("fresh"))
+    assert len(fresh) == 24 and fresh == list(samples("fresh"))
+    assert {t["noise_seed"] for _, t, _ in fresh}.isdisjoint(
+        t["noise_seed"] for _, _, t, _ in delay_cases()
+    )
+
+
+def test_delay_fit_recovers_a_queue_dependent_forward_error(audit, monkeypatch):
+    import fit_g1_digits as fit
+
+    def observations(actor, trial, f, weights):
+        features = np.zeros(11)
+        features[0] = 10 * trial["delay"] + 100 * weights[0, 0]
+        return features
+
+    monkeypatch.setattr(fit, "features", observations)
+    actors = {(style, side): None for style, side, _, _ in fit.delay_cases()}
+    weights = np.zeros((2, 14))
+    correction = fit.fit_delay(actors, weights)
+    for _, _, trial, f in fit.delay_cases():
+        adjusted = fit.compensated(
+            weights, correction, trial["spot"]["distance"], trial["delay"]
+        )
+        assert abs(observations(None, trial, f, adjusted)[0]) < 0.1
+        assert not adjusted[:, 1:].any()

@@ -96,7 +96,75 @@ def fit(actors):
     return weights
 
 
+def delay_basis(distance, ticks):
+    """Known command queue length at 500 Hz. The correction vanishes at zero."""
+    if type(ticks) is not int or not 0 <= ticks <= 10 or not 2 <= distance <= 3.2:
+        raise ValueError("Expected 0–10 queue ticks and a distance in [2, 3.2] m")
+    x = (distance - 2.6) / 0.6
+    d = ticks / 10
+    return d * np.array([1, x, 2 * d - 1, x * (2 * d - 1)])
+
+
+def compensated(weights, correction, distance, ticks):
+    if correction.shape != (4, 14) or not np.isfinite(correction).all():
+        raise ValueError("Expected four rows of finite delay coefficients")
+    adjusted = weights.copy()
+    adjusted[0] += delay_basis(distance, ticks) @ correction
+    return adjusted
+
+
+def delay_cases():
+    for i, t in enumerate(court.sample(48, 859231, True)):
+        side = "left" if (i // 2 + i // 4) % 2 else "right"
+        delay = (2, 4, 6, 8, 10, 10, 7)[i % 7]
+        yield STYLES[i % 4], side, dict(t, delay=delay), (2, 4)[(i // 8) % 2]
+
+
+def fit_delay(actors, weights):
+    offsets = np.vstack([np.zeros(14), 0.18 * np.eye(14), -0.18 * np.eye(14)])
+    rows = []
+    basis = []
+    for style, side, t, f in delay_cases():
+        basis.append(delay_basis(t["spot"]["distance"], t["delay"]))
+        rows.append(
+            [
+                features(actors[style, side], t, f, weights + [u, np.zeros(14)])
+                for u in offsets
+            ]
+        )
+    return solve_delay(np.array(rows), np.array(basis))
+
+
+def solve_delay(rows, basis):
+    """Use the feature ordering above and penalize distance/queue interactions more."""
+    jac = (rows[:, 1:15] - rows[:, 15:]) / 0.36
+    scale = np.array([12, 9, 2, 0.4, 24, 0.15, 0.009, 5, 0.75, 0.5, 0.35])
+    delta = np.zeros_like(rows[:, 0])
+    delta[:, :2] = -rows[:, 0, :2]
+    delta[:, 10] = -0.2
+    delta[:, 2] = -0.3
+    design = np.einsum("nif,nb->nfbi", jac / scale, basis).reshape(-1, 56)
+    reg = 0.005 * np.diag(np.repeat([1, 1.5, 2, 3], 14))
+    return (
+        np.linalg.solve(
+            design.T @ design / len(rows) + reg,
+            design.T @ (delta / scale).ravel() / len(rows),
+        )
+        .reshape(4, 14)
+        .round(5)
+    )
+
+
 def samples(suite):
+    if suite == "delay":
+        trial = list(court.sample(8, 765141, True))[1]
+        for k in range(0, 11, 2):
+            yield k, dict(trial, delay=k), 4
+        return
+    if suite == "fresh":
+        for i, t in enumerate(court.sample(24, 961720, True)):
+            yield i, t, 2 + 2 * (i % 2)
+        return
     if suite == "anchor":
         for i in range(16):
             for f in (2, 4):
@@ -121,12 +189,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("bundle", "models", "output"):
         parser.add_argument(name, type=Path)
-    parser.add_argument("--suite", choices=("spots", "stress", "anchor"))
+    parser.add_argument(
+        "--suite", choices=("spots", "stress", "anchor", "fresh", "delay")
+    )
     parser.add_argument(
         "--mode", choices=("active", "fixed", "neutral"), default="active"
     )
     parser.add_argument("--weights", type=Path)
+    parser.add_argument(
+        "--fit-delay",
+        action="store_true",
+        help="Fit a queue correction on top of --weights",
+    )
     args = parser.parse_args()
+    if args.fit_delay and (args.suite or args.mode != "active" or not args.weights):
+        parser.error("--fit-delay requires active --weights without --suite")
+
     base = court.Deployment(args.bundle)
     actors = {}
     hashes = {}
@@ -138,7 +216,7 @@ def main():
             hashes[style] = file_sha256(path)
         for side in ("left", "right"):
             actors[style, side] = StyledShot(base, grid, left=side == "left")
-    if not args.suite:
+    if not args.suite and not args.fit_delay:
         if args.weights or args.mode != "active":
             parser.error("Use --suite to replay")
         if args.output.exists():
@@ -147,6 +225,7 @@ def main():
         with args.output.open("xb") as file:
             np.savez_compressed(file, coefficients=fitted, **hashes)
         return
+    correction = None
     weights = np.zeros((2, 14))
     if args.mode == "active":
         if not args.weights:
@@ -155,17 +234,36 @@ def main():
             if any(data[k].item() != v for k, v in hashes.items()):
                 raise ValueError("Release tables differ from training")
             weights = data["coefficients"]
+            if "delay_coefficients" in data:
+                correction = data["delay_coefficients"]
+        if args.fit_delay:
+            if correction is not None or args.output.exists():
+                parser.error("Expected uncorrected weights and a new output file")
+            fitted = fit_delay(actors, weights)
+            with args.output.open("xb") as file:
+                np.savez_compressed(
+                    file, coefficients=weights, delay_coefficients=fitted, **hashes
+                )
+            return
     elif args.weights:
         parser.error("Only active replay accepts --weights")
+    net = args.suite != "delay"
     with args.output.open("x") as file:
         for (style, side), actor in actors.items():
             if args.suite == "anchor" and (style, side) != ("direct", "right"):
                 continue
             for i, t, f in samples(args.suite):
                 if args.mode == "fixed":
-                    r, _ = replay(actor, t, f, 32)
+                    r, _ = replay(actor, t, f, 32, net=net)
                 else:
-                    r, _, _ = simulate(actor, t, f, weights)
+                    adjusted = (
+                        weights
+                        if correction is None
+                        else compensated(
+                            weights, correction, t["spot"]["distance"], t["delay"]
+                        )
+                    )
+                    r, _, _ = simulate(actor, t, f, adjusted, net=net)
                 print(
                     json.dumps(
                         dict(style=style, side=side, i=i, f=f, trial=t, r=r),
