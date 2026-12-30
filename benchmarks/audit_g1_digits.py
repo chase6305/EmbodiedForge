@@ -91,6 +91,9 @@ class Fingers:
         self.kp = kp
         self.side = "left" if actor.left else "right"
 
+    def attach_pad(self, root):
+        return attach(root, self.side, 32)
+
     def build(self, arm, cfg, scene, n):
         root = ET.fromstring(
             self.actor.base.court_xml(
@@ -100,7 +103,7 @@ class Fingers:
                 court=scene,
             )
         )
-        attach(root, self.side, 32)
+        self.attach_pad(root)
         articulate(root, self.side, self.kp)
         m = mj.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
         if "rubber" in cfg:

@@ -156,6 +156,7 @@ class SubstepTrace:
     ball_forces_n: np.ndarray | None = None
     inferred_force_n: np.ndarray | None = None
     pad_n: np.ndarray | None = None
+    pad_overlap_m: np.ndarray | None = None
 
 
 def shoot(
@@ -275,6 +276,7 @@ def shoot(
     upright = np.empty(n)
     regions = np.zeros((n, 2, len(REGIONS)))
     pad_load = np.zeros((n, 2)) if cushions else None
+    overlap = np.zeros_like(pad_load) if record and cushions else None
     distal_n = np.zeros((n, 2, len(TIPS)))
     tips = distal_n[:, :, :3]
     slip = np.zeros((n, 2, 3)) if record else None
@@ -293,9 +295,15 @@ def shoot(
     # Optional simulated fingertip sensors. A control tick sees only contact
     # impulses from completed physics intervals, in shooting-hand order.
     observe = getattr(controller, "observe_tips", None)
+    palm = getattr(controller, "observe_palm", None)
+    if palm is not None and (pad_load is None or observe is None):
+        raise ValueError("Palm feedback requires a shooting pad and both fingers")
     for k in range(STEPS):
         if observe is not None and 0 < k <= grip.READOUT:
             previous = distal_n[(k - 1) * substeps : k * substeps, shooting]
+            if palm is not None:
+                last = pad_load[(k - 1) * substeps : k * substeps, shooting]
+                palm(k, last.mean())
             observe(k, previous[:, list(pair)].mean(axis=0))
         joints = states[k * substeps, 7:36].copy()
         if noise is not None and grip.FIRST <= k <= grip.READOUT:
@@ -334,6 +342,10 @@ def shoot(
                     elif other in cushions:
                         side = cushions[other]
                         pad_load[i, side] += force[idx]
+                        if overlap is not None:
+                            overlap[i, side] = max(
+                                overlap[i, side], -d.contact.dist[contact]
+                            )
                         regions[i, side, region("palm")] += force[idx]
                     elif other in pads:
                         side, digit, tip = pads[other]
@@ -481,6 +493,7 @@ def shoot(
             impulses.forces() if impulses is not None else None,
             impulses.inferred if impulses is not None else None,
             pad_load,
+            overlap,
         )
         if continuation is not None:
             return result, continuation(m, d, issued, delay, substeps, trace)

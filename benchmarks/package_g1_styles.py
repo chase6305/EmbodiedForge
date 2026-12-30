@@ -29,7 +29,15 @@ WRIST_MODELS = {
 }
 
 
-def build(output, *, wrist=False):
+REPAIR_SHA = "9ecbe347260215acc0d8400874f74592bfb2568910d783a30dbf3e04e07d146b"
+CUP_SHA = "f542ec8d679f76475213188cffef4be94b5681c8c96479ec249235a2cda4fb14"
+
+
+def build(output, *, wrist=False, cup=False):
+    models = WRIST_MODELS.copy()
+    if cup:
+        wrist = True
+        models.update(cup=CUP_SHA, repair=REPAIR_SHA)
     base = ASSETS / "g1-shot-20261230/shot/offline" / f"{BASE}.zip"
     evidence = ASSETS / "g1-styles-20261230/evidence.zip"
     if sha(base) != D21_SHA or sha(evidence) != EVIDENCE_SHA:
@@ -57,6 +65,14 @@ def build(output, *, wrist=False):
             "g1_wrist_feedback",
             "pace_g1_wrist",
             "fit_g1_wrist_feedback",
+        ):
+            additions[f"{script}.py"] = ROOT / f"benchmarks/{script}.py"
+    if cup:
+        for script in (
+            "g1_cup_feedback",
+            "fit_g1_cup",
+            "pace_g1_cup",
+            "audit_g1_cup_packets",
         ):
             additions[f"{script}.py"] = ROOT / f"benchmarks/{script}.py"
     checksums = {}
@@ -91,9 +107,10 @@ def build(output, *, wrist=False):
                         path = f"models/{style}{suffix}.npz"
                         add(path, records.read(f"evidence/{path}"))
             if wrist:
-                for name, expected in WRIST_MODELS.items():
-                    with ZipFile(ASSETS / f"g1-styles-20261230/{name}.zip") as source:
-                        data = source.read(f"{name}/{name}.npz")
+                for name, expected in models.items():
+                    folder = "cup" if name == "repair" else name
+                    with ZipFile(ASSETS / f"g1-styles-20261230/{folder}.zip") as source:
+                        data = source.read(f"{folder}/{name}.npz")
                     if hashlib.sha256(data).hexdigest() != expected:
                         raise ValueError(f"Unexpected {name} model")
                     add(f"models/{name}.npz", data)
@@ -115,5 +132,10 @@ if __name__ == "__main__":
         "--wrist",
         action="store_true",
         help="Include experimental wrist and finger inference",
+    )
+    cli.add_argument(
+        "--cup",
+        action="store_true",
+        help="Include wrist inference and the experimental palm controller",
     )
     build(**vars(cli.parse_args()))

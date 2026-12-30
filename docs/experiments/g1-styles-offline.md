@@ -38,7 +38,7 @@ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 
 ## 可选的双指与肩腕仿真
 
-仅当打包时使用 `python3 benchmarks/package_g1_styles.py "$out" --wrist`，离线包内才有 `models/wrist.npz` 和 `models/queue.npz`。按前文完成离线安装后，在解压目录执行以下命令，对照 3.2 米右手高弧线投篮。第 102 号回放参与过训练，用于复现视频中的超限问题。
+打包时使用 `python3 benchmarks/package_g1_styles.py "$out" --wrist` 或 `--cup`，离线包内才有 `models/wrist.npz` 和 `models/queue.npz`。按前文完成离线安装后，在解压目录执行以下命令，对照 3.2 米右手高弧线投篮。第 102 号回放参与过训练，用于复现视频中的超限问题。
 
 ```bash
 for mode in queue protected balance; do
@@ -84,3 +84,44 @@ done
 ```
 
 `--defer-net` 先按主机时钟跑无网仿真，再单独重算带网场景。只有手臂指令校验和、手指目标、离球时刻、命中、碰框和碰板结果一致，且机器人全程、球首次触网前的姿态与速度及手指角度、力矩的绝对误差不超过 10⁻⁷ 时才输出该条记录。未触网则检查整段球路。球触网后允许球路发生变化。`arena` 存放带网结果和误差，`deferred_ns` 是附加仿真耗时。该模式需要额外的离线计算，不适合依赖实时球网反力的任务。
+
+## 掌垫反馈与投篮随挥
+
+在仓库根目录运行 `python3 benchmarks/package_g1_styles.py "$out" --cup`，其中 `$out` 为已创建的空目录。此选项包含上面的双指模型。解压并按本文开头安装依赖后执行下列命令。只在仿真中运行，默认的 D21 动作不受影响。
+
+```bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+for mode in support insert schedule cup; do
+  .venv/bin/python fit_g1_cup.py deploy models models/queue.npz models/wrist.npz "cup-$mode.jsonl" \
+    --evaluate models/cup.npz --mode "$mode" --suite new --index 8
+done
+.venv/bin/python pace_g1_cup.py deploy models models/queue.npz models/wrist.npz models/cup.npz time-cup.jsonl --index 0
+```
+
+`new` 中的 8、16、61、43 对应视频里的四次投篮。去掉 `--index` 可跑该组全部 1,024 投。`support` 为上一版，`insert` 将掌垫向球侧移 1 毫米并在离球后屈指，`schedule` 再调整手臂与手指的受力分配，`cup` 再用掌垫、双指和编码器反馈。四种模式均保留原有的双指反馈。结果在 `result` 字段下，`pad_ms` 为掌垫法向力至少 1 N 的总时长，`pad_overlap_mm` 是球与掌垫的最大几何重叠量。
+
+计时脚本使用另一组 3.2 米工况，按 2 毫秒周期运行无网仿真，随后带网复算。省略 `--index` 可测前 16 投。分别检查 `late_commands`、`compute_overruns` 和 `readout_ns`。命令计算时间不含后续物理积分。重放结果一致也可能出现迟发。包中只含推理所需依赖，重训需要仓库环境和 SciPy。
+
+近距离高弧线可用 `steady` 在离手后增加对侧髋部侧倾修正。下面的第 312 例参与了这项修正的选参。比较两次记录中的 `min_foot_load_n`、`release_ms` 和 `saturated_ms`。离球后的修正无法消除离球前的肩部限幅。
+
+```bash
+for mode in cup steady; do
+  .venv/bin/python fit_g1_cup.py deploy models models/queue.npz models/wrist.npz "stance-cup-$mode.jsonl" \
+    --evaluate models/cup.npz --mode "$mode" --suite confirm --index 312
+done
+```
+
+触觉异常实验在三路读数中同时遮掉一个完整的 20 毫秒窗口。每个窗口包含十次 500 Hz 采样，估算只使用前 400 毫秒中其余十九个窗口。脚本会生成干净、带噪、保持上一帧和回归估算四种模式的对照记录。故障位置由测试程序给定。
+
+```bash
+for mode in clean noise hold repair; do
+  .venv/bin/python audit_g1_cup_packets.py deploy models models/queue.npz models/wrist.npz \
+    models/cup.npz "packet-$mode.jsonl" --evaluate models/repair.npz --mode "$mode" --index 0
+done
+```
+
+可选的 `--overlap` 使用同一个后台推理线程完成触觉反馈。控制器在第 200 个周期收齐接触读数，直到第 214 个周期才需要第一条非零修正。如果结果尚未就绪，第 214 个周期会等待。对比 `readout_ns`（提交该周期的主线程耗时）、`prefix_ns`（算完触觉修正的耗时）、`reserve_ns`（距首次使用的剩余时间）、`join_ns`（取回结果的耗时）和 `late_commands`（整段迟发数）。这是主机仿真计时，不具备硬实时保证。
+
+```bash
+.venv/bin/python pace_g1_cup.py deploy models models/queue.npz models/wrist.npz models/cup.npz overlap.jsonl --index 0 --overlap
+```

@@ -82,7 +82,7 @@ class MovingTips:
         mj.mjr_uploadMesh(self.view.model, self.view.renderer._mjr_context, self.mesh)
 
 
-def camera_pair(view, m, hand):
+def camera_pair(view, m, hand, *, show_pad=False):
     side = hand.side
     left = side == "left"
     tips = MovingTips(view, m, side)
@@ -126,7 +126,7 @@ def camera_pair(view, m, hand):
             view.renderer.update_scene(data, camera=c, scene_option=view.options)
             scene = view.renderer.scene
             scene.flags[mj.mjtRndFlag.mjRND_SHADOW] = False
-            if physical:
+            if physical or show_pad:
                 pad = m.geom(f"{side}_palm_pad").id
                 axis = d.geom_xmat[pad].reshape(3, 3)[:, 2] * m.geom_size[pad, 1]
                 pos = d.geom_xpos[pad]

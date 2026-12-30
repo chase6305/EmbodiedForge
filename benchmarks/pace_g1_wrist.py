@@ -137,7 +137,12 @@ def profile(experiment, policy, case, pool, *, net, defer=False):
         full = experiment.run(case, action, net=True, finger_offset=offset)
         extra["deferred_ns"] = perf_counter_ns() - begin
         extra["arena"] = check_deferred((r, trace, actual), full, f)
-    start, end = actor.clock.times.T
+    return timing(actor.clock, case, r, net, extra)
+
+
+def timing(clock, case, r, net, extra):
+    style, left, t, f = case
+    start, end = clock.times.T
     compute = end - start
     late = end - (np.arange(STEPS) + 1) * PERIOD
     return dict(
