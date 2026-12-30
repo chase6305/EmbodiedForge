@@ -336,3 +336,49 @@ def test_style_archive_only_adds_runtime_files(tmp_path, monkeypatch):
         )
     with pytest.raises(FileExistsError):
         pack.build(tmp_path)
+
+
+def test_stance_replay_varies_only_encoder_noise():
+    from audit_g1_stance import disturbances
+
+    rows = list(disturbances())
+    assert len(rows) == len({r["noise_seed"] for r in rows}) == 24
+    assert rows[0]["spot"]["name"] == "transfer-0260"
+    assert rows[0]["noise_seed"] == 455375759
+    for row in rows:
+        assert dict(row, noise_seed=rows[0]["noise_seed"]) == rows[0]
+
+
+def test_stance_variant_scales_arm_and_aim_together(tmp_path):
+    from audit_g1_stance import export_variant
+
+    from embodiedforge.basketball.shot_styles import AimCorrection
+    from embodiedforge.runtime.hashing import file_sha256
+
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("original")
+    source = tmp_path / "direct.npz"
+    dest = tmp_path / "direct65.npz"
+    waves = np.zeros((2, WINDOW, 29))
+    waves[:, 1, 22] = 0.04
+    axes = np.zeros((*waves.shape, 2))
+    axes[:, 1, 22, 0] = 0.4
+    fields = dict(
+        distances=[2.0, 3.2],
+        parent=file_sha256(manifest),
+        waves=waves,
+        axes=axes,
+        **{key: np.zeros(shape) for key, shape in AimCorrection.SHAPES.items()},
+    )
+    np.savez(source, style="spin", **fields)
+    with pytest.raises(ValueError, match="low arc"):
+        export_variant(source, tmp_path, dest, 65)
+    np.savez(source, style="direct", **fields)
+    with pytest.raises(ValueError, match="percent"):
+        export_variant(source, tmp_path, dest, 101)
+    export_variant(source, tmp_path, dest, 65)
+    variant = ReleaseTable.load(dest, tmp_path)
+    np.testing.assert_array_equal(variant.waves, waves * 0.65)
+    np.testing.assert_array_equal(variant.axes, axes * 0.65)
+    with pytest.raises(FileExistsError):
+        export_variant(source, tmp_path, dest, 75)

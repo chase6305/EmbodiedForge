@@ -36,7 +36,12 @@ def build(output):
         / "src/embodiedforge/basketball/court.py",
         "g1_paced.py": ROOT / "examples/g1_paced.py",
     }
-    for script in ("audit_g1_bank", "audit_g1_shot_styles", "audit_g1_substeps"):
+    for script in (
+        "audit_g1_bank",
+        "audit_g1_shot_styles",
+        "audit_g1_substeps",
+        "audit_g1_stance",
+    ):
         additions[f"{script}.py"] = ROOT / f"benchmarks/{script}.py"
     checksums = {}
     with tempfile.TemporaryDirectory(dir=output) as folder:

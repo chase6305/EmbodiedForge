@@ -24,3 +24,14 @@ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 ```
 
 基础动作与运行环境见包内 `D21.md`。许可证及资源声明见 `notices`。视频和训练代码另行提供。
+
+## 复查低弧线右脚失载
+
+以下可选实验固定左手问题站位，比较原版与两种减幅方案。24 组编码器噪声分别在 1 和 0.5 毫秒步长下运行。生成的实验模型只能单独使用，不能搭配原版保护文件。
+
+```bash
+.venv/bin/python audit_g1_stance.py deploy models/direct.npz stance
+.venv/bin/python audit_g1_shot_styles.py deploy left-reduced --grid stance/direct65.npz --left --net --clocks 4 --queues 0
+```
+
+检查 `stance/shots.jsonl` 的 `shot.min_foot_load_n` 和 `shot.free_entry_deg`。减幅会改变入筐角。单一站位的诊断不能代表其他工况。
