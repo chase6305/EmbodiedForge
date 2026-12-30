@@ -19,9 +19,9 @@ newton = ["newton @ https://github.com/newton-physics/newton/archive/refs/tags/v
 train = ["torch>=2.2,<3"]
 export = ["torch>=2.7,<3", "onnx>=1.17,<2", "onnxscript>=0.5,<1", "onnxruntime>=1.20,<2"]
 onnx-runtime = ["onnxruntime>=1.20,<2"]
-basketball-runtime = ["mujoco>=3.10,<4", "onnxruntime>=1.20,<2"]
+basketball-runtime = ["mujoco==3.11.0", "onnxruntime>=1.20,<2"]
 basketball = [
-    "mujoco>=3.10,<4", "torch>=2.7,<3", "casadi>=3.7.2,<4", "scipy>=1.11,<2",
+    "mujoco==3.11.0", "torch>=2.7,<3", "casadi>=3.7.2,<4", "scipy>=1.11,<2",
     "onnx>=1.17,<2", "onnxscript>=0.5,<1", "onnxruntime>=1.20,<2", "pillow>=10",
     "trimesh>=4,<5",
 ]
