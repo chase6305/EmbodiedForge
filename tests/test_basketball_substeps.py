@@ -1460,3 +1460,40 @@ def test_arm_substep_wrist_uses_the_original_release_and_new_stance(monkeypatch)
         refined / "integration/training",
     ]
     assert steps["substep-trials"][3] == data / "integration"
+
+
+@pytest.mark.parametrize("side,sign", [("left", -1), ("right", 1)])
+def test_palm_pad_mirrors_and_keeps_original_collision(audit, side, sign):
+    import xml.etree.ElementTree as ET
+
+    import audit_g1_palm_pad as pad
+
+    root = ET.fromstring(f"""<mujoco><worldbody><body>
+      <geom name="{side}_palm_contact" type="capsule" size=".0035"
+       fromto=".05 0 0 .103 0 0" friction=".9 .001 .0001"/>
+    </body></worldbody></mujoco>""")
+    before = audit.mj.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
+    geom = pad.attach(root, side, 22)
+    after = audit.mj.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
+    assert after.ngeom == before.ngeom + 1
+    np.testing.assert_array_equal(before.body_mass, after.body_mass)
+    np.testing.assert_array_equal(before.body_inertia, after.body_inertia)
+    np.testing.assert_array_equal(before.geom_pos[0], after.geom_pos[0])
+    np.testing.assert_allclose(after.geom_pos[1], [0.0885, sign * 0.0085, 0.004])
+    np.testing.assert_allclose(after.geom_solref[1], [0.022, 1])
+    assert geom.get("mass") == "0"
+    with pytest.raises(ValueError, match="unmodified"):
+        pad.attach(root, side, 32)
+
+
+def test_palm_pad_pairing_schedule(audit):
+    import audit_g1_palm_pad as pad
+
+    rows = list(pad.cases(0, 0))
+    assert len(rows) == 2 * len(audit.SPOTS)
+    for a, b in zip(rows[::2], rows[1::2], strict=True):
+        assert a[:2] == b[:2]
+        assert (a[2], b[2]) == (2, 4)
+    assert [f for _, _, f in pad.cases(3, 123)] == [2, 4, 2]
+    with pytest.raises(ValueError):
+        list(pad.cases(-1, 0))

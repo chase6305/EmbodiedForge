@@ -155,6 +155,7 @@ class SubstepTrace:
     right_slip_m_s: np.ndarray | None = None
     ball_forces_n: np.ndarray | None = None
     inferred_force_n: np.ndarray | None = None
+    pad_n: np.ndarray | None = None
 
 
 def shoot(
@@ -222,6 +223,11 @@ def shoot(
         for i, side in enumerate(hands_by_role)
         for part in PATCHES
     }
+    cushions = {
+        m.geom(name).id: i
+        for i, side in enumerate(hands_by_role)
+        if mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, name := f"{side}_palm_pad") >= 0
+    }
     guards = {
         m.geom(contact_name(s, name)).id: i
         for i, s in enumerate(hands_by_role)
@@ -250,6 +256,7 @@ def shoot(
     track = np.empty((n, 2, 2))
     upright = np.empty(n)
     regions = np.zeros((n, 2, len(REGIONS)))
+    pad_load = np.zeros((n, 2)) if cushions else None
     distal_n = np.zeros((n, 2, len(TIPS)))
     tips = distal_n[:, :, :3]
     slip = np.zeros((n, 2, 3)) if record else None
@@ -295,6 +302,10 @@ def shoot(
                         impulses.add(d, i, contact)
                     if other == -1 and net is not None:
                         net.touch(i, force[idx], d.contact.dist[contact])
+                    elif other in cushions:
+                        side = cushions[other]
+                        pad_load[i, side] += force[idx]
+                        regions[i, side, region("palm")] += force[idx]
                     elif other in pads:
                         side, digit, tip = pads[other]
                         regions[i, side, digit] += force[idx]
@@ -435,6 +446,7 @@ def shoot(
             slip,
             impulses.forces() if impulses is not None else None,
             impulses.inferred if impulses is not None else None,
+            pad_load,
         )
         if continuation is not None:
             return result, continuation(m, d, issued, delay, substeps, trace)
