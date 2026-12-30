@@ -1,0 +1,229 @@
+"""Release modifiers must not change the handoff or depend on a hidden trial label."""
+
+import numpy as np
+import pytest
+
+pytest.importorskip("mujoco", minversion="3.11")
+from embodiedforge.basketball.shot_styles import (
+    ORDER,
+    START,
+    WINDOW,
+    ReleaseTable,
+    StyleController,
+    mirror_joints,
+    mirror_ready,
+)
+
+
+def test_mirror_is_involutive_and_preserves_flexible_net():
+    q = np.arange(76, dtype=float)
+    reflected = mirror_ready(q)
+    np.testing.assert_array_equal(reflected[43:], q[43:])
+    np.testing.assert_array_equal(mirror_ready(reflected), q)
+    for i in (1, 4, 6, 37, 40, 42):
+        assert reflected[i] == -q[i]
+    x = np.arange(29)
+    np.testing.assert_array_equal(mirror_joints(mirror_joints(x)), x)
+    assert ORDER[15] == 22 and ORDER[0] == 6
+    assert reflected[22] == q[29] and reflected[23] == -q[30]
+
+
+def test_interpolated_release_uses_range_at_reset_only():
+    waves = np.zeros((3, WINDOW, 29))
+    waves[:, 6, 22] = [0.01, 0.03, 0.07]
+    table = ReleaseTable([2, 2.6, 3.2], waves)
+    waves[:] = 0
+    for d, expected in [(2, 0.01), (2.3, 0.02), (2.6, 0.03), (2.9, 0.05), (3.2, 0.07)]:
+        np.testing.assert_allclose(table.at([d, 0])[6, 22], expected)
+        np.testing.assert_allclose(table.at(d * np.array([0.8, 0.6]))[6, 22], expected)
+    for target in ([1.99, 0], [3.21, 0], [np.nan, 0], [-2, 0], [2]):
+        with pytest.raises(ValueError):
+            table.at(target)
+
+
+@pytest.mark.parametrize(
+    "i,j,value",
+    [
+        (0, 22, 0.01),
+        (67, 24, 0.01),
+        (1, 22, np.nan),
+        (2, 22, 0.11),
+        (8, 26, 0.01),
+        (8, 12, 0.01),
+    ],
+)
+def test_table_refuses_wrong_motor_clock_and_amplitude(i, j, value):
+    w = np.zeros((2, WINDOW, 29))
+    w[0, i, j] = value
+    with pytest.raises(ValueError):
+        ReleaseTable([2, 3.2], w)
+
+
+def test_left_controller_maps_both_observation_and_delivered_command():
+    class Base:
+        finished = False
+
+        def step(self, tick, ball, joints):
+            np.testing.assert_array_equal(joints, mirror_joints(np.arange(29)))
+            return np.zeros(29)
+
+    pulse = np.zeros((WINDOW, 29))
+    pulse[2, 23] = 0.02
+    c = StyleController(Base(), pulse, True, (-np.ones(29), np.ones(29)))
+    for k in (START - 1, START, START + 2, START + WINDOW):
+        out = c.step(k, None, np.arange(29))
+        assert np.count_nonzero(out) == int(k == START + 2)
+        assert out[16] == (-0.02 if k == START + 2 else 0)
+
+
+def test_discrete_arc_and_world_spin_derivative():
+    pytest.importorskip("torch")
+    pytest.importorskip("casadi")
+    from fit_g1_shot_styles import Launch
+
+    launch = Launch.__new__(Launch)
+    launch.distance = 2.4
+    launch.factor = 4
+    state = np.zeros(84)
+    state[36:40] = [-2, 0.02, 1.62, 1]
+    state[78:] = [2.2, 0.01, 6.3, 3, -7, 1]
+    val, j = launch.flight(state)
+    assert val[3] == pytest.approx(7)
+    from g1_substep_release import free_flight
+
+    xy, _, apex, _ = free_flight(state, np.eye(84), 0.0005)
+    np.testing.assert_allclose(val[:3], np.r_[xy, apex], atol=1e-12)
+    for k in (36, 37, 38, 78, 79, 80, 81, 82, 83):
+        delta = np.eye(84)[k] * 1e-6
+        approx = (
+            launch.flight(state + delta)[0] - launch.flight(state - delta)[0]
+        ) / 2e-6
+        np.testing.assert_allclose(j[:, k], approx, atol=1e-8)
+
+
+def test_bank_shot_prepares_a_stance_not_an_impulse():
+    from types import SimpleNamespace
+
+    from embodiedforge.basketball.motion import Spot
+    from embodiedforge.basketball.shot_styles import BankShot
+
+    dummy = SimpleNamespace(
+        form="adaptive", model=lambda: SimpleNamespace(jnt_range=np.zeros((30, 2)))
+    )
+    for d in [2.0, 2.17, 2.6]:
+        for a in [12, 47, 60]:
+            lhs, rhs = (BankShot(dummy, d, angle) for angle in (-a, a))
+            assert lhs.left and not rhs.left
+            assert lhs.heading == pytest.approx(-rhs.heading)
+            assert lhs.board_y == pytest.approx(-rhs.board_y)
+            assert 2 <= lhs.aim_range <= 3.2
+            setup = lhs.align(dict(name="bank", distance=d, angle=-a))
+            spot = Spot(**setup)
+            ray = np.array([np.cos(spot.yaw), np.sin(spot.yaw)])
+            np.testing.assert_allclose(
+                spot.origin + ray * (lhs.aim_range - 0.30),
+                [0.261, lhs.board_y],
+                atol=1e-12,
+            )
+    for d, a in [(1.9, 0), (2.61, 0), (2.5, -61), (2.3, np.nan)]:
+        with pytest.raises(ValueError):
+            BankShot(dummy, d, a)
+
+
+@pytest.mark.parametrize(
+    "made,board,rim,expected",
+    [
+        (True, 7, 9, True),
+        (True, 7, None, True),
+        (True, 7, 7, False),
+        (True, 8, 7, False),
+        (False, 7, 9, False),
+        (True, None, None, False),
+    ],
+)
+def test_bank_requires_board_first_and_full_ball_passage(made, board, rim, expected):
+    from audit_g1_bank import board_first
+
+    assert (
+        board_first(dict(made=made, first_board_tick=board, first_rim_tick=rim))
+        == expected
+    )
+
+
+def test_aim_changes_only_after_readout_and_never_reads_later_encoders():
+    from embodiedforge.basketball import grip_history as g
+    from embodiedforge.basketball.shot_styles import AimCorrection
+
+    class Echo:
+        def step(self, tick, ball, joints):
+            return np.zeros(29)
+
+    payload = {k: np.zeros(shape) for k, shape in AimCorrection.SHAPES.items()}
+    payload["transform"][2, 0] = 1
+    for k in ("w0", "w1", "w2"):
+        payload[k][0, 0] = 1
+    axes = np.zeros((2, WINDOW, 29, 2))
+    axes[:, 2, 22, 0] = 1
+    payload["axes"] = axes
+    table = ReleaseTable([2, 3.2], np.zeros(axes.shape[:-1]), payload)
+    controller = StyleController(
+        Echo(), table.at([2, 0]), False, (-np.ones(29), np.ones(29)), table, [2, 0]
+    )
+    for tick in range(START + 3):
+        values = np.ones(29) if tick <= g.READOUT else -np.ones(29)
+        u = controller.step(tick, None, values)
+        if tick < START + 2:
+            assert not u.any()
+    assert 0 < u[22] <= 0.016
+    reference = table.at([2, 0], np.ones(g.WIDTH))
+    np.testing.assert_allclose(u, reference[2])
+    axes[:, 1, 0, 0] = 1
+    with pytest.raises(ValueError):
+        ReleaseTable([2, 3.2], np.zeros(axes.shape[:-1]), payload)
+
+
+def test_release_payload_is_bound_to_the_deployment(tmp_path):
+    from embodiedforge.runtime.hashing import file_sha256
+
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("original")
+    path = tmp_path / "spin.npz"
+    fields = dict(
+        style="spin",
+        parent=file_sha256(manifest),
+        distances=[2.0, 3.2],
+        waves=np.zeros((2, WINDOW, 29)),
+    )
+    np.savez(path, **fields)
+    assert ReleaseTable.load(path, tmp_path).aim is None
+    np.savez(path, **fields, axes=np.zeros((2, WINDOW, 29, 2)))
+    with pytest.raises(ValueError, match="Incomplete"):
+        ReleaseTable.load(path, tmp_path)
+    manifest.write_text("other")
+    with pytest.raises(ValueError, match="different deployment"):
+        ReleaseTable.load(path, tmp_path)
+
+
+def test_paired_boundary_schedule_is_reproducible():
+    from audit_g1_shot_styles import trials
+
+    rows = list(trials(16, 781332, [2, 4], [0], True))
+    assert rows == list(trials(16, 781332, [2, 4], [0], True))
+    assert {t["mass"] for _, _, t in rows} == {0.580, 0.630}
+    for idx, clock, t in rows:
+        assert clock == (2, 4)[idx % 2]
+        assert t["spot"]["distance"] in (2.0, 2.6, 3.2)
+        assert t["delay"] in (0, 4, 7, 10)
+    with pytest.raises(ValueError):
+        list(trials(0, 0, [2, 4], [0], True))
+
+
+def test_bank_replay_must_match_original_trial_and_result():
+    from summarize_g1_shot_styles import bank_summary
+
+    row = dict(slot=13, trial={"delay": 4}, shot={"bank_made": False})
+    with pytest.raises(ValueError, match="Missing"):
+        bank_summary([row])
+    changed = dict(row, shot={"bank_made": True, "bank_made_2400ms": True})
+    with pytest.raises(ValueError, match="changed"):
+        bank_summary([row], [changed])

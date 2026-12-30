@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G1 投篮研究室</title>
+<style>
+*{box-sizing:border-box}
+body{background:#07131c;color:#edf7f6;font:15px/1.5 system-ui,sans-serif;margin:auto;padding:2vw;max-width:1540px}
+header,nav,.row,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.row,footer{justify-content:space-between}
+h1{font-size:clamp(22px,2vw,36px);letter-spacing:.04em;margin:0}
+small,footer,sub{color:#95b0bd;font-size:13px}
+strong{color:#66e5d2}
+header small{letter-spacing:.17em}
+button{background:#142735;color:#c5dbe5;border:1px solid #284353;border-radius:9px;cursor:pointer;padding:9px 15px;font:inherit}
+button:hover{border-color:#6cdecf}
+button[aria-pressed=true]{background:#6ce4d2;color:#081920;border-color:transparent;font-weight:650}
+button:disabled{opacity:.42;cursor:default}
+main{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(320px,1fr);gap:18px;margin:20px 0}
+article,aside{background:#0d1f2b;border-radius:16px;overflow:hidden;border:1px solid #213947}
+video{width:100%;display:block;background:#000;aspect-ratio:16/9;cursor:pointer}
+section,aside{padding:16px}
+input{accent-color:#6ce4d2;flex:1;min-width:60px;cursor:pointer}
+#chapters{margin-top:16px;gap:6px}
+#chapters button{flex:auto;font-size:13px;padding:8px}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 5px;margin:16px 0 20px}
+b{display:block;font:600 21px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+canvas{width:100%;height:clamp(100px,10vw,157px);display:block;margin:6px 0 14px}
+#force{cursor:crosshair}
+#status{color:#ffbd75}
+#time{font:14px monospace}
+footer{border-top:1px solid #243d49;padding:12px 0}
+@media(max-width:970px){main{grid-template-columns:1fr}button{padding:7px 10px}header{gap:12px}}
+</style>
+<header>
+<div><small>EMBODIEDFORGE　 /　 G1</small><h1>投篮研究室</h1></div>
+<nav id="styles" aria-label="投篮方式"></nav>
+<nav id="hands" aria-label="出手侧"></nav>
+</header>
+<main>
+<article>
+<video id="film" playsinline muted preload="auto" aria-label="仿真回放"></video>
+<section>
+<nav>
+<button id="play">播放</button><button id="prev" aria-label="上一帧">−1</button><button id="next" aria-label="下一帧">+1</button>
+<input id="scrub" type="range" min="0" value="0" aria-label="视频帧">
+<span id="time"></span><button id="full">全屏</button>
+</nav>
+<nav id="chapters" aria-label="镜头"></nav>
+<div id="gap" style="margin-top:15px;border-top:1px solid #29404d;padding-top:12px">
+<div class="row"><strong>出手侧手模与球面</strong><small>正值为间隙，负值为几何重叠</small></div>
+<div class="row" id="sample" style="margin-top:8px;font-variant-numeric:tabular-nums"></div>
+</div>
+</section>
+</article>
+<aside>
+<div class="row"><strong id="position"></strong><span id="status"></span></div>
+<div id="stats"></div>
+<div class="row">球心轨迹 <small id="compare"></small></div>
+<canvas id="arc"></canvas>
+<div class="row">出手侧指尖力 <small><strong>食指</strong>　<span style="color:#ffbd75">中指</span>　N</small></div>
+<canvas id="force"></canvas>
+<div class="row"><small id="detail"></small><span id="stamp"></span></div>
+</aside>
+</main>
+<footer><span>空格播放或暂停　← → 逐帧　点击指尖力曲线定位指尖特写</span><span>MuJoCo 仿真　·　求解步长 0.5 ms　·　50 fps</span></footer>
+<script>
+const clips=__DATA__;
+const $=id=>document.getElementById(id),v=$('film'),bar=$('scrub');
+const names={base:'标准',high:'高弧线',direct:'低弧线',spin:'强后旋',bank:'打板'};
+const views={wide:'全景',rear:'背面',pads:'指尖',release:'出手',basket:'篮圈'};
+const button=(id,text,fn)=>{
+ const b=document.createElement('button'); b.textContent=text;b.onclick=fn;$(id).append(b);return b
+};
+let style='base',hand='right',clip,parts,frame=0,current=-1;
+const mark=(b,is)=>b.setAttribute('aria-pressed',is);
+const styles={},hands={};
+for(const key of Object.keys(names))if(clips[key]||clips[key+'-right'])
+ styles[key]=button('styles',names[key],()=>select(key,hand));
+for(const h of ['left','right'])hands[h]=button('hands',h==='left'?'左手':'右手',()=>select(style,h));
+function select(s,h){
+ const keep=s!=='bank'&&style!=='bank',saved=keep?frame:0,resume=!v.paused;
+ v.pause();style=s;hand=h;current=-1;
+ const key=s==='bank'?s:s+'-'+h;
+ clip=clips[key];
+ for(const k in styles)mark(styles[k],k===style);
+ for(const k in hands)hands[k].disabled=s==='bank';
+ $('chapters').replaceChildren();
+ let offset=0;
+ parts=clip.chapters.map(([slot,mode,start,end,step],i)=>{
+   const p={slot,mode,start,end,step,offset};
+   offset+=Math.ceil((end-start)/step);
+   p.btn=button('chapters',(i+1)+' '+views[mode]+(step===1?' ½×':''),()=>seek(p.offset));
+   return p;
+ });
+ bar.max=offset-1;
+ v.onloadedmetadata=()=>{seek(saved);if(resume)v.play()};
+ v.src=key+'/replay.mp4';draw(saved)
+}
+function seek(f){
+ f=Math.max(0,Math.min(+bar.max,Math.round(f)));
+ v.currentTime=(f+.01)/50;draw(f)
+}
+function toggle(){if(v.paused){if(v.ended)seek(0);v.play()}else v.pause()}
+function chart(id,lines,xmax,ymax,tick,marker){
+ const c=$(id),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio;
+ c.width=w*d;c.height=h*d;
+ const ctx=c.getContext('2d');ctx.scale(d,d);ctx.font='11px monospace';
+ const x=u=>29+(w-38)*u/xmax,y=u=>h-19-(h-29)*u/ymax;
+ ctx.fillStyle='#90a9b8';
+ for(let i=0;i<=4;i++){
+   const yy=y(i*ymax/4);
+   ctx.fillText(i*ymax/4,1,yy+3);ctx.fillStyle='#243c49';ctx.fillRect(x(0),yy,w-38,1);ctx.fillStyle='#90a9b8';
+   ctx.fillText(i*xmax/4,x(i*xmax/4)-9,h-3)
+ }
+ for(const [values,color,dash] of lines){
+   ctx.strokeStyle=color;ctx.lineWidth=dash?1.4:2;ctx.setLineDash(dash?[4,4]:[]);
+   ctx.beginPath();for(const [a,b] of values)ctx.lineTo(x(a),y(b));ctx.stroke()
+ }
+ ctx.setLineDash([]);
+ if(tick!=null){ctx.fillStyle='#edf7f675';ctx.fillRect(x(tick),5,1,h-24)}
+ if(marker){ctx.fillStyle='white';ctx.beginPath();ctx.arc(x(marker[0]),y(marker[1]),4,0,2*Math.PI);ctx.fill()}
+}
+function draw(f){
+ frame=Math.min(+bar.max,f);bar.value=frame;
+ const i=parts.findLastIndex(p=>frame>=p.offset),p=parts[i],a=clip.shots[p.slot];
+ const k=p.start+(frame-p.offset)*p.step,t=k*10;
+ if(i!==current){
+   current=i;
+   parts.forEach((p,j)=>mark(p.btn,i===j));
+   for(const key in hands)mark(hands[key],key===a.hand);
+   $('position').textContent=a.distance.toFixed(2)+' m　'+a.angle+'°　'+(a.hand==='left'?'左手':'右手');
+   $('status').textContent=a.label;
+   $('stats').replaceChildren();
+   for(const [name,value,n] of [
+    ['出手 ms',a.release,1],['最高点 m',a.apex,3],['后旋 rad/s',a.spin,2],
+    ['滑移 mm',a.slip,2],['单指峰值 N',a.peak,1],a.board!=null?['触板 ms',a.board/2,1]:['入筐角 °',a.entry,1]
+   ]){
+     const cell=document.createElement('small'),num=document.createElement('b');
+     num.textContent=value.toFixed(n);cell.append(name,num);$('stats').append(cell)
+   }
+   $('compare').textContent='纵高 / 前向距离，m'+(['bank','base'].includes(style)?'':'　虚线为标准');
+   $('detail').textContent=a.rim!=null?'首次触圈 '+a.rim/2+' ms':'白线为出手时刻';
+ }
+ const lines=[];
+ if(!['bank','base'].includes(style))lines.push([clips['base-'+hand].shots[p.slot].xy,'#91aaba',true]);
+ lines.push([a.xy,'#69e2cd']);
+ chart('arc',lines,4,4,null,a.xy[k]);
+ const max=Math.max(...a.force.flat());
+ chart('force',['#69e2cd','#ffbd75'].map((color,j)=>[a.force.map((q,l)=>[l/2,q[j]]),color]),640,Math.max(4,4*Math.ceil(max/4)),a.release,t<640?[t,a.force[t*2][0]]:null);
+ $('stamp').textContent=t+' ms';
+ $('gap').hidden=!a.gap;
+ if(a.gap){
+  const j=Math.min(k,a.gap.length-1);
+  $('sample').replaceChildren();
+  for(const [d,label] of ['食指','中指','掌面'].entries()){
+   const el=document.createElement('span'),mm=a.gap[j][d];
+   el.textContent=label+'  '+(mm>0?'+':'')+mm.toFixed(2)+' mm'+(d===2?'':'  /  '+a.force[j*20][d].toFixed(1)+' N');
+   $('sample').append(el)
+  }
+  const note=document.createElement('small');
+  note.textContent=j<k?'末次采样 '+j*10+' ms':j*10+' ms';
+  $('sample').append(note)
+ }
+ $('time').textContent=(frame/50).toFixed(2)+' s';
+}
+$('force').onclick=e=>{
+ const p=parts.find(b=>b.slot===parts[current].slot&&b.mode==='pads');
+ const target=(e.offsetX-29)/($('force').clientWidth-38)*64;
+ const q=p||parts.find(b=>b.slot===parts[current].slot&&b.start===0);
+ if(!q){$('detail').textContent='本次投篮只记录篮圈镜头';return}
+ if(q){v.pause();seek(q.offset+Math.floor((Math.max(q.start,Math.min(q.end-1,target))-q.start)/q.step))}
+};
+v.onclick=$('play').onclick=toggle;
+v.onplay=()=>$('play').textContent='暂停';
+v.onpause=()=>$('play').textContent='播放';
+$('full').onclick=()=>v.requestFullscreen();
+function step(n){v.pause();seek(frame+n)}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+bar.oninput=()=>{v.pause();seek(+bar.value)};
+window.onkeydown=e=>{
+ if(!['Space','ArrowLeft','ArrowRight'].includes(e.code))return;
+ e.preventDefault();if(e.code==='Space')toggle();else step(e.code==='ArrowLeft'?-1:1)
+};
+window.onresize=()=>draw(frame);
+select(style,hand);
+function update(){
+ const f=Math.floor(v.currentTime*50);
+ if(!v.paused&&!v.seeking&&frame!==f)draw(f);
+ requestAnimationFrame(update)
+}
+update();
+</script>
+</html>

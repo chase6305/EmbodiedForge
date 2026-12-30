@@ -168,6 +168,7 @@ def shoot(
     court="original",
     balance=False,
     perturb_plant=None,
+    court_events=False,
 ):
     """An optional continuation receives the live state after the scored prefix.
 
@@ -194,6 +195,16 @@ def shoot(
         if name in cfg:
             cfg[name].apply(m)
     q, _ = reference(m)
+    left = getattr(actor, "left", False)
+    if left:
+        from embodiedforge.basketball.shot_styles import mirror_ready
+
+        if check or balance:
+            raise ValueError("Reference and momentum checks require native hand order")
+        q = mirror_ready(q)
+    # Preserve physical pose and control order. Contact channels are indexed
+    # by role (guide, shooting hand), including the distal slip recording.
+    hands_by_role = SIDES[::-1] if left else SIDES
     if perturb_plant is not None:
         if check:
             raise ValueError("The rollout comparison requires an unmodified plant")
@@ -207,12 +218,12 @@ def shoot(
     rim = {m.geom(f"rim_{k}").id for k in range(RIM_SEGMENTS)}
     pads = {
         m.geom(contact_name(side, part)).id: (i, region(part), part in TIPS)
-        for i, side in enumerate(SIDES)
+        for i, side in enumerate(hands_by_role)
         for part in PATCHES
     }
     guards = {
         m.geom(contact_name(s, name)).id: i
-        for i, s in enumerate(SIDES)
+        for i, s in enumerate(hands_by_role)
         for name in HOUSING
     }
     soles = {m.geom(s).id: int(s.startswith("right")) for s in SOLES}
@@ -242,9 +253,10 @@ def shoot(
     tips = distal_n[:, :, :3]
     slip = np.zeros((n, 2, 3)) if record else None
     pair = {REGIONS.index(name): i for i, name in enumerate(SUPPORT[:2])}
-    right = SIDES.index("right")
+    shooting = 1
     feet = np.zeros((n, 2))
     board_hit = rim_hit = body_hit = floor_hit = self_hit = False
+    board_tick = rim_tick = None
     guard = 0.0
     guard_peak_n = np.zeros((n if record else 0, len(SIDES)))
     impulses = None
@@ -286,7 +298,7 @@ def shoot(
                         if tip:
                             if (
                                 record
-                                and side == right
+                                and side == shooting
                                 and digit in pair
                                 and force[idx] > EPS_N
                             ):
@@ -302,8 +314,12 @@ def shoot(
                                 )
                             distal_n[i, side, digit] += force[idx]
                     elif other in rim:
+                        if not rim_hit:
+                            rim_tick = i
                         rim_hit = True
                     elif other == board:
+                        if not board_hit:
+                            board_tick = i
                         board_hit = True
                     elif other != floor:
                         body_hit = True
@@ -369,6 +385,8 @@ def shoot(
         peak_guard_n=float(guard),
         min_foot_load_n=float(feet.min()),
     )
+    if court_events:
+        result.update(first_board_tick=board_tick, first_rim_tick=rim_tick)
     if impulses is not None:
         result["momentum"] = impulses.check(states, substeps, regions, release)
     if net is not None:

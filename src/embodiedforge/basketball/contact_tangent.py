@@ -27,6 +27,10 @@ from .scene import MULTI_FINGER, SIDES, SOLES, launch_pairs, shot_form
 _CHUNK = 16
 
 
+class ContactEquilibriumError(ArithmeticError):
+    """The active contact equations do not explain the native solver step."""
+
+
 @dataclass(frozen=True)
 class ContactSeries:
     """Rows are aligned with pre-step states. Axis 1 is left, right.
@@ -167,7 +171,9 @@ class _StepMap:
     def linearize(self, inputs, *params):
         *outputs, residual = self.mapped(inputs.T, *params)
         if not np.max(np.abs(residual.full())) < 1e-4:
-            raise ArithmeticError("Launch equilibrium mismatch in forward sensitivity")
+            raise ContactEquilibriumError(
+                "Launch equilibrium mismatch in forward sensitivity"
+            )
         n, width = self.shape
         for value, block, columns in zip(
             outputs, self.blocks, self.indices, strict=True
