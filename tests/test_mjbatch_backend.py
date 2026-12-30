@@ -1,7 +1,9 @@
 """Runs under unittest in the isolated mjbatch env and under the core pytest suite."""
 
 import importlib.util
+import os
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -9,6 +11,17 @@ from embodiedforge import Config, VectorEnv
 from embodiedforge.backends.mjbatch import MjbatchPhysics
 from embodiedforge.backends.physics import MujocoPhysics
 from embodiedforge.core import SceneSpec
+
+
+class ThreadBudgetTests(unittest.TestCase):
+    def test_explicit_budget_for_registry_and_direct_construction(self):
+        with patch.dict(os.environ, EMBODIEDFORGE_MJBATCH_THREADS="2"):
+            self.assertEqual(MjbatchPhysics().num_threads, 2)
+            self.assertEqual(MjbatchPhysics(num_threads=1).num_threads, 1)
+        for invalid in ("", "0", "-1", "1.2"):
+            with patch.dict(os.environ, EMBODIEDFORGE_MJBATCH_THREADS=invalid):
+                with self.assertRaisesRegex(ValueError, "MJBATCH_THREADS"):
+                    MjbatchPhysics()
 
 
 @unittest.skipUnless(

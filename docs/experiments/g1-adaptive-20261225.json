@@ -1,0 +1,963 @@
+{
+  "experiment": "g1-adaptive-20261225",
+  "form": "adaptive",
+  "control_period_s": 0.002,
+  "score_steps": 950,
+  "manifest_sha256": "ad3072d4035cb7408ceade5ce3604299ba05eb4f715b01fc9747046cf4165eed",
+  "previous_manifest_sha256": "f6b3dca871ec526b89b263b56bd6a362294b98ac453c375cf4911ec7248281f2",
+  "archive": {
+    "filename": "EmbodiedForge-G1-Adaptive-linux-x86_64-py312.zip",
+    "sha256": "41b2945e581d22891e747f140272215dbd80c23dbdd76cfe06d3526e249cff06",
+    "bytes": 157735325,
+    "files": 90
+  },
+  "claim_scope": "simulation_only",
+  "multi_digit_threshold_n": 0.1,
+  "paired_hand_statistics": {
+    "cupped": {
+      "shots": 384,
+      "shots_starting_before_both_hands_load": 281,
+      "left": {
+        "two_plus_ms": {
+          "min": 276,
+          "median": 408.0,
+          "max": 462
+        },
+        "three_plus_ms": {
+          "min": 36,
+          "median": 192.0,
+          "max": 288
+        },
+        "peak_n": {
+          "min": 17.58357074172863,
+          "median": 20.90756100089478,
+          "max": 36.74409420287208
+        },
+        "first_load_ms": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 12.0
+        },
+        "release_ms": {
+          "min": 466.0,
+          "median": 482.0,
+          "max": 496.0
+        }
+      },
+      "right": {
+        "two_plus_ms": {
+          "min": 256,
+          "median": 354.0,
+          "max": 432
+        },
+        "three_plus_ms": {
+          "min": 0,
+          "median": 82.0,
+          "max": 162
+        },
+        "peak_n": {
+          "min": 43.555030827087734,
+          "median": 57.981229571537895,
+          "max": 67.45719923514662
+        },
+        "first_load_ms": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 14.0
+        },
+        "release_ms": {
+          "min": 528.0,
+          "median": 540.0,
+          "max": 554.0
+        }
+      }
+    },
+    "adaptive": {
+      "shots": 384,
+      "shots_starting_before_both_hands_load": 281,
+      "left": {
+        "two_plus_ms": {
+          "min": 456,
+          "median": 474.0,
+          "max": 490
+        },
+        "three_plus_ms": {
+          "min": 90,
+          "median": 266.0,
+          "max": 348
+        },
+        "peak_n": {
+          "min": 21.84031915280529,
+          "median": 22.43509526346027,
+          "max": 33.56781481533389
+        },
+        "first_load_ms": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 12.0
+        },
+        "release_ms": {
+          "min": 484.0,
+          "median": 496.0,
+          "max": 506.0
+        }
+      },
+      "right": {
+        "two_plus_ms": {
+          "min": 372,
+          "median": 420.0,
+          "max": 444
+        },
+        "three_plus_ms": {
+          "min": 4,
+          "median": 156.0,
+          "max": 208
+        },
+        "peak_n": {
+          "min": 39.524059204553026,
+          "median": 49.47397695608798,
+          "max": 61.13502684249028
+        },
+        "first_load_ms": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 14.0
+        },
+        "release_ms": {
+          "min": 528.0,
+          "median": 538.0,
+          "max": 550.0
+        }
+      }
+    },
+    "fixed_history": {
+      "shots": 384,
+      "shots_starting_before_both_hands_load": 281,
+      "left": {
+        "two_plus_ms": {
+          "min": 456,
+          "median": 474.0,
+          "max": 490
+        },
+        "three_plus_ms": {
+          "min": 90,
+          "median": 266.0,
+          "max": 348
+        },
+        "peak_n": {
+          "min": 21.84031915280529,
+          "median": 22.48982185860463,
+          "max": 33.56781481533389
+        },
+        "first_load_ms": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 12.0
+        },
+        "release_ms": {
+          "min": 484.0,
+          "median": 496.0,
+          "max": 506.0
+        }
+      },
+      "right": {
+        "two_plus_ms": {
+          "min": 372,
+          "median": 420.0,
+          "max": 444
+        },
+        "three_plus_ms": {
+          "min": 4,
+          "median": 156.0,
+          "max": 208
+        },
+        "peak_n": {
+          "min": 39.43236819024279,
+          "median": 49.41063054091402,
+          "max": 62.291636076357115
+        },
+        "first_load_ms": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 14.0
+        },
+        "release_ms": {
+          "min": 528.0,
+          "median": 538.0,
+          "max": 550.0
+        }
+      }
+    }
+  },
+  "contact_example": {
+    "friction": 0.75,
+    "mass_kg": 0.605,
+    "distance_m": 2.6,
+    "dt_s": 0.002,
+    "mujoco": "3.11.0",
+    "cupped": {
+      "policy_sha256": "a0db431589e42c90ddc2f33925e7d9912768cc1321b4e7579e1fabdff86cdcd8",
+      "court_sha256": "3709f3ded6e42d1a9f67d014a215d6b1aac1bc47023374460352ffc859181079",
+      "metrics": {
+        "name": "center",
+        "distance": 2.6,
+        "angle": 0.0,
+        "aim_error": 0.0,
+        "made": false,
+        "swish": false,
+        "rim_contact": true,
+        "board_contact": true,
+        "radial_cm": 37.0853154059615,
+        "clearance_lower_mm": -1.0674907366190691,
+        "release_height_m": 1.5413981665939107,
+        "release_speed_m_s": 6.95171615888921,
+        "backspin_rad_s": 6.948741701135751,
+        "free_radial_cm": 78.23674552557775,
+        "release_s": 0.532,
+        "apex_m": 3.3730722821615764,
+        "foot_slip_mm": 6.817178803984161,
+        "foot_min_n": 23.660283235236832,
+        "hand_peak_n": 63.214129800285136,
+        "hands": {
+          "left": {
+            "first_load_s": 0.0,
+            "last_load_s": 0.468,
+            "normal_impulse_ns": 3.803224516106298,
+            "peak_n": 31.904378879736026,
+            "min_palm_cos": 0.7682633536031686,
+            "min_finger_up": 0.2456715777432627,
+            "backside_steps": 0,
+            "contact_breaks": 5,
+            "max_wrist_bend_deg": 74.33113199087634,
+            "guard_contact_steps": 5,
+            "guard_peak_n": 30.491669128248837,
+            "region_impulse_ns": {
+              "middle": 1.0652056996180923,
+              "index": 0.9401394962301951,
+              "ring": 1.076110406336075,
+              "little": 0.7217689139219352,
+              "thumb": 0.0,
+              "palm": 0.0
+            },
+            "multi_finger_steps": 165,
+            "three_finger_steps": 103
+          },
+          "right": {
+            "first_load_s": 0.0,
+            "last_load_s": 0.532,
+            "normal_impulse_ns": 5.955723738551319,
+            "peak_n": 63.214129800285136,
+            "min_palm_cos": 0.7506517151533472,
+            "min_finger_up": 0.6744705555409742,
+            "backside_steps": 0,
+            "contact_breaks": 0,
+            "max_wrist_bend_deg": 78.91062109131158,
+            "guard_contact_steps": 0,
+            "guard_peak_n": 0.0,
+            "region_impulse_ns": {
+              "middle": 4.741058830062676,
+              "index": 0.18040904651176592,
+              "ring": 0.6106418504341268,
+              "little": 0.42361401154275063,
+              "thumb": 0.0,
+              "palm": 0.0
+            },
+            "multi_finger_steps": 150,
+            "three_finger_steps": 45
+          },
+          "guide_lead_ms": 64.0
+        },
+        "first_loaded_s": 0.0,
+        "unloaded_steps": 0,
+        "min_body_separation_mm": 7.442587881498472,
+        "tilt_deg": 10.610153943496917,
+        "self_contact": false,
+        "unexpected_body_contact": true,
+        "joint_margin_rad": 0.1404243167517567,
+        "speed_fraction": 0.8431181364956243,
+        "peak_speed_joint": "right_wrist_pitch",
+        "peak_speed_s": 0.542,
+        "torque_fraction": 1.0,
+        "longest_saturation_ms": 64.0,
+        "longest_saturation_joint": "right_wrist_yaw",
+        "saturated_joints": 1,
+        "peak_demand_fraction": 1.624625717306389,
+        "peak_demand_joint": "right_wrist_yaw",
+        "peak_demand_s": 0.526,
+        "motion_valid": false,
+        "motion_violations": [
+          "unexpected_body_contact"
+        ],
+        "max_correction_rad": 0.0,
+        "tail_base_speed_m_s": 0.019579503569817434,
+        "tail_base_rate_rad_s": 0.014114371747338914,
+        "tail_arm_rate_rad_s": 0.009515257148657004,
+        "min_arm_torso_gap_mm": 12.904216336672519,
+        "closest_arm_geom": "right_shoulder_yaw_collision",
+        "closest_arm_s": 0.484,
+        "follow_ms": {
+          "80": {
+            "left": {
+              "wrist_height_m": 1.4635980388991423,
+              "pad_height_m": 1.6374090971368005,
+              "pad_elevation_deg": 82.00813907274112
+            },
+            "right": {
+              "wrist_height_m": 1.4288896990074837,
+              "pad_height_m": 1.5099141174967254,
+              "pad_elevation_deg": 27.49274606221287
+            }
+          },
+          "120": {
+            "left": {
+              "wrist_height_m": 1.4473684247857772,
+              "pad_height_m": 1.611852693746023,
+              "pad_elevation_deg": 69.57806646793067
+            },
+            "right": {
+              "wrist_height_m": 1.4175241665206733,
+              "pad_height_m": 1.4445303254291524,
+              "pad_elevation_deg": 8.851120035697804
+            }
+          },
+          "250": {
+            "left": {
+              "wrist_height_m": 1.3636481124015838,
+              "pad_height_m": 1.4871671978281547,
+              "pad_elevation_deg": 44.728607126750745
+            },
+            "right": {
+              "wrist_height_m": 1.3877716134308946,
+              "pad_height_m": 1.3443593829034237,
+              "pad_elevation_deg": -14.32022273906468
+            }
+          },
+          "550": {
+            "left": {
+              "wrist_height_m": 1.3561683709247412,
+              "pad_height_m": 1.4760638848006855,
+              "pad_elevation_deg": 43.08669692048025
+            },
+            "right": {
+              "wrist_height_m": 1.3877400169547531,
+              "pad_height_m": 1.3436507270873683,
+              "pad_elevation_deg": -14.548447984068453
+            }
+          }
+        },
+        "right_hand_turn": {
+          "below_wrist_ms": 142,
+          "peak_downward_deg_s": 1077.4332954191834,
+          "peak_end_ms": 14
+        }
+      },
+      "left": {
+        "breaks_ms": [
+          [
+            418,
+            420
+          ],
+          [
+            426,
+            428
+          ],
+          [
+            434,
+            436
+          ],
+          [
+            452,
+            454
+          ],
+          [
+            462,
+            466
+          ]
+        ],
+        "housing_ticks_ms": [
+          472,
+          474,
+          476,
+          478,
+          480
+        ],
+        "min_housing_gap_mm": -1.092907089279834,
+        "two_or_more_ms": 330
+      },
+      "right": {
+        "breaks_ms": [],
+        "housing_ticks_ms": [],
+        "min_housing_gap_mm": 2.8019882578510966,
+        "two_or_more_ms": 300
+      }
+    },
+    "adaptive": {
+      "policy_sha256": "a1b944be63a0e911f029548eb63a9421123a108aef674adfffe3dc1f70785dac",
+      "court_sha256": "fbb8add6d9587859f21bfe6dc66389325bf048009ced8e3dbea41ad7d6154d7d",
+      "metrics": {
+        "name": "center",
+        "distance": 2.6,
+        "angle": 0.0,
+        "aim_error": 0.0,
+        "made": true,
+        "swish": true,
+        "rim_contact": false,
+        "board_contact": false,
+        "radial_cm": 0.3746815239705949,
+        "clearance_lower_mm": 40.58361136035727,
+        "release_height_m": 1.5437310901442993,
+        "release_speed_m_s": 6.661800160147328,
+        "backspin_rad_s": 14.473540953211359,
+        "free_radial_cm": 0.37497392751548403,
+        "release_s": 0.528,
+        "apex_m": 3.4643970370892276,
+        "foot_slip_mm": 6.032288190601818,
+        "foot_min_n": 26.031811178343915,
+        "hand_peak_n": 55.74008181636728,
+        "hands": {
+          "left": {
+            "first_load_s": 0.0,
+            "last_load_s": 0.486,
+            "normal_impulse_ns": 5.005747936842217,
+            "peak_n": 22.635780434058066,
+            "min_palm_cos": 0.7717228325810372,
+            "min_finger_up": 0.23757118131017374,
+            "backside_steps": 0,
+            "contact_breaks": 0,
+            "max_wrist_bend_deg": 74.33254897397516,
+            "guard_contact_steps": 0,
+            "guard_peak_n": 0.0,
+            "region_impulse_ns": {
+              "middle": 2.681997984042892,
+              "index": 1.0510145749550477,
+              "ring": 1.0801742181861034,
+              "little": 0.1925611596581723,
+              "thumb": 0.0,
+              "palm": 0.0
+            },
+            "multi_finger_steps": 233,
+            "three_finger_steps": 148
+          },
+          "right": {
+            "first_load_s": 0.0,
+            "last_load_s": 0.528,
+            "normal_impulse_ns": 6.977789656874617,
+            "peak_n": 49.15650405770645,
+            "min_palm_cos": 0.4212317290537474,
+            "min_finger_up": 0.6751163555021428,
+            "backside_steps": 0,
+            "contact_breaks": 0,
+            "max_wrist_bend_deg": 79.1803111634878,
+            "guard_contact_steps": 0,
+            "guard_peak_n": 0.0,
+            "region_impulse_ns": {
+              "middle": 5.610998495516238,
+              "index": 0.5363450948691708,
+              "ring": 0.8304460664892097,
+              "little": 0.0,
+              "thumb": 0.0,
+              "palm": 0.0
+            },
+            "multi_finger_steps": 206,
+            "three_finger_steps": 80
+          },
+          "guide_lead_ms": 42.0
+        },
+        "first_loaded_s": 0.0,
+        "unloaded_steps": 0,
+        "min_body_separation_mm": 16.128208553361624,
+        "tilt_deg": 14.587179674999536,
+        "self_contact": false,
+        "unexpected_body_contact": false,
+        "joint_margin_rad": 0.138033446334221,
+        "speed_fraction": 0.7981374813378896,
+        "peak_speed_joint": "right_wrist_pitch",
+        "peak_speed_s": 0.538,
+        "torque_fraction": 0.8620985967698402,
+        "longest_saturation_ms": 0.0,
+        "longest_saturation_joint": null,
+        "saturated_joints": 0,
+        "peak_demand_fraction": 0.8620985967698405,
+        "peak_demand_joint": "left_wrist_yaw",
+        "peak_demand_s": 0.384,
+        "motion_valid": true,
+        "motion_violations": [],
+        "max_correction_rad": 0.0,
+        "tail_base_speed_m_s": 0.03258536626681341,
+        "tail_base_rate_rad_s": 0.044418677422719245,
+        "tail_arm_rate_rad_s": 0.012503095492660347,
+        "min_arm_torso_gap_mm": 10.678813103077806,
+        "closest_arm_geom": "right_shoulder_yaw_collision",
+        "closest_arm_s": 0.47600000000000003,
+        "follow_ms": {
+          "80": {
+            "left": {
+              "wrist_height_m": 1.4618620650249892,
+              "pad_height_m": 1.6356734156192805,
+              "pad_elevation_deg": 82.00882554350402
+            },
+            "right": {
+              "wrist_height_m": 1.4304168507130373,
+              "pad_height_m": 1.5175135487784064,
+              "pad_elevation_deg": 29.75109517723389
+            }
+          },
+          "120": {
+            "left": {
+              "wrist_height_m": 1.4470623111621077,
+              "pad_height_m": 1.6114546440740662,
+              "pad_elevation_deg": 69.49222829455574
+            },
+            "right": {
+              "wrist_height_m": 1.4199483553704704,
+              "pad_height_m": 1.453022655875528,
+              "pad_elevation_deg": 10.861799121195519
+            }
+          },
+          "250": {
+            "left": {
+              "wrist_height_m": 1.3645330420515995,
+              "pad_height_m": 1.48808016556921,
+              "pad_elevation_deg": 44.741491730834554
+            },
+            "right": {
+              "wrist_height_m": 1.3837090125192155,
+              "pad_height_m": 1.3383855104929152,
+              "pad_elevation_deg": -14.965090758262983
+            }
+          },
+          "550": {
+            "left": {
+              "wrist_height_m": 1.350122236508208,
+              "pad_height_m": 1.467354407551311,
+              "pad_elevation_deg": 41.9074891442244
+            },
+            "right": {
+              "wrist_height_m": 1.3823796042365433,
+              "pad_height_m": 1.3345775218471547,
+              "pad_elevation_deg": -15.80428324990452
+            }
+          }
+        },
+        "right_hand_turn": {
+          "below_wrist_ms": 146,
+          "peak_downward_deg_s": 954.1335528871855,
+          "peak_end_ms": 12
+        }
+      },
+      "left": {
+        "breaks_ms": [],
+        "housing_ticks_ms": [],
+        "min_housing_gap_mm": 6.303121317596045,
+        "two_or_more_ms": 466
+      },
+      "right": {
+        "breaks_ms": [],
+        "housing_ticks_ms": [],
+        "min_housing_gap_mm": 5.9956639758467665,
+        "two_or_more_ms": 412
+      }
+    },
+    "poses_sha256": "376e7827b5db3d8af54ed4554066a416da24ae8115f5c383189ea075a7d57548",
+    "contact_sha256": "d9716704a3a214c222b26c8320d4574006f666f4c999184e576ba8c1c024ca09"
+  },
+  "simulation_only": true,
+  "policy_sha256": "a1b944be63a0e911f029548eb63a9421123a108aef674adfffe3dc1f70785dac",
+  "checkpoint_sha256": "c6a253cef28fb1c914864254071f3fd7151473ca25fc79e5c6038912ebd5f155",
+  "motion_sha256": "f8b7c5a461b5bf7a806aed4d6b766e7bb4f8ef650c2841775c3c8296e762e792",
+  "recordings_sha256": "42f3b4056ee654f0ac48064170bb18c9f13baa5eb59812848ed4b6766e9331ee",
+  "parity_probes": 45,
+  "max_delta_rad": 1.1875198655530994e-06,
+  "inference": {
+    "calls": 200,
+    "median_ms": 0.037386,
+    "p95_ms": 0.038695049999999995,
+    "max_ms": 0.04231,
+    "lead_ms": 16.0
+  },
+  "checks": {
+    "audit-310": {
+      "passed": true,
+      "physics": "mujoco",
+      "shots": 16,
+      "max_ball_position_delta_m": 2.6714636623945656e-08,
+      "max_net_coordinate_delta_m": 7.01692501797746e-06,
+      "max_control_rad": 0.0,
+      "mujoco": "3.10.0"
+    },
+    "audit-native310": {
+      "passed": true,
+      "physics": "mujoco",
+      "shots": 16,
+      "max_ball_position_delta_m": 0.0,
+      "max_net_coordinate_delta_m": 1.1920916920260538e-07,
+      "max_control_rad": 0.0,
+      "mujoco": "3.10.0"
+    },
+    "audit-mujoco": {
+      "passed": true,
+      "physics": "mujoco",
+      "shots": 16,
+      "max_ball_position_delta_m": 0.0,
+      "max_net_coordinate_delta_m": 1.1920858522529443e-07,
+      "max_control_rad": 0.0,
+      "mujoco": "3.11.0"
+    },
+    "audit-batch": {
+      "passed": true,
+      "physics": "mjbatch",
+      "shots": 16,
+      "max_ball_position_delta_m": 0.0,
+      "max_net_coordinate_delta_m": 1.1920858522529443e-07,
+      "max_control_rad": 0.0,
+      "mujoco": "3.11.0"
+    },
+    "gradcheck-base": {
+      "passed": true,
+      "horizon": 84
+    },
+    "gradcheck-mujoco": {
+      "passed": true,
+      "horizon": 84
+    },
+    "gradcheck-mjbatch": {
+      "passed": true,
+      "horizon": 84
+    }
+  },
+  "groups": {
+    "arena": {
+      "seed": 42,
+      "scenarios": [
+        "policy"
+      ],
+      "shots": 16,
+      "made": 16,
+      "valid_swishes": 16,
+      "shots_with_guard_load": 0,
+      "shots_with_saturation": 0,
+      "max_radial_cm": 0.6739324643343629,
+      "max_hand_contact_breaks": 0,
+      "max_first_hand_load_ms": 0.0
+    },
+    "generalization": {
+      "seed": 165246,
+      "scenarios": [
+        "holdout"
+      ],
+      "shots": 256,
+      "made": 256,
+      "valid_swishes": 256,
+      "shots_with_guard_load": 0,
+      "shots_with_saturation": 0,
+      "max_radial_cm": 1.0578760685971222,
+      "max_hand_contact_breaks": 0,
+      "max_first_hand_load_ms": 0.0
+    },
+    "stress": {
+      "seed": 71261,
+      "scenarios": [
+        "placement",
+        "light",
+        "heavy",
+        "low_friction",
+        "high_friction",
+        "delay",
+        "noise",
+        "combined_noise",
+        "combined"
+      ],
+      "shots": 432,
+      "made": 432,
+      "valid_swishes": 432,
+      "shots_with_guard_load": 0,
+      "shots_with_saturation": 0,
+      "max_radial_cm": 3.839908878246962,
+      "max_hand_contact_breaks": 0,
+      "max_first_hand_load_ms": 12.0
+    },
+    "limits": {
+      "seed": 120359,
+      "scenarios": [
+        "encoder_medium",
+        "encoder_high",
+        "coarse_sensors",
+        "delay_6ms",
+        "delay_14ms",
+        "delay_20ms",
+        "grip_4mm",
+        "grip_5mm",
+        "grip_6mm",
+        "grip_combined",
+        "yaw_4deg"
+      ],
+      "shots": 1056,
+      "made": 1056,
+      "valid_swishes": 1056,
+      "shots_with_guard_load": 0,
+      "shots_with_saturation": 0,
+      "max_radial_cm": 5.687871294338452,
+      "max_hand_contact_breaks": 0,
+      "max_first_hand_load_ms": 18.000000000000004
+    },
+    "drives": {
+      "seed": 703505,
+      "scenarios": [
+        "arm_kp_low",
+        "arm_kp_high",
+        "arm_kv_low",
+        "arm_kv_high",
+        "arm_damping",
+        "arm_limit",
+        "arm_mass_low",
+        "arm_mass_high",
+        "arm_inertia_low",
+        "arm_inertia_high",
+        "arm_combined"
+      ],
+      "shots": 352,
+      "made": 352,
+      "valid_swishes": 329,
+      "shots_with_guard_load": 0,
+      "shots_with_saturation": 0,
+      "max_radial_cm": 10.65486242025082,
+      "max_hand_contact_breaks": 0,
+      "max_first_hand_load_ms": 12.0
+    }
+  },
+  "paired": {
+    "seed": 870217,
+    "trials": 384,
+    "mujoco": "3.11.0",
+    "shots_sha256": "38b9db3179bb24ddab268df31dc902b0e1ad8679b9c73608177d1c3e8dffe8d8",
+    "court": "original",
+    "cupped": {
+      "policy_sha256": "a0db431589e42c90ddc2f33925e7d9912768cc1321b4e7579e1fabdff86cdcd8",
+      "shots": 384,
+      "made": 125,
+      "swishes": 39,
+      "rim_contacts": 280,
+      "board_contacts": 122,
+      "motion_valid": 344,
+      "motion_violations": {
+        "unexpected_body_contact": 40
+      },
+      "valid_swishes": 39,
+      "crossings": 342,
+      "mean_radial_cm": 31.025607718811113,
+      "p95_radial_cm": 71.81237476917671,
+      "max_radial_cm": 92.96285786322372,
+      "free_crossings": 384,
+      "mean_free_radial_cm": 34.472789410100766,
+      "mean_backspin_rad_s": 15.555588905856675,
+      "min_clearance_lower_mm": -8.859599229667097,
+      "min_joint_margin_rad": 0.12975242907731954,
+      "min_body_separation_mm": 6.728845375412698,
+      "min_arm_torso_gap_mm": 12.025890976647997,
+      "max_foot_slip_mm": 9.237397600213272,
+      "min_foot_load_n": 12.10235742930439,
+      "max_tilt_deg": 10.611711189879092,
+      "max_speed_fraction": 0.8634114437011488,
+      "peak_speed_joint": "right_wrist_pitch",
+      "max_torque_fraction": 1.0,
+      "max_demand_fraction": 2.9417568428063285,
+      "shots_with_saturation": 113,
+      "valid_swishes_without_saturation": 39,
+      "longest_saturation_ms": 78.0,
+      "longest_saturation_joint": "right_wrist_yaw",
+      "max_unloaded_steps": 0,
+      "both_hands_loaded": 384,
+      "min_guide_lead_ms": 48.0,
+      "max_guide_lead_ms": 70.0,
+      "backside_steps": 0,
+      "max_wrist_bend_deg": 78.94892196903251,
+      "min_palm_cos": 0.17041189447592223,
+      "max_hand_contact_breaks": 10,
+      "max_first_hand_load_ms": 14.0,
+      "shots_with_guard_load": 40,
+      "max_guard_load_n": 86.4485415273006,
+      "max_correction_rad": 0.0,
+      "max_tail_base_speed_m_s": 0.03452849023583005,
+      "max_tail_base_rate_rad_s": 0.06065422800792876,
+      "max_tail_arm_rate_rad_s": 0.010009570657088821,
+      "shots_with_contact_breaks": 80,
+      "max_state_error": 0.0
+    },
+    "adaptive": {
+      "policy_sha256": "a1b944be63a0e911f029548eb63a9421123a108aef674adfffe3dc1f70785dac",
+      "shots": 384,
+      "made": 384,
+      "swishes": 384,
+      "rim_contacts": 0,
+      "board_contacts": 0,
+      "motion_valid": 384,
+      "motion_violations": {},
+      "valid_swishes": 384,
+      "crossings": 384,
+      "mean_radial_cm": 0.7374378616654212,
+      "p95_radial_cm": 1.7489045321965115,
+      "max_radial_cm": 3.0288799980274135,
+      "free_crossings": 384,
+      "mean_free_radial_cm": 0.7374698675841502,
+      "mean_backspin_rad_s": 14.536410641497739,
+      "min_clearance_lower_mm": 13.700531073581212,
+      "min_joint_margin_rad": 0.12180439084216976,
+      "min_body_separation_mm": 12.97512313554601,
+      "min_arm_torso_gap_mm": 9.149230002082204,
+      "max_foot_slip_mm": 8.262287887861504,
+      "min_foot_load_n": 19.277337987590016,
+      "max_tilt_deg": 14.619640319264061,
+      "max_speed_fraction": 0.8956747616945915,
+      "peak_speed_joint": "right_elbow",
+      "max_torque_fraction": 0.9327400330460491,
+      "max_demand_fraction": 0.9327400330460491,
+      "shots_with_saturation": 0,
+      "valid_swishes_without_saturation": 384,
+      "longest_saturation_ms": 0.0,
+      "longest_saturation_joint": null,
+      "max_unloaded_steps": 0,
+      "both_hands_loaded": 384,
+      "min_guide_lead_ms": 42.0,
+      "max_guide_lead_ms": 46.0,
+      "backside_steps": 0,
+      "max_wrist_bend_deg": 79.21847477941778,
+      "min_palm_cos": 0.3088669133582855,
+      "max_hand_contact_breaks": 0,
+      "max_first_hand_load_ms": 14.0,
+      "shots_with_guard_load": 0,
+      "max_guard_load_n": 0.0,
+      "max_correction_rad": 0.0,
+      "max_tail_base_speed_m_s": 0.036930166202244666,
+      "max_tail_base_rate_rad_s": 0.05914983942718265,
+      "max_tail_arm_rate_rad_s": 0.012643744134049409,
+      "shots_with_contact_breaks": 0,
+      "max_state_error": 0.0
+    }
+  },
+  "fixed_history": {
+    "shots": 384,
+    "made": 369,
+    "swishes": 214,
+    "rim_contacts": 170,
+    "board_contacts": 0,
+    "motion_valid": 384,
+    "motion_violations": {},
+    "valid_swishes": 214,
+    "crossings": 375,
+    "mean_radial_cm": 6.099473085963601,
+    "p95_radial_cm": 10.526781626623206,
+    "max_radial_cm": 37.438800489086205,
+    "free_crossings": 384,
+    "mean_free_radial_cm": 6.6974627006401635,
+    "mean_backspin_rad_s": 14.555586157566514,
+    "min_clearance_lower_mm": -7.8877911629940645,
+    "min_joint_margin_rad": 0.12702389292406369,
+    "min_body_separation_mm": 12.97512313554601,
+    "min_arm_torso_gap_mm": 9.252627304596,
+    "max_foot_slip_mm": 8.129473629766956,
+    "min_foot_load_n": 20.94896728428593,
+    "max_tilt_deg": 14.61980716074547,
+    "max_speed_fraction": 0.8577998082061322,
+    "peak_speed_joint": "right_elbow",
+    "max_torque_fraction": 0.9402203901080105,
+    "max_demand_fraction": 0.9402203901080105,
+    "shots_with_saturation": 0,
+    "valid_swishes_without_saturation": 214,
+    "longest_saturation_ms": 0.0,
+    "longest_saturation_joint": null,
+    "max_unloaded_steps": 0,
+    "both_hands_loaded": 384,
+    "min_guide_lead_ms": 42.0,
+    "max_guide_lead_ms": 46.0,
+    "backside_steps": 0,
+    "max_wrist_bend_deg": 79.21847477941778,
+    "min_palm_cos": 0.304073516168393,
+    "max_hand_contact_breaks": 0,
+    "max_first_hand_load_ms": 14.0,
+    "shots_with_guard_load": 0,
+    "max_guard_load_n": 0.0,
+    "max_correction_rad": 0.0,
+    "max_tail_base_speed_m_s": 0.03716348781391444,
+    "max_tail_base_rate_rad_s": 0.06104974803523945,
+    "max_tail_arm_rate_rad_s": 0.01264383185741361,
+    "shots_with_contact_breaks": 0,
+    "max_state_error": 0.0
+  },
+  "surfaces": {
+    "points": {
+      "source": "42f3b4056ee654f0ac48064170bb18c9f13baa5eb59812848ed4b6766e9331ee",
+      "left": {
+        "loaded_steps": 3880,
+        "contacts": 9908,
+        "min_signed_gap_mm": -1.544987929925898,
+        "max_signed_gap_mm": 0.036923046453862796,
+        "p95_contact_distance_mm": 1.2049075472597657,
+        "max_contact_distance_mm": 1.5406777720188969
+      },
+      "right": {
+        "loaded_steps": 4224,
+        "contacts": 8816,
+        "min_signed_gap_mm": -1.9269949187991493,
+        "max_signed_gap_mm": -0.3587319301779496,
+        "p95_contact_distance_mm": 1.604647601534833,
+        "max_contact_distance_mm": 1.9080081667645907
+      }
+    },
+    "comparison/mesh": {
+      "source": "376e7827b5db3d8af54ed4554066a416da24ae8115f5c383189ea075a7d57548",
+      "left": {
+        "loaded_steps": 243,
+        "contacts": 624,
+        "min_signed_gap_mm": -1.5445288953660208,
+        "max_signed_gap_mm": -0.039879273307091845,
+        "p95_contact_distance_mm": 1.1832427330305266,
+        "max_contact_distance_mm": 1.5387680842677691
+      },
+      "right": {
+        "loaded_steps": 264,
+        "contacts": 551,
+        "min_signed_gap_mm": -1.8777882807377577,
+        "max_signed_gap_mm": -0.3634230984921605,
+        "p95_contact_distance_mm": 1.6136018111424937,
+        "max_contact_distance_mm": 1.858241621094808
+      }
+    }
+  },
+  "videos": {
+    "comparison": {
+      "codec_name": "h264",
+      "width": 1920,
+      "height": 1080,
+      "avg_frame_rate": "50/1",
+      "duration": "16.060000",
+      "nb_frames": "803",
+      "sha256": "481a751ea2d5263605a4f124ed21be2c6680f6237abb42c370526c0fe7117c25"
+    },
+    "realtime": {
+      "codec_name": "h264",
+      "width": 1920,
+      "height": 1080,
+      "avg_frame_rate": "50/1",
+      "duration": "11.400000",
+      "nb_frames": "570",
+      "sha256": "86db1c36edaf697812aaece14bbe5248891b907e0bad0119690db5b4a6e17e32"
+    },
+    "film": {
+      "codec_name": "h264",
+      "width": 1920,
+      "height": 1080,
+      "avg_frame_rate": "50/1",
+      "duration": "26.000000",
+      "nb_frames": "1300",
+      "sha256": "b2290824ebbf38b6ca16a121f7690561e9940e9e6b31bda65308faec7927d80e"
+    }
+  },
+  "comparison": {
+    "poses_sha256": "376e7827b5db3d8af54ed4554066a416da24ae8115f5c383189ea075a7d57548",
+    "contact_sha256": "d9716704a3a214c222b26c8320d4574006f666f4c999184e576ba8c1c024ca09",
+    "mass_kg": 0.605,
+    "friction": 0.75,
+    "distance_m": 2.6,
+    "dt_s": 0.002
+  }
+}

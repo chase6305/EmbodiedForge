@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 投篮 · 离球连续性</title>
+<style>
+:root{color-scheme:dark;--paper:#0b151e;--panel:#10212e;--edge:#263b49;--fg:#f0f7fc;--dim:#a9bbc7;--old:#ffb77e;--new:#63e4ce}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--fg);font:15px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1130px,94%);margin:0 auto;padding:32px 0}
+header,.spread,nav,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{color:var(--dim);font-size:13px;letter-spacing:.06em;padding-bottom:17px;border-bottom:1px solid var(--edge)}
+mark{background:transparent;color:var(--new);font-weight:750;margin-right:13px}
+h1{font-size:clamp(23px,3.1vw,34px);line-height:1.3;margin:22px 0 8px}
+p{margin:0;color:var(--dim)}h2{font-size:17px;margin:0}
+.summary,.readout{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:19px 0}
+article,.plot{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:17px 21px}
+.previous{--c:var(--old)}.current{--c:var(--new)}
+.tag{color:var(--c);font-weight:700}.tag:before{content:"";display:inline-block;background:currentColor;width:.62em;height:.62em;margin-right:8px;border-radius:50%}
+b{font-size:clamp(20px,2.8vw,29px);line-height:1.2;letter-spacing:-.02em}
+article small,.minor,footer{font-size:13px;color:var(--dim)}
+button,select{font:inherit;font-size:14px;color:inherit;border:1px solid #3d5666;background:#142936;border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover,select:hover{border-color:var(--new)}
+button:disabled{opacity:.3;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+nav{margin-bottom:13px}nav>div,nav label,.step{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.legend{justify-content:flex-start;font-size:14px}
+.plot .spread{gap:7px}
+#graph{width:100%;display:block;height:260px;touch-action:pan-y;cursor:crosshair;margin-top:4px}
+input[type=range]{width:100%;margin:0;accent-color:var(--new);cursor:pointer}
+input[type=range]::-webkit-slider-thumb{height:18px;width:18px}
+.slider{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;align-items:center;gap:16px}
+.step{justify-content:center;margin-top:8px;font-weight:550}
+.step span{font-size:14px;font-weight:400;color:var(--dim)}
+.readout{margin:13px 0}
+.readout article{border-top-color:var(--c)}
+.readout .spread{margin-bottom:11px;align-items:baseline}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;margin:0}
+dd{margin:0;text-align:right}dt{color:var(--dim)}
+footer{padding:3px 1px;line-height:1.7}
+@media(max-width:750px){
+ main{padding:15px 0}.summary,.readout{gap:9px;margin:12px 0}
+ article,.plot{padding:12px 13px}.summary .spread{display:grid;gap:3px}
+ .readout{grid-template-columns:1fr}#graph{height:210px}
+ .step{font-size:14px}.step span{display:none}header{font-size:12px}
+ nav{align-items:flex-start;gap:8px}p,button,select{font-size:13px}
+ .summary article small{font-size:12px}.slider{gap:8px}
+ .legend{font-size:13px}h2{font-size:16px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><div><mark>G1</mark>投篮实验　/　离球连续性</div><div>MuJoCo　·　ONNX　·　500 Hz</div></header>
+<h1>指令调远 1 毫米，球路移动多少？</h1>
+<p>固定起手条件和篮筐位置，只调整控制器收到的距离。比较相邻两次出手后，球心下降到篮圈高度时的预计位置。</p>
+<section class="summary" aria-label="全部起手条件的统计" id="summary"></section>
+<nav>
+<label>起手条件 <select id="trial" aria-label="起手条件"></select></label>
+<div><button id="oldPeak">定位上一版最大跳变</button><button id="newPeak">定位本版最大跳变</button></div>
+</nav>
+<section class="plot">
+<div class="spread"><h2>过圈点偏差 <small class="minor">/ 毫米</small></h2>
+<div class="legend"><span class="tag previous">上一版</span><span class="tag current">本版</span>
+<select id="axis" aria-label="过圈点偏差方向"><option value="0">前后偏差</option><option value="1">左右偏差</option></select></div></div>
+<canvas id="graph" role="img" aria-label="过圈点相对请求位置的偏差曲线，可拖动选择相邻的两球"></canvas>
+<div class="slider"><button id="back" aria-label="向前一组">←</button><input type="range" id="scan" min="0" step="1" aria-label="相邻两球的距离偏移"><button id="next" aria-label="向后一组">→</button></div>
+<div class="step" id="step"></div>
+</section>
+<section class="readout" id="readout" aria-live="polite"></section>
+<footer id="notes"></footer>
+</main>
+<script>
+"use strict";
+const data = __SWEEPS__;
+const el = id => document.getElementById(id);
+const x = data.offsets, n=x.length, m=data.distances.length;
+const actors=[["previous","上一版"],["current","本版"]];
+const mm = v => v.toFixed(2);
+const signed = v => v>0?"+"+v:String(v);
+const tag = name => `<span class="tag">${name}</span>`;
+const styles = getComputedStyle(document.documentElement);
+const colors = ["--old","--new"].map(name=>styles.getPropertyValue(name));
+el("summary").innerHTML = actors.map(([key,name]) => `
+ <article class="${key}"><div class="spread">${tag(name)}
+ <div><b>${mm(data[key].peak)}</b> mm</div></div>
+ <small>全组最大位移 · 超过 5 mm 的有 ${data[key].large} 对</small></article>`).join("");
+el("notes").textContent = `共 ${m} 组起手条件，${(m*(n-1)).toLocaleString("zh-CN")} 对相邻距离。横轴为相对该组中心距离的输入偏移，纵轴已扣除指令变化。前方和左侧为正。位移按前后及左右两个分量合成。最后受力指右手各指垫法向力总和超过 0.000001 N 的最后一步。过圈点由自由飞行轨迹推算，未计篮圈或篮网碰撞。`;
+const trial=el("trial"), scan=el("scan"), canvas=el("graph");
+data.distances.forEach((d,i)=>trial.add(new Option(`# ${String(i+1).padStart(2,'0')}　·　${d.toFixed(3)} m`,i)));
+scan.max=n-2;
+function move(k){scan.value=Math.max(0,Math.min(n-2,k));paint()}
+function jump(key){
+ const w=data[key].worst;
+ trial.value=w.trial;
+ el("axis").value=0;
+ move(x.indexOf(w.offsets_mm[0]));
+}
+function draw(i,j){
+ const axis=+el("axis").value;
+ const values=actors.map(([key])=>data[key].xy[i].map((xy,t)=>xy[axis]-(axis?0:x[t])));
+ const w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+ canvas.width=Math.ceil(w*dpr);canvas.height=Math.ceil(h*dpr);
+ const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);
+ const v=values.flat(),lo=Math.min(...v,0),hi=Math.max(...v,0);
+ const step=[0.25,0.5,1,2,3,5,10,15,20,30,50,100,200].find(q=>q*5>=hi-lo)||Math.ceil((hi-lo)/5);
+ const a=Math.floor((lo-0.05*step)/step)*step,b=Math.ceil((hi+0.05*step)/step)*step;
+ const X=t=>48+t*(w-76)/(n-1),Y=u=>12+(b-u)*(h-47)/(b-a);
+ const line=(x1,y1,x2,y2,color,weight=1)=>{
+  ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()
+ };
+ ctx.font="12px system-ui,sans-serif";ctx.fillStyle="#afc4d1";ctx.textAlign="right";ctx.textBaseline="middle";
+ for(let u=a;u<=b+1e-8;u+=step){
+  line(X(0),Y(u),X(n-1),Y(u),u===0?"#567384":"#233d4e");
+  ctx.fillText(signed(+u.toFixed(2)),X(0)-10,Y(u))
+ }
+ ctx.textAlign="center";
+ const divisions=w<510?4:8;
+ for(let t=0;t<=divisions;t++){
+  const r=Math.round(t*(n-1)/divisions);
+  if(t>0&&r===Math.round((t-1)*(n-1)/divisions))continue;
+  ctx.fillText(signed(x[r]),X(r),h-15)
+ }
+ ctx.fillStyle="#dae9fb22";
+ ctx.fillRect(X(j),Y(b),X(j+1)-X(j),Y(a)-Y(b));
+ line(X(j+.5),Y(b),X(j+.5),Y(a),"#d0e6f477");
+ values.forEach((row,r)=>{
+  ctx.strokeStyle=colors[r];ctx.lineWidth=2.25;ctx.lineJoin="round";ctx.beginPath();
+  row.forEach((v,t)=>ctx.lineTo(X(t),Y(v)));ctx.stroke();
+  for(const t of [j,j+1]){
+   ctx.beginPath();ctx.arc(X(t),Y(row[t]),4.3,0,2*Math.PI);
+   ctx.fillStyle=colors[r];ctx.fill();ctx.strokeStyle="#0b151e";ctx.lineWidth=1.5;ctx.stroke()
+  }
+ })
+}
+function paint(){
+ const i=+trial.value,j=+scan.value;
+ el("back").disabled=j===0;el("next").disabled=j===n-2;
+ el("step").innerHTML=`<span>距离偏移</span>${signed(x[j])} → ${signed(x[j+1])} mm　<span>输入距离</span>${(data.distances[i]+x[j]/1000).toFixed(4)} → ${(data.distances[i]+x[j+1]/1000).toFixed(4)} m`;
+ scan.setAttribute("aria-valuetext",el("step").textContent);
+ el("readout").innerHTML=actors.map(([key,name])=>{
+  const f=data[key], [a,b]=f.xy[i].slice(j,j+2);
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  return `<article class="${key}"><div class="spread">${tag(name)}
+   <div><small>本对位移　</small><b>${mm(Math.hypot(dx,dy))}</b> mm</div></div>
+   <dl><dt>前后 / 左右变化</dt><dd>${mm(dx)} / ${mm(dy)} mm</dd>
+   <dt>最后受力时刻</dt><dd>${f.tick[i][j]*data.dt_ms} → ${f.tick[i][j+1]*data.dt_ms} ms</dd>
+   <dt>当步右手载荷</dt><dd>${mm(f.load[i][j])} → ${mm(f.load[i][j+1])} N</dd></dl></article>`
+ }).join("");
+ draw(i,j)
+}
+el("oldPeak").onclick=()=>jump("previous");el("newPeak").onclick=()=>jump("current");
+el("back").onclick=()=>move(+scan.value-1);el("next").onclick=()=>move(+scan.value+1);
+trial.onchange=paint;el("axis").onchange=paint;scan.oninput=paint;
+function pick(e){move(Math.floor((e.clientX-canvas.getBoundingClientRect().left-48)*(n-1)/(canvas.clientWidth-76)))}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pick(e)};
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))pick(e)};
+window.addEventListener("resize",paint);
+jump("previous");
+</script>
+</body>
+</html>

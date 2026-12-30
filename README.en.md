@@ -36,8 +36,9 @@ For environment and data APIs alone, install with `python -m pip install -e .`. 
 | Component | Implemented | Scope |
 | --- | --- | --- |
 | Core runtime | `reach` / `hold`, partial resets, freezing completed environments, camera sampling, final observations | CPU point-mass reference tasks |
-| Physics backends | NumPy, MuJoCo, mjbatch thread pool, Newton **1.6.0rc1** | Core backends use CPU state snapshots |
-| Core training and data | PyTorch PPO, termination/timeout-aware GAE, checkpoint evaluation, episode recording, windowed reading | Core PPO uses proprioception; training and dataset validation can run separately |
+| Physics backends | NumPy, PyTorch, MuJoCo, mjbatch, MJX-JAX, Newton **1.6.0rc1**, Genesis World **1.7.0** | Core backends use CPU state snapshots. See [gradient support](docs/differentiable.md#engines) |
+| Core training and data | PyTorch PPO, [differentiable simulation and APG / SHAC](docs/differentiable.md), termination/timeout-aware GAE, checkpoint evaluation, episode recording, windowed reading | Core PPO uses proprioception. Training and dataset validation can run separately |
+| [G1 basketball](docs/basketball.md) | 29 joints, differentiable contacts, APG, optional joint-only feedback, closed-loop ONNX simulation and offline replay | CPU MuJoCo or mjbatch. [Fingertip support and palm clearance](docs/experiments/g1-hold-20261229.md) · [Wrist clearance and fingertip loads](docs/experiments/g1-wrist-20261229.md) · [Fingertip load sharing and arm training](docs/experiments/g1-rubber-20261228.md) · [Two-arm follow-through and backspin](docs/experiments/g1-touch-20261225.md) · [Long shots](docs/experiments/g1-arc-20261225.md) · [Arm recovery](docs/experiments/g1-follow-20261224.md) · [Hand comparison](docs/experiments/g1-overhead-20261224.md) · [Two-hand shot](docs/experiments/g1-basketball-apg-20261224.md). Simulation only |
 | Go1 locomotion | Task, rewards, mirrored policy, normalization, and PPO ported into this repository; training, resume, evaluation, and live control | Still depends on mjbatch, MuJoCo, Torch, and Menagerie assets; not yet part of the core `VectorEnv` |
 | Native H1 | MJCF model, named joint groups, batched commands, randomization, resets, torque data, and PPO | CPU MuJoCo/mjbatch; no IsaacLab runtime. Supports nominal and randomized initial-state evaluation; runtime pushes and hardware acceptance remain unvalidated. [Guide](docs/h1-native.en.md) |
 | Microduck walking | Local task, MDP helpers, actuator extensions, MJCF and meshes | mjlab / MuJoCo-Warp / BAM / RSL-RL in an isolated environment |
@@ -53,7 +54,7 @@ For environment and data APIs alone, install with `python -m pip install -e .`. 
 | Weave / G1 HOI | NPZ motion library, external SDK training/resume, per-clip evaluation, and policy export | Headless by default; requires separate SDK, motions, and assets. Full simulation remains unvalidated. See [integration and commands (Chinese)](docs/weave-reference.md) |
 | RLinf / PickCube SAC | External SDK training, full SAC state resume, standalone evaluation, CPU ONNX export and closed-loop evaluation, and metrics reports | Single node/GPU, headless, pinned upstream revision. GPU training, checkpoint recovery, and evaluation validated on PickCube. See [integration and commands (Chinese)](docs/rlinf.md) |
 
-Training currently uses three paths: core `VectorEnv` + PPO, project-owned Go1/native H1 environments + PPO, and external SDK workflows. Go1/H1 robot training has not yet been unified under `VectorEnv`. New core, Go1 and native H1 training runs record loaded components in `training-runtime.json`; see the [training implementation guide](docs/training-deployment.en.md).
+The core `VectorEnv` supports PPO, APG and SHAC. Native robot environments use PPO for Go1 and H1, and analytical policy gradients through contacts for G1 basketball. External SDK workflows have separate entry points. Core, Go1 and native H1 runs record loaded components in `training-runtime.json`. G1 basketball records the engine, versions and gradient path in `run.json`. See [training and deployment](docs/training-deployment.en.md).
 
 Go1 also supports `recipes train/evaluate --task go1-joystick --standalone`: install `.[go1-native]` in a Python 3.12 environment to use this repository's task and PPO without an upstream checkout or `recipes setup`. MuJoCo/mjbatch, Torch and Menagerie assets remain dependencies. See the [standalone commands](docs/training-deployment.en.md#go1).
 
@@ -90,7 +91,7 @@ python -m pip install --extra-index-url https://pypi.nvidia.com \
 python -m embodiedforge.visualization --physics numpy --render-backend rtx
 ```
 
-For OpenGL alone, install `.[viz-robot,viz-gl]`. Select point-task physics with `--physics numpy|mujoco|mjbatch|newton` and rendering with `--render-backend raster|mujoco|gl|rtx`. These can be combined after installing the corresponding physics dependencies. For example, after `pip install -e '.[newton]'`, use `--physics newton --render-backend mujoco`.
+For OpenGL alone, install `.[viz-robot,viz-gl]`. Select point-task physics with `--physics numpy|torch|mujoco|mjbatch|newton` and rendering with `--render-backend raster|mujoco|gl|rtx`. These can be combined after installing the corresponding physics dependencies. For example, after `pip install -e '.[newton]'`, use `--physics newton --render-backend mujoco`.
 
 ### Browser controls
 

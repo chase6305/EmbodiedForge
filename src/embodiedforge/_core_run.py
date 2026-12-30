@@ -1,4 +1,4 @@
-"""Atomic core PPO run records and independently recoverable saved updates."""
+"""Atomic core run records and independently recoverable saved updates."""
 
 import hashlib
 import json
@@ -16,6 +16,20 @@ from .runtime.hashing import file_sha256
 LOGGER = logging.getLogger(__name__)
 
 
+def training_packages(physics: str) -> list[str]:
+    """SDK versions to capture for each core trainer."""
+    dependencies = {
+        "numpy": [],
+        "torch": [],
+        "mujoco": ["mujoco"],
+        "mjbatch": ["mujoco", "mjbatch"],
+        "mjx": ["mujoco", "mujoco-mjx", "jax", "jaxlib"],
+        "genesis": ["genesis-world", "quadrants"],
+        "newton": ["newton", "warp-lang"],
+    }
+    return ["numpy", "torch", *dependencies[physics]]
+
+
 def publish_checkpoint(root: Path, checkpoint: dict, optimizer, metadata: dict) -> None:
     """Commit a versioned snapshot before replacing the convenience checkpoint.
 
@@ -25,14 +39,12 @@ def publish_checkpoint(root: Path, checkpoint: dict, optimizer, metadata: dict) 
     """
     import torch
 
-    validate_adam_checkpoint(
-        optimizer, checkpoint["optimizer"], label="core PPO optimizer"
-    )
+    validate_adam_checkpoint(optimizer, checkpoint["optimizer"], label="core optimizer")
     if any(not torch.isfinite(value).all() for value in checkpoint["model"].values()):
-        raise ValueError("Non-finite core PPO checkpoint policy")
+        raise ValueError("Non-finite core checkpoint policy")
     updates = checkpoint["updates"]
     if type(updates) is not int or updates <= 0:
-        raise ValueError("Invalid core PPO checkpoint update count")
+        raise ValueError("Invalid core checkpoint update count")
     directory = root / "checkpoints"
     directory.mkdir(exist_ok=True)
     # CPython 3.12.0 retains unique pathlib components through interning.
@@ -46,7 +58,7 @@ def publish_checkpoint(root: Path, checkpoint: dict, optimizer, metadata: dict) 
         checksum = file_sha256(temporary)
         os.replace(temporary, target)
     except BaseException:
-        discard_partial(temporary, label="core PPO artifact")
+        discard_partial(temporary, label="core artifact")
         raise
     committed = {
         **metadata,
@@ -62,7 +74,7 @@ def publish_checkpoint(root: Path, checkpoint: dict, optimizer, metadata: dict) 
         shutil.copyfile(target, alias_temporary)
         os.replace(alias_temporary, alias)
     except BaseException:
-        discard_partial(alias_temporary, label="core PPO artifact")
+        discard_partial(alias_temporary, label="core artifact")
         raise
     keep = {committed["checkpoint"], previous}
     for old in directory.glob("checkpoint-*.pt"):
@@ -76,23 +88,23 @@ def publish_checkpoint(root: Path, checkpoint: dict, optimizer, metadata: dict) 
                 old.unlink()
             except OSError:
                 LOGGER.warning(
-                    "Could not remove old core PPO checkpoint %s", old, exc_info=True
+                    "Could not remove old core checkpoint %s", old, exc_info=True
                 )
 
 
-def _resume_manifest(root: str) -> dict:
+def _resume_manifest(root: str, kind: str) -> dict:
     with open(os.path.join(root, "run.json"), encoding="utf-8") as stream:
         metadata = json.load(stream)
     updates = metadata.get("saved_updates")
     if (
         type(metadata.get("schema_version")) is not int
         or metadata.get("schema_version") != 1
-        or metadata.get("kind") != "core-ppo"
+        or metadata.get("kind") != kind
         or type(updates) is not int
         or updates <= 0
         or metadata.get("checkpoint") != f"checkpoints/checkpoint-{updates:09d}.pt"
     ):
-        raise ValueError("Expected a core PPO run with a committed checkpoint")
+        raise ValueError("Expected a matching core run with a committed checkpoint")
     return metadata
 
 
@@ -101,7 +113,7 @@ def _read_bytes(path: str) -> bytes:
         return stream.read()
 
 
-def read_resume(path: str | Path) -> dict:
+def read_resume(path: str | Path, *, kind: str = "core-ppo") -> dict:
     """Read verified bytes, retrying a directory reference pruned by live training.
 
     Reading a running directory is allowed: select a saved snapshot while the
@@ -114,14 +126,14 @@ def read_resume(path: str | Path) -> dict:
     metadata = None
     if os.path.isdir(source):
         root = source
-        metadata = _resume_manifest(root)
+        metadata = _resume_manifest(root, kind)
         for attempt in range(3):
             source = os.path.join(root, metadata["checkpoint"])
             try:
                 payload = _read_bytes(source)
                 break
             except FileNotFoundError:
-                newer = _resume_manifest(root)
+                newer = _resume_manifest(root, kind)
                 if attempt == 2 or newer["saved_updates"] <= metadata["saved_updates"]:
                     raise
                 metadata = newer
@@ -129,7 +141,7 @@ def read_resume(path: str | Path) -> dict:
         payload = _read_bytes(source)
     checksum = hashlib.sha256(payload).hexdigest()
     if metadata is not None and checksum != metadata.get("checkpoint_sha256"):
-        raise ValueError("Core PPO checkpoint hash mismatch")
+        raise ValueError("Core checkpoint hash mismatch")
     return {
         "payload": payload,
         "sha256": checksum,

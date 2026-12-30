@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G1 投篮 · 逐指接触</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f3ee;color:#162a33;font:15px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:1024px;padding:30px 24px 50px}
+header,.row,.bar,.pick,.notes{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,.row{justify-content:space-between}header{border-bottom:1px solid #adb9bb;padding-bottom:14px}
+.tag{font:700 13px ui-monospace,monospace;letter-spacing:1.5px;color:#206664}a{color:#175e62;font-weight:600;text-underline-offset:4px}h1{font-size:clamp(26px,4vw,39px);margin:18px 0 2px;letter-spacing:-1px}
+p{margin:0 0 14px;color:#465c65}small,label{font-size:13px;color:#41555c}button,select{color:inherit;background:white;font:inherit;border:1px solid #aabdbd;padding:8px 12px;cursor:pointer;border-radius:7px}
+button:hover,select:hover{border-color:#155f60}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #cb6f00}
+.pick{margin:18px 0;align-items:flex-end}.pick select{display:block;margin-top:3px;font-size:15px}.pick label:first-child select{width:190px}
+.bar{margin-left:auto;gap:6px}.bar button{padding:7px 9px;font-size:14px}
+section{background:white;border:1px solid #d3dcd9;padding:18px 20px;border-radius:14px;box-shadow:0 3px 7px #132a3e05}
+#time{font:700 22px ui-monospace,monospace;color:#143f4c}
+input{width:100%;accent-color:#135d63;cursor:ew-resize;display:block;margin:9px 0 0;height:24px}
+#tracks{margin:11px 0 0}.track{padding:12px 0 0;border-top:1px solid #dae3e1;--ink:#00766f}.track:nth-child(2){--ink:#3656a3}.track:nth-child(3){--ink:#ad501b}
+.track h2{font-size:17px;line-height:1.25;margin:0;color:var(--ink)}
+canvas{display:block;width:100%;height:74px;cursor:crosshair;touch-action:pan-y}
+.read{font:600 15px ui-monospace,monospace;color:var(--ink);white-space:pre-wrap}.scale{display:flex;justify-content:space-between;color:#667981;font-size:12px;padding:0 2px}
+.notes{align-items:flex-start;margin:20px 0}.notes p{flex:1 1 290px;margin:0}b{color:#142d39}
+#detail{font-size:13px;color:#536a70}#desc{font-weight:550}
+@media(max-width:680px){main{padding:14px 12px 24px}section{padding:12px}.bar{margin-left:0}.pick{gap:8px}.pick label:first-child select{width:155px}.track .row{gap:3px;align-items:baseline}.read{width:100%;font-size:13px}select{padding:7px 8px}.bar button{padding:6px 9px}canvas{height:66px}.tag{font-size:11px}header{font-size:13px}.track h2{font-size:15px}}
+</style>
+<main>
+<header><span class="tag">EMBODIEDFORGE &nbsp; / &nbsp; G1</span><a href="../arm_return/review.html">打开默认版投篮与训练录像 ↗</a></header>
+<h1>球离手前，哪根手指在承力？</h1>
+<p>选一个站位和手指，拖动时间线对照三种仿真步长。控制频率均为 500 Hz。横轴为起手后的时间，曲线为指尖法向力。</p>
+<div class="pick">
+<label>站位<select id="spot"></select></label>
+<label>手侧<select id="side"><option value="1">右手</option><option value="0">左手</option></select></label>
+<label>指尖<select id="part"><option value="1">食指</option><option value="0">中指</option><option value="2">无名指</option><option value="3">小指</option><option value="4">拇指</option></select></label>
+<div class="bar"><button data-ms="232">托球 232 ms</button><button data-ms="486">推球 486 ms</button><button data-ms="550">离手后 550 ms</button></div>
+</div>
+<section>
+<div class="row"><output id="time" for="seek"></output><span id="desc"></span></div>
+<input aria-label="起手后的毫秒数" type="range" id="seek" min="0" max="600" step="0.5" value="486">
+<div class="scale"><span>0 ms</span><span>150</span><span>300</span><span>450</span><span>600 ms</span></div>
+<div id="tracks"></div>
+<div id="detail"></div>
+</section>
+<div class="notes">
+<p><b>怎么看间隙</b><br>沿球与碰撞体的接触法线，分别量到可见手模和碰撞体的距离。负值表示球面与该表面重叠。指尖未承力时留空，不能由此判断指根是否接触。</p>
+<p><b>怎样对齐</b><br>每行取所选时刻及之前最近的物理步，保留原始采样频率。离手时间按全手最后一次接触结束计算。标准球场含实体篮圈，无柔性篮网。深灰色竖线标记当前读数。</p>
+</div>
+<a href="paired/run.json">逐组扰动测试数据</a>　<a href="frozen.json">模型记录</a>
+</main>
+<script>
+const data=/*CONTACTS*/;
+const $=k=>document.getElementById(k), spot=$('spot'),side=$('side'),part=$('part'),seek=$('seek'), keys=[1,2,4];
+Object.keys(data[1].traces).forEach(k=>spot.add(new Option(k,k)));
+spot.value='Top-Key-L';
+const tracks=keys.map(f=>{
+ const el=document.createElement('div');el.className='track';
+ el.innerHTML='<div class="row"><h2></h2><small></small><output class="read"></output></div><canvas></canvas>';
+ $('tracks').append(el);const c=el.querySelector('canvas');
+ const label=(f===1?'默认版':'细步长版')+' · '+(2/f)+' ms';
+ el.querySelector('h2').textContent=label;
+ c.setAttribute('aria-label',label+'指尖法向力');
+ const move=e=>{const r=c.getBoundingClientRect();seek.value=600*(e.clientX-r.left)/r.width;draw()};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);move(e)};
+ c.onpointermove=e=>{if(e.buttons===1)move(e)};
+ return {el,c,f};
+});
+let topN;
+function refresh(){
+ let peak=0;
+ for(const a of tracks){
+  const q=data[a.f].traces[spot.value];a.samples=new Map();
+  for(const [tick,s,p,n,g,k]of q.points)if(s===+side.value&&p===+part.value){
+   a.samples.set(tick,[n/1000,g/10000,k/10000]);peak=Math.max(peak,n/1000)
+  }
+  a.el.querySelector('small').textContent='全手离球 '+q.release+' ms'
+ }
+ topN=Math.max(10,Math.ceil(peak/10)*10);
+ $('desc').textContent=data[1].traces[spot.value].distance.toFixed(2)+' 米　纵轴 0–'+topN+' N';
+ draw();
+}
+function draw(){
+ const tick=+seek.value*2;$('time').textContent=(tick/2).toFixed(1)+' ms';
+ for(const {f,c,el,samples}of tracks){
+  const unit=4/f,at=Math.floor(tick/unit)*unit,row=samples.get(at);
+  el.querySelector('.read').textContent=(at/2).toFixed(1)+' ms　'+(row? (row[0]?row[0].toFixed(3):'<0.001')+' N　手模 '+row[1].toFixed(4)+' mm　碰撞体 '+row[2].toFixed(4)+' mm':'指尖未承力');
+  const ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=Math.min(2,window.devicePixelRatio||1);
+  c.width=w*d;c.height=h*d;ctx.scale(d,d);
+  const ink=getComputedStyle(el).getPropertyValue('--ink');
+  const x=i=>i*w/1200,y=v=>h-8-v*(h-16)/topN;
+  ctx.strokeStyle='#e0e8e8';ctx.lineWidth=1;
+  ctx.beginPath();for(let j=0;j<=4;j++){ctx.moveTo(w*j/4,5);ctx.lineTo(w*j/4,h-8)}
+  for(const j of [0,topN/2,topN]){ctx.moveTo(0,y(j));ctx.lineTo(w,y(j))}ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,y(0));for(let i=0;i<=1200;i+=unit){
+   const val=samples.get(i)?.[0]||0;
+   ctx.lineTo(x(i),y(val));ctx.lineTo(x(i+unit),y(val))
+  }
+  ctx.strokeStyle=ink;ctx.lineWidth=1.6;ctx.stroke();ctx.closePath();ctx.fillStyle=ink;ctx.globalAlpha=.09;ctx.fill();ctx.globalAlpha=1;
+  ctx.beginPath();ctx.moveTo(x(at),3);ctx.lineTo(x(at),h-3);ctx.strokeStyle='#243a45';ctx.stroke();
+  ctx.beginPath();ctx.arc(x(at),y(row?.[0]||0),4.5,0,2*Math.PI);ctx.fillStyle=ink;ctx.fill();
+ }
+ $('detail').textContent='16 个站位中，三种步长分别记录 '+keys.map(k=>data[k].summary.loaded.toLocaleString('en-US')).join('、')+' 个受载指尖样本。可见指面与球面出现正间隙的样本合计 '+keys.reduce((t,k)=>t+data[k].summary.positive_visible,0)+' 个。';
+}
+for(const s of [spot,side,part])s.onchange=refresh;
+for(const b of document.querySelectorAll('[data-ms]'))b.onclick=()=>{seek.value=b.dataset.ms;draw()};
+seek.oninput=draw;window.addEventListener('resize',draw);refresh();
+</script></html>

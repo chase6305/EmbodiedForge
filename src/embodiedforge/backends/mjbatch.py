@@ -1,5 +1,7 @@
 """CPU thread-pool dynamics for the portable planar scene."""
 
+import os
+
 import numpy as np
 
 from embodiedforge.core import Array, Config, SceneSpec
@@ -10,7 +12,15 @@ from .physics import NumpyPhysics, planar_model
 class MjbatchPhysics(NumpyPhysics):
     """Own a native batch; bound arrays never escape through snapshots."""
 
-    def __init__(self, num_threads: int = 0):
+    def __init__(self, num_threads: int | None = None):
+        # The SDK's zero default uses all logical CPUs. Allow a process to
+        # set its budget for registry-created environments without affecting
+        # another training job or overriding an explicit constructor argument.
+        if num_threads is None:
+            setting = os.environ.get("EMBODIEDFORGE_MJBATCH_THREADS")
+            if setting is not None and (not setting.isdecimal() or int(setting) < 1):
+                raise ValueError("EMBODIEDFORGE_MJBATCH_THREADS must be positive")
+            num_threads = int(setting) if setting is not None else 0
         self.num_threads = num_threads
 
     def build(self, scene: SceneSpec, config: Config) -> None:

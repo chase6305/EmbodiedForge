@@ -1,0 +1,2227 @@
+{
+  "settings": {
+    "created_utc": "2026-12-25T07:19:14.537803+00:00",
+    "simulation_only": true,
+    "trials_per_group": 110,
+    "settle": true,
+    "court": "arena",
+    "sweep_delay": true,
+    "groups": [
+      {
+        "id": "ref",
+        "title": "标称放球与低噪声",
+        "params": "--plant nominal --placement-scale .35 --sensor-noise .11 .28 --rates 60 100 --latency 9 --camera-loss .08 --distance-band 2.03 3.19 --yaw-band 0 1.32",
+        "seed": 1480710691
+      },
+      {
+        "id": "range",
+        "title": "长距离负偏轴与早期断流",
+        "params": "--plant derated --rates 30 60 --latency 19 --camera-loss .29 --camera-cut 96 --distance-band 3.08 3.20 --yaw-band 3.9 5 --yaw-sign negative --sensor-noise .88 2.15",
+        "seed": 1432785676
+      },
+      {
+        "id": "near",
+        "title": "短距离高噪声",
+        "params": "--plant drives --rates 30 60 --latency 16 --camera-loss .33 --camera-cut 104 --distance-band 2 2.59 --yaw-band 1.8 4.95 --sensor-noise .96 2.1",
+        "seed": 1112409120
+      },
+      {
+        "id": "mid",
+        "title": "中间负载与间歇丢包",
+        "params": "--plant midpoint --rates 30 60 --latency 12 --camera-loss .17 --distance-band 2.32 3.16 --yaw-band .45 4.73 --sensor-noise .53 1.26",
+        "seed": 1814020039
+      },
+      {
+        "id": "pos",
+        "title": "更重的球与正偏轴远投",
+        "params": "--plant ball --rates 30 60 --latency 18 --camera-loss .34 --camera-cut 101 --distance-band 3.08 3.20 --yaw-band 3.65 4.95 --yaw-sign positive --sensor-noise .75 1.94",
+        "seed": 1778612892
+      },
+      {
+        "id": "edge",
+        "title": "远投偏轴与驱动降额",
+        "params": "--plant drives --rates 30 60 --latency 20 --camera-loss .20 --camera-cut 110 --distance-band 3.02 3.20 --yaw-band 4.25 5 --sensor-noise 1 2.25",
+        "seed": 1277871784
+      }
+    ],
+    "release": "5eb7f04554e164213ce83f66840f227aecb0509e76eede0dbe54f66c77820e3b",
+    "manifest_sha256": "551f59d528c7e1da91fdb466d9068e5df23aa39876f5ed6bdab1f671e92cc6cd",
+    "previous_sha256": "d01167185523a3637e99a5a64ce3d103f08db2e84ebce9493dcbe47e6867aab1"
+  },
+  "settings_sha256": "3873133f86a17c9a6ce76b86a11e0c92bd3703fa7ce70b6762a89d5283e9739c",
+  "paired_sha256": "0c583cb0ccc894ecb5c77e75a70023433d36fb46c832a79f5fe0861203b3ae90",
+  "inspector_sha256": "f00a7807af8d4559dd421ed6e12cf889e282dd470f8e000b499299a79907fc68",
+  "baseline_sha256": "6ce9b8b5f03e7f57524486a5b85f835ce8facf0625b591cb696f9d1301297c89",
+  "starts": 660,
+  "trials_by_mode": {
+    "100hz": 110,
+    "30hz": 550,
+    "60hz": 660,
+    "joints": 660
+  },
+  "results": {
+    "previous": {
+      "trials": 1980,
+      "made": 1967,
+      "clean": 1864,
+      "valid": 1980,
+      "stable": 1980,
+      "saturated": 0,
+      "impact": 0,
+      "spin": 0,
+      "jitter": 0,
+      "near": 0,
+      "opposite": 0,
+      "rim": 116,
+      "board": 1,
+      "crossing_count": 1980,
+      "p95_cm": 6.9607472221509035,
+      "max_cm": 27.911893306844892,
+      "max_demand": 0.9825924293903274,
+      "max_speed": 0.9658510398111884,
+      "max_slip_mm": 4.438980446896836
+    },
+    "current": {
+      "trials": 1980,
+      "made": 1976,
+      "clean": 1885,
+      "valid": 1980,
+      "stable": 1980,
+      "saturated": 0,
+      "impact": 0,
+      "spin": 249,
+      "jitter": 1047,
+      "near": 435,
+      "opposite": 0,
+      "rim": 95,
+      "board": 0,
+      "crossing_count": 1980,
+      "p95_cm": 6.555423116181311,
+      "max_cm": 25.921780044902693,
+      "max_demand": 0.9825924293903274,
+      "max_speed": 0.9752989189411809,
+      "max_slip_mm": 4.353983267515294
+    },
+    "changes": {
+      "made": {
+        "gained": 9,
+        "lost": 0
+      },
+      "clean": {
+        "gained": 40,
+        "lost": 19
+      },
+      "valid": {
+        "gained": 0,
+        "lost": 0
+      },
+      "stable": {
+        "gained": 0,
+        "lost": 0
+      },
+      "impact": {
+        "gained": 0,
+        "lost": 0
+      },
+      "saturated": {
+        "gained": 0,
+        "lost": 0
+      }
+    },
+    "spin_active_medians_rad_s": [
+      12.209755142988502,
+      21.496469315212128
+    ]
+  },
+  "groups": [
+    {
+      "previous_run": "baseline-ref",
+      "current_run": "release-ref",
+      "results": {
+        "previous": {
+          "trials": 330,
+          "made": 330,
+          "clean": 330,
+          "valid": 330,
+          "stable": 330,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 0,
+          "near": 0,
+          "opposite": 0,
+          "rim": 0,
+          "board": 0,
+          "crossing_count": 330,
+          "p95_cm": 4.076588067758355,
+          "max_cm": 5.2227661403671775,
+          "max_demand": 0.864391871787437,
+          "max_speed": 0.9083695522180381,
+          "max_slip_mm": 2.606907801752416
+        },
+        "current": {
+          "trials": 330,
+          "made": 330,
+          "clean": 330,
+          "valid": 330,
+          "stable": 330,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 249,
+          "jitter": 0,
+          "near": 0,
+          "opposite": 0,
+          "rim": 0,
+          "board": 0,
+          "crossing_count": 330,
+          "p95_cm": 3.2059734232862103,
+          "max_cm": 4.7210486069648985,
+          "max_demand": 0.9610838932242521,
+          "max_speed": 0.9224878016080506,
+          "max_slip_mm": 2.6064742938637977
+        },
+        "changes": {
+          "made": {
+            "gained": 0,
+            "lost": 0
+          },
+          "clean": {
+            "gained": 0,
+            "lost": 0
+          },
+          "valid": {
+            "gained": 0,
+            "lost": 0
+          },
+          "stable": {
+            "gained": 0,
+            "lost": 0
+          },
+          "impact": {
+            "gained": 0,
+            "lost": 0
+          },
+          "saturated": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "spin_active_medians_rad_s": [
+          12.209755142988502,
+          21.496469315212128
+        ]
+      },
+      "previous_shots_sha256": "22a6a679ae7ef74f38a93038f8934add1c8268329b9256e1db4b3f2ceb848401",
+      "current_shots_sha256": "5fac594b6cb251130d8a64ff67201d60d04ed5486d8a1f2b1419a8603ff7bd17"
+    },
+    {
+      "previous_run": "baseline-range",
+      "current_run": "release-range",
+      "results": {
+        "previous": {
+          "trials": 330,
+          "made": 330,
+          "clean": 292,
+          "valid": 330,
+          "stable": 330,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 0,
+          "near": 0,
+          "opposite": 0,
+          "rim": 38,
+          "board": 0,
+          "crossing_count": 330,
+          "p95_cm": 8.781266090591783,
+          "max_cm": 13.817072071364631,
+          "max_demand": 0.9825924293903274,
+          "max_speed": 0.9658510398111884,
+          "max_slip_mm": 4.438980446896836
+        },
+        "current": {
+          "trials": 330,
+          "made": 330,
+          "clean": 305,
+          "valid": 330,
+          "stable": 330,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 210,
+          "near": 0,
+          "opposite": 0,
+          "rim": 25,
+          "board": 0,
+          "crossing_count": 330,
+          "p95_cm": 7.3101810964341025,
+          "max_cm": 13.817072071364631,
+          "max_demand": 0.9825924293903274,
+          "max_speed": 0.9752989189411809,
+          "max_slip_mm": 4.325874263833845
+        },
+        "changes": {
+          "made": {
+            "gained": 0,
+            "lost": 0
+          },
+          "clean": {
+            "gained": 13,
+            "lost": 0
+          },
+          "valid": {
+            "gained": 0,
+            "lost": 0
+          },
+          "stable": {
+            "gained": 0,
+            "lost": 0
+          },
+          "impact": {
+            "gained": 0,
+            "lost": 0
+          },
+          "saturated": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "spin_active_medians_rad_s": null
+      },
+      "previous_shots_sha256": "4fca7bcd8231ad112ff8ecb10d153e15c25df00e3dba047c4fecb57ca7035cff",
+      "current_shots_sha256": "62921007d2c97f28d935aa5ab3ffa0e50fef7456e645754611da981aed0b730e"
+    },
+    {
+      "previous_run": "baseline-near",
+      "current_run": "release-near",
+      "results": {
+        "previous": {
+          "trials": 330,
+          "made": 330,
+          "clean": 324,
+          "valid": 330,
+          "stable": 330,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 0,
+          "near": 0,
+          "opposite": 0,
+          "rim": 6,
+          "board": 0,
+          "crossing_count": 330,
+          "p95_cm": 5.4355847006519715,
+          "max_cm": 8.516778482205304,
+          "max_demand": 0.9321988664762151,
+          "max_speed": 0.9288108450102857,
+          "max_slip_mm": 3.741062601758407
+        },
+        "current": {
+          "trials": 330,
+          "made": 330,
+          "clean": 330,
+          "valid": 330,
+          "stable": 330,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 210,
+          "near": 207,
+          "opposite": 0,
+          "rim": 0,
+          "board": 0,
+          "crossing_count": 330,
+          "p95_cm": 5.163288964877393,
+          "max_cm": 6.663194379521084,
+          "max_demand": 0.9558927457840289,
+          "max_speed": 0.9407810388745035,
+          "max_slip_mm": 3.7003531437487074
+        },
+        "changes": {
+          "made": {
+            "gained": 0,
+            "lost": 0
+          },
+          "clean": {
+            "gained": 6,
+            "lost": 0
+          },
+          "valid": {
+            "gained": 0,
+            "lost": 0
+          },
+          "stable": {
+            "gained": 0,
+            "lost": 0
+          },
+          "impact": {
+            "gained": 0,
+            "lost": 0
+          },
+          "saturated": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "spin_active_medians_rad_s": null
+      },
+      "previous_shots_sha256": "fd01e6eec468809d474dbb0ea18bc4c244c5f5a61d7aa55c89884fcf7a0b24e6",
+      "current_shots_sha256": "8f74662ee5543fdaf50ecf0ed0a6279e81a480b1533cf3c2c6941071702b17ad"
+    },
+    {
+      "previous_run": "baseline-mid",
+      "current_run": "release-mid",
+      "results": {
+        "previous": {
+          "trials": 330,
+          "made": 330,
+          "clean": 329,
+          "valid": 330,
+          "stable": 330,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 0,
+          "near": 0,
+          "opposite": 0,
+          "rim": 1,
+          "board": 0,
+          "crossing_count": 330,
+          "p95_cm": 4.1260028915789855,
+          "max_cm": 4.631240276361889,
+          "max_demand": 0.9083941568731754,
+          "max_speed": 0.8936199708151912,
+          "max_slip_mm": 3.76420267139254
+        },
+        "current": {
+          "trials": 330,
+          "made": 330,
+          "clean": 329,
+          "valid": 330,
+          "stable": 330,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 207,
+          "near": 159,
+          "opposite": 0,
+          "rim": 1,
+          "board": 0,
+          "crossing_count": 330,
+          "p95_cm": 3.6379605600365057,
+          "max_cm": 5.322902064411688,
+          "max_demand": 0.9083941568731754,
+          "max_speed": 0.9040154922523744,
+          "max_slip_mm": 3.7700284428834885
+        },
+        "changes": {
+          "made": {
+            "gained": 0,
+            "lost": 0
+          },
+          "clean": {
+            "gained": 0,
+            "lost": 0
+          },
+          "valid": {
+            "gained": 0,
+            "lost": 0
+          },
+          "stable": {
+            "gained": 0,
+            "lost": 0
+          },
+          "impact": {
+            "gained": 0,
+            "lost": 0
+          },
+          "saturated": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "spin_active_medians_rad_s": null
+      },
+      "previous_shots_sha256": "aa9d80b5916535953c7aefac95e83b799b1f89e23af75245464223e779a0b938",
+      "current_shots_sha256": "8e96a3cebbdf6a1fd66b2f31d006f9b3e419feee5b7b8bf5566ef9ef605c5cc2"
+    },
+    {
+      "previous_run": "baseline-pos",
+      "current_run": "release-pos",
+      "results": {
+        "previous": {
+          "trials": 330,
+          "made": 327,
+          "clean": 308,
+          "valid": 330,
+          "stable": 330,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 0,
+          "near": 0,
+          "opposite": 0,
+          "rim": 22,
+          "board": 0,
+          "crossing_count": 330,
+          "p95_cm": 6.97482121076763,
+          "max_cm": 13.414683337132002,
+          "max_demand": 0.9422128568751154,
+          "max_speed": 0.8856065093211233,
+          "max_slip_mm": 4.319321038192072
+        },
+        "current": {
+          "trials": 330,
+          "made": 330,
+          "clean": 316,
+          "valid": 330,
+          "stable": 330,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 210,
+          "near": 3,
+          "opposite": 0,
+          "rim": 14,
+          "board": 0,
+          "crossing_count": 330,
+          "p95_cm": 6.436833759725008,
+          "max_cm": 10.444029603215737,
+          "max_demand": 0.9355949699498309,
+          "max_speed": 0.8838243510353289,
+          "max_slip_mm": 4.353983267515294
+        },
+        "changes": {
+          "made": {
+            "gained": 3,
+            "lost": 0
+          },
+          "clean": {
+            "gained": 14,
+            "lost": 6
+          },
+          "valid": {
+            "gained": 0,
+            "lost": 0
+          },
+          "stable": {
+            "gained": 0,
+            "lost": 0
+          },
+          "impact": {
+            "gained": 0,
+            "lost": 0
+          },
+          "saturated": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "spin_active_medians_rad_s": null
+      },
+      "previous_shots_sha256": "7611593710c13373dafb8c96db3bf0399fc6833905cb7878ef7cb44e965721ba",
+      "current_shots_sha256": "5abd88eca0ecea26d790b1ada9992241a457759c7da67af1002d65b69a74f158"
+    },
+    {
+      "previous_run": "baseline-edge",
+      "current_run": "release-edge",
+      "results": {
+        "previous": {
+          "trials": 330,
+          "made": 320,
+          "clean": 281,
+          "valid": 330,
+          "stable": 330,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 0,
+          "near": 0,
+          "opposite": 0,
+          "rim": 49,
+          "board": 1,
+          "crossing_count": 330,
+          "p95_cm": 11.062412750583984,
+          "max_cm": 27.911893306844892,
+          "max_demand": 0.939328974784948,
+          "max_speed": 0.957203995830872,
+          "max_slip_mm": 3.734685524196957
+        },
+        "current": {
+          "trials": 330,
+          "made": 326,
+          "clean": 275,
+          "valid": 330,
+          "stable": 330,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 210,
+          "near": 66,
+          "opposite": 0,
+          "rim": 55,
+          "board": 0,
+          "crossing_count": 330,
+          "p95_cm": 10.405567845237309,
+          "max_cm": 25.921780044902693,
+          "max_demand": 0.9767793267852624,
+          "max_speed": 0.9637941724045815,
+          "max_slip_mm": 3.840066907876929
+        },
+        "changes": {
+          "made": {
+            "gained": 6,
+            "lost": 0
+          },
+          "clean": {
+            "gained": 7,
+            "lost": 13
+          },
+          "valid": {
+            "gained": 0,
+            "lost": 0
+          },
+          "stable": {
+            "gained": 0,
+            "lost": 0
+          },
+          "impact": {
+            "gained": 0,
+            "lost": 0
+          },
+          "saturated": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "spin_active_medians_rad_s": null
+      },
+      "previous_shots_sha256": "af4bcf1be5b33cfdca7a9340673ba65214a6770cdee6757357870c7b5e9e92ff",
+      "current_shots_sha256": "fefdfa8de6add5753bdf25eab8f551bcc197bb57371ed051f007741b2361315b"
+    }
+  ],
+  "exceptions": [
+    {
+      "group": 4,
+      "title": "更重的球与正偏轴远投",
+      "shot": "stream-0032",
+      "mode": "30hz",
+      "delay_ticks": 10,
+      "distance": 3.1764494377561725,
+      "aim_error": 4.052837476572364,
+      "before": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 13.414683337132002,
+        "peak_demand_fraction": 0.9422128568751154,
+        "received": 3,
+        "encoder_fallback_tick": 61,
+        "jitter_phase": null
+      },
+      "after": {
+        "made": true,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 10.444029603215737,
+        "peak_demand_fraction": 0.9355949699498309,
+        "received": 3,
+        "encoder_fallback_tick": 61,
+        "jitter_phase": 10
+      }
+    },
+    {
+      "group": 4,
+      "title": "更重的球与正偏轴远投",
+      "shot": "stream-0032",
+      "mode": "60hz",
+      "delay_ticks": 10,
+      "distance": 3.1764494377561725,
+      "aim_error": 4.052837476572364,
+      "before": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 13.414683337132002,
+        "peak_demand_fraction": 0.9422128568751154,
+        "received": 4,
+        "encoder_fallback_tick": 40,
+        "jitter_phase": null
+      },
+      "after": {
+        "made": true,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 10.444029603215737,
+        "peak_demand_fraction": 0.9355949699498309,
+        "received": 4,
+        "encoder_fallback_tick": 40,
+        "jitter_phase": 10
+      }
+    },
+    {
+      "group": 4,
+      "title": "更重的球与正偏轴远投",
+      "shot": "stream-0032",
+      "mode": "joints",
+      "delay_ticks": 10,
+      "distance": 3.1764494377561725,
+      "aim_error": 4.052837476572364,
+      "before": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 13.414683337132002,
+        "peak_demand_fraction": 0.9422128568751154,
+        "received": 0,
+        "encoder_fallback_tick": null,
+        "jitter_phase": null
+      },
+      "after": {
+        "made": true,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 10.444029603215737,
+        "peak_demand_fraction": 0.9355949699498309,
+        "received": 0,
+        "encoder_fallback_tick": null,
+        "jitter_phase": 10
+      }
+    },
+    {
+      "group": 5,
+      "title": "远投偏轴与驱动降额",
+      "shot": "stream-0020",
+      "mode": "30hz",
+      "delay_ticks": 9,
+      "distance": 3.0526781557018836,
+      "aim_error": 4.6192900296371295,
+      "before": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 20.161371202799653,
+        "peak_demand_fraction": 0.9127725041585943,
+        "received": 4,
+        "encoder_fallback_tick": 97,
+        "jitter_phase": null
+      },
+      "after": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 17.638813399300236,
+        "peak_demand_fraction": 0.9285570086854755,
+        "received": 4,
+        "encoder_fallback_tick": 97,
+        "jitter_phase": 9
+      }
+    },
+    {
+      "group": 5,
+      "title": "远投偏轴与驱动降额",
+      "shot": "stream-0042",
+      "mode": "30hz",
+      "delay_ticks": 9,
+      "distance": 3.0747660733728606,
+      "aim_error": -4.506440867257378,
+      "before": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 27.911893306844892,
+        "peak_demand_fraction": 0.9284773143047983,
+        "received": 3,
+        "encoder_fallback_tick": 44,
+        "jitter_phase": null
+      },
+      "after": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 25.921780044902693,
+        "peak_demand_fraction": 0.9519813707934547,
+        "received": 3,
+        "encoder_fallback_tick": 44,
+        "jitter_phase": 9
+      }
+    },
+    {
+      "group": 5,
+      "title": "远投偏轴与驱动降额",
+      "shot": "stream-0095",
+      "mode": "30hz",
+      "delay_ticks": 7,
+      "distance": 3.1291346555708284,
+      "aim_error": -4.9062677700708015,
+      "before": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 13.039265459942072,
+        "peak_demand_fraction": 0.8878953446163711,
+        "received": 5,
+        "encoder_fallback_tick": 21,
+        "jitter_phase": null
+      },
+      "after": {
+        "made": true,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 10.828506325265103,
+        "peak_demand_fraction": 0.9096450562900222,
+        "received": 5,
+        "encoder_fallback_tick": 21,
+        "jitter_phase": 7
+      }
+    },
+    {
+      "group": 5,
+      "title": "远投偏轴与驱动降额",
+      "shot": "stream-0097",
+      "mode": "30hz",
+      "delay_ticks": 9,
+      "distance": 3.0490969556542957,
+      "aim_error": -4.550300993565626,
+      "before": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 15.55609277952574,
+        "peak_demand_fraction": 0.9271892959623768,
+        "received": 3,
+        "encoder_fallback_tick": 37,
+        "jitter_phase": null
+      },
+      "after": {
+        "made": true,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 13.524277800511381,
+        "peak_demand_fraction": 0.9466686657997447,
+        "received": 3,
+        "encoder_fallback_tick": 37,
+        "jitter_phase": 9
+      }
+    },
+    {
+      "group": 5,
+      "title": "远投偏轴与驱动降额",
+      "shot": "stream-0042",
+      "mode": "60hz",
+      "delay_ticks": 9,
+      "distance": 3.0747660733728606,
+      "aim_error": -4.506440867257378,
+      "before": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 27.911893306844892,
+        "peak_demand_fraction": 0.9284773143047983,
+        "received": 7,
+        "encoder_fallback_tick": 33,
+        "jitter_phase": null
+      },
+      "after": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 25.921780044902693,
+        "peak_demand_fraction": 0.9519813707934547,
+        "received": 7,
+        "encoder_fallback_tick": 33,
+        "jitter_phase": 9
+      }
+    },
+    {
+      "group": 5,
+      "title": "远投偏轴与驱动降额",
+      "shot": "stream-0095",
+      "mode": "60hz",
+      "delay_ticks": 7,
+      "distance": 3.1291346555708284,
+      "aim_error": -4.9062677700708015,
+      "before": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 13.039265459942072,
+        "peak_demand_fraction": 0.8878953446163711,
+        "received": 8,
+        "encoder_fallback_tick": 29,
+        "jitter_phase": null
+      },
+      "after": {
+        "made": true,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 10.828506325265103,
+        "peak_demand_fraction": 0.9096450562900222,
+        "received": 8,
+        "encoder_fallback_tick": 29,
+        "jitter_phase": 7
+      }
+    },
+    {
+      "group": 5,
+      "title": "远投偏轴与驱动降额",
+      "shot": "stream-0097",
+      "mode": "60hz",
+      "delay_ticks": 9,
+      "distance": 3.0490969556542957,
+      "aim_error": -4.550300993565626,
+      "before": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 15.55609277952574,
+        "peak_demand_fraction": 0.9271892959623768,
+        "received": 5,
+        "encoder_fallback_tick": 29,
+        "jitter_phase": null
+      },
+      "after": {
+        "made": true,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 13.524277800511381,
+        "peak_demand_fraction": 0.9466686657997447,
+        "received": 5,
+        "encoder_fallback_tick": 29,
+        "jitter_phase": 9
+      }
+    },
+    {
+      "group": 5,
+      "title": "远投偏轴与驱动降额",
+      "shot": "stream-0042",
+      "mode": "joints",
+      "delay_ticks": 9,
+      "distance": 3.0747660733728606,
+      "aim_error": -4.506440867257378,
+      "before": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 27.911893306844892,
+        "peak_demand_fraction": 0.9284773143047983,
+        "received": 0,
+        "encoder_fallback_tick": null,
+        "jitter_phase": null
+      },
+      "after": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 25.921780044902693,
+        "peak_demand_fraction": 0.9519813707934547,
+        "received": 0,
+        "encoder_fallback_tick": null,
+        "jitter_phase": 9
+      }
+    },
+    {
+      "group": 5,
+      "title": "远投偏轴与驱动降额",
+      "shot": "stream-0095",
+      "mode": "joints",
+      "delay_ticks": 7,
+      "distance": 3.1291346555708284,
+      "aim_error": -4.9062677700708015,
+      "before": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 13.039265459942072,
+        "peak_demand_fraction": 0.8878953446163711,
+        "received": 0,
+        "encoder_fallback_tick": null,
+        "jitter_phase": null
+      },
+      "after": {
+        "made": true,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 10.828506325265103,
+        "peak_demand_fraction": 0.9096450562900222,
+        "received": 0,
+        "encoder_fallback_tick": null,
+        "jitter_phase": 7
+      }
+    },
+    {
+      "group": 5,
+      "title": "远投偏轴与驱动降额",
+      "shot": "stream-0097",
+      "mode": "joints",
+      "delay_ticks": 9,
+      "distance": 3.0490969556542957,
+      "aim_error": -4.550300993565626,
+      "before": {
+        "made": false,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 15.55609277952574,
+        "peak_demand_fraction": 0.9271892959623768,
+        "received": 0,
+        "encoder_fallback_tick": null,
+        "jitter_phase": null
+      },
+      "after": {
+        "made": true,
+        "swish": false,
+        "stable_return": true,
+        "post_shot_ball_impact": null,
+        "motion_valid": true,
+        "saturated_joints": 0,
+        "free_radial_cm": 13.524277800511381,
+        "peak_demand_fraction": 0.9466686657997447,
+        "received": 0,
+        "encoder_fallback_tick": null,
+        "jitter_phase": 9
+      }
+    }
+  ],
+  "continuous_camera": {
+    "30hz-40ms": {
+      "sha256": "406e2f5754c9eef1bb04e4e9938e423aba7a0477105845bad54434d3c9e9db0e",
+      "stats": {
+        "previous": {
+          "trials": 110,
+          "made": 108,
+          "clean": 91,
+          "valid": 110,
+          "stable": 110,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 70,
+          "near": 22,
+          "opposite": 0,
+          "rim": 19,
+          "board": 0,
+          "crossing_count": 110,
+          "p95_cm": 10.638184009252594,
+          "max_cm": 25.921780044902693,
+          "max_demand": 0.9767793267852624,
+          "max_speed": 0.9637941724045815,
+          "max_slip_mm": 3.840066907876929
+        },
+        "current": {
+          "trials": 110,
+          "made": 109,
+          "clean": 93,
+          "valid": 110,
+          "stable": 110,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 70,
+          "near": 22,
+          "opposite": 0,
+          "rim": 17,
+          "board": 0,
+          "crossing_count": 110,
+          "p95_cm": 10.021366588452839,
+          "max_cm": 22.09997566347904,
+          "max_demand": 0.9412259314656761,
+          "max_speed": 0.9446330934944737,
+          "max_slip_mm": 3.7549646687787424
+        },
+        "changes": {
+          "made": {
+            "gained": 2,
+            "lost": 1
+          },
+          "clean": {
+            "gained": 9,
+            "lost": 7
+          },
+          "valid": {
+            "gained": 0,
+            "lost": 0
+          },
+          "stable": {
+            "gained": 0,
+            "lost": 0
+          },
+          "impact": {
+            "gained": 0,
+            "lost": 0
+          },
+          "saturated": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "spin_active_medians_rad_s": null
+      },
+      "misses": [
+        "stream-0053"
+      ],
+      "losses": [
+        "stream-0053"
+      ]
+    },
+    "30hz-12ms": {
+      "sha256": "fc62cf94103ddc7e1eaa69cf41f26dfbdd48f59eabacebf91fa2caa1e117e86b",
+      "stats": {
+        "previous": {
+          "trials": 110,
+          "made": 108,
+          "clean": 91,
+          "valid": 110,
+          "stable": 110,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 70,
+          "near": 22,
+          "opposite": 0,
+          "rim": 19,
+          "board": 0,
+          "crossing_count": 110,
+          "p95_cm": 10.638184009252594,
+          "max_cm": 25.921780044902693,
+          "max_demand": 0.9767793267852624,
+          "max_speed": 0.9637941724045815,
+          "max_slip_mm": 3.840066907876929
+        },
+        "current": {
+          "trials": 110,
+          "made": 108,
+          "clean": 92,
+          "valid": 110,
+          "stable": 110,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 70,
+          "near": 22,
+          "opposite": 0,
+          "rim": 18,
+          "board": 1,
+          "crossing_count": 110,
+          "p95_cm": 10.404549010834668,
+          "max_cm": 19.32269350098791,
+          "max_demand": 0.9619191011854976,
+          "max_speed": 0.944823605473103,
+          "max_slip_mm": 3.752074807320251
+        },
+        "changes": {
+          "made": {
+            "gained": 2,
+            "lost": 2
+          },
+          "clean": {
+            "gained": 8,
+            "lost": 7
+          },
+          "valid": {
+            "gained": 0,
+            "lost": 0
+          },
+          "stable": {
+            "gained": 0,
+            "lost": 0
+          },
+          "impact": {
+            "gained": 0,
+            "lost": 0
+          },
+          "saturated": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "spin_active_medians_rad_s": null
+      },
+      "misses": [
+        "stream-0016",
+        "stream-0053"
+      ],
+      "losses": [
+        "stream-0016",
+        "stream-0053"
+      ]
+    },
+    "60hz-40ms": {
+      "sha256": "e2f5720298c138e13ef10989b2a9c61519f85418b96c0d1f269801d456aaac85",
+      "stats": {
+        "previous": {
+          "trials": 110,
+          "made": 109,
+          "clean": 92,
+          "valid": 110,
+          "stable": 110,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 70,
+          "near": 22,
+          "opposite": 0,
+          "rim": 18,
+          "board": 0,
+          "crossing_count": 110,
+          "p95_cm": 10.203267036475314,
+          "max_cm": 25.921780044902693,
+          "max_demand": 0.9767793267852624,
+          "max_speed": 0.9637941724045815,
+          "max_slip_mm": 3.5871791687351657
+        },
+        "current": {
+          "trials": 110,
+          "made": 109,
+          "clean": 90,
+          "valid": 110,
+          "stable": 110,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 70,
+          "near": 22,
+          "opposite": 0,
+          "rim": 20,
+          "board": 0,
+          "crossing_count": 110,
+          "p95_cm": 10.824131195311267,
+          "max_cm": 17.877536902636333,
+          "max_demand": 0.9706506840194065,
+          "max_speed": 0.9477209274373708,
+          "max_slip_mm": 3.879345703159718
+        },
+        "changes": {
+          "made": {
+            "gained": 1,
+            "lost": 1
+          },
+          "clean": {
+            "gained": 6,
+            "lost": 8
+          },
+          "valid": {
+            "gained": 0,
+            "lost": 0
+          },
+          "stable": {
+            "gained": 0,
+            "lost": 0
+          },
+          "impact": {
+            "gained": 0,
+            "lost": 0
+          },
+          "saturated": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "spin_active_medians_rad_s": null
+      },
+      "misses": [
+        "stream-0020"
+      ],
+      "losses": [
+        "stream-0020"
+      ]
+    },
+    "60hz-12ms": {
+      "sha256": "df45abd284ff367ebae388311f25ce05d8f4a5b6167e917a8c234ea35163a8ec",
+      "stats": {
+        "previous": {
+          "trials": 110,
+          "made": 109,
+          "clean": 92,
+          "valid": 110,
+          "stable": 110,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 70,
+          "near": 22,
+          "opposite": 0,
+          "rim": 18,
+          "board": 0,
+          "crossing_count": 110,
+          "p95_cm": 10.203267036475314,
+          "max_cm": 25.921780044902693,
+          "max_demand": 0.9767793267852624,
+          "max_speed": 0.9637941724045815,
+          "max_slip_mm": 3.5871791687351657
+        },
+        "current": {
+          "trials": 110,
+          "made": 110,
+          "clean": 91,
+          "valid": 110,
+          "stable": 110,
+          "saturated": 0,
+          "impact": 0,
+          "spin": 0,
+          "jitter": 70,
+          "near": 22,
+          "opposite": 0,
+          "rim": 19,
+          "board": 0,
+          "crossing_count": 110,
+          "p95_cm": 10.030926798524876,
+          "max_cm": 13.756142039905786,
+          "max_demand": 0.9559354384950235,
+          "max_speed": 0.9477709416390507,
+          "max_slip_mm": 3.847683729467119
+        },
+        "changes": {
+          "made": {
+            "gained": 1,
+            "lost": 0
+          },
+          "clean": {
+            "gained": 6,
+            "lost": 7
+          },
+          "valid": {
+            "gained": 0,
+            "lost": 0
+          },
+          "stable": {
+            "gained": 0,
+            "lost": 0
+          },
+          "impact": {
+            "gained": 0,
+            "lost": 0
+          },
+          "saturated": {
+            "gained": 0,
+            "lost": 0
+          }
+        },
+        "spin_active_medians_rad_s": null
+      },
+      "misses": [],
+      "losses": []
+    }
+  },
+  "diagnostics": [
+    {
+      "index": 20,
+      "mode": "30hz",
+      "seed": 1277871784,
+      "manifest_sha256": "551f59d528c7e1da91fdb466d9068e5df23aa39876f5ed6bdab1f671e92cc6cd",
+      "original": {
+        "plant": "drives",
+        "rate": 30,
+        "delay": 9,
+        "noise": [
+          1.0,
+          2.25
+        ],
+        "latency": 20,
+        "loss": 0.2,
+        "cut": 110
+      },
+      "tests": {
+        "recorded": {
+          "changed": {},
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 17.638813399300236,
+            "radial_cm": null,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9285570086854755,
+            "speed_fraction": 0.9284837764943237,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 4,
+            "encoder_fallback_tick": 97,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.684510038718739,
+            "late_tick": null
+          }
+        },
+        "earlier_motor": {
+          "changed": {
+            "delay": 8
+          },
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 16.00276784744297,
+            "radial_cm": null,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9165135530446902,
+            "speed_fraction": 0.9234503371188556,
+            "saturated_joints": 0,
+            "delay_ticks": 8,
+            "received": 4,
+            "encoder_fallback_tick": 97,
+            "jitter_phase": 8,
+            "jitter_scale": 1.0,
+            "release_s": 0.382,
+            "apex_m": 3.677651693053008,
+            "late_tick": null
+          }
+        },
+        "delay_10ms": {
+          "changed": {
+            "delay": 5
+          },
+          "result": {
+            "made": true,
+            "swish": false,
+            "free_radial_cm": 12.763224788155103,
+            "radial_cm": 10.680332775534811,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.8841809728306143,
+            "speed_fraction": 0.9079042153200048,
+            "saturated_joints": 0,
+            "delay_ticks": 5,
+            "received": 4,
+            "encoder_fallback_tick": 97,
+            "jitter_phase": 5,
+            "jitter_scale": 1.0,
+            "release_s": 0.376,
+            "apex_m": 3.66207618116463
+          }
+        },
+        "nominal_drive": {
+          "changed": {
+            "plant": "nominal"
+          },
+          "result": {
+            "made": true,
+            "swish": true,
+            "free_radial_cm": 2.272225862227156,
+            "radial_cm": 2.2719784636119718,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.8508263960364314,
+            "speed_fraction": 0.8858336416290458,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 4,
+            "encoder_fallback_tick": 97,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.6455042675739833
+          }
+        },
+        "encoder_080": {
+          "changed": {
+            "noise": [
+              0.8,
+              2.25
+            ]
+          },
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 14.988567897221298,
+            "radial_cm": null,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9277329767426908,
+            "speed_fraction": 0.9247009723136467,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 4,
+            "encoder_fallback_tick": 97,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.679132196799787,
+            "late_tick": null
+          }
+        },
+        "camera_200": {
+          "changed": {
+            "noise": [
+              1.0,
+              2.0
+            ]
+          },
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 16.90646734642782,
+            "radial_cm": null,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9267181837187973,
+            "speed_fraction": 0.929588752586746,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 4,
+            "encoder_fallback_tick": 97,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.6852854779066684,
+            "late_tick": null
+          }
+        },
+        "no_random_loss": {
+          "changed": {
+            "loss": 0
+          },
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 17.638813399300236,
+            "radial_cm": null,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9285570086854755,
+            "speed_fraction": 0.9284837764943237,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 5,
+            "encoder_fallback_tick": 114,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.684510038718739,
+            "late_tick": null
+          }
+        },
+        "no_cut": {
+          "changed": {
+            "cut": null
+          },
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 17.638813399300236,
+            "radial_cm": null,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9285570086854755,
+            "speed_fraction": 0.9284837764943237,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 6,
+            "encoder_fallback_tick": 97,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.684510038718739,
+            "late_tick": null
+          }
+        },
+        "continuous": {
+          "changed": {
+            "cut": null,
+            "loss": 0
+          },
+          "result": {
+            "made": true,
+            "swish": true,
+            "free_radial_cm": 9.070666976993175,
+            "radial_cm": 9.070531406401333,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9073359194455709,
+            "speed_fraction": 0.9308569724878826,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 7,
+            "encoder_fallback_tick": null,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.691957562613144
+          }
+        },
+        "shorter_camera_queue": {
+          "changed": {
+            "latency": 6
+          },
+          "result": {
+            "made": true,
+            "swish": true,
+            "free_radial_cm": 9.726608474603616,
+            "radial_cm": 9.726608420726695,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9119454497898519,
+            "speed_fraction": 0.9416654145335526,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 5,
+            "encoder_fallback_tick": 83,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.6805484674321907
+          }
+        },
+        "faster_camera": {
+          "changed": {
+            "rate": 60
+          },
+          "result": {
+            "made": true,
+            "swish": true,
+            "free_radial_cm": 9.726608474603616,
+            "radial_cm": 9.726608420726695,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9119454497898519,
+            "speed_fraction": 0.9416654145335526,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 9,
+            "encoder_fallback_tick": 59,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.6805484674321907
+          }
+        },
+        "joints": {
+          "changed": {
+            "rate": 0
+          },
+          "result": {
+            "made": true,
+            "swish": true,
+            "free_radial_cm": 9.726608474603616,
+            "radial_cm": 9.726608420726695,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9119454497898519,
+            "speed_fraction": 0.9416654145335526,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 0,
+            "encoder_fallback_tick": null,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.6805484674321907
+          }
+        }
+      }
+    },
+    {
+      "index": 42,
+      "mode": "30hz",
+      "seed": 1277871784,
+      "manifest_sha256": "551f59d528c7e1da91fdb466d9068e5df23aa39876f5ed6bdab1f671e92cc6cd",
+      "original": {
+        "plant": "drives",
+        "rate": 30,
+        "delay": 9,
+        "noise": [
+          1.0,
+          2.25
+        ],
+        "latency": 20,
+        "loss": 0.2,
+        "cut": 110
+      },
+      "tests": {
+        "recorded": {
+          "changed": {},
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 25.921780044902693,
+            "radial_cm": 43.202341468140645,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9519813707934547,
+            "speed_fraction": 0.9410713043041339,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 3,
+            "encoder_fallback_tick": 44,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.5759569374172187,
+            "late_tick": null
+          }
+        },
+        "earlier_motor": {
+          "changed": {
+            "delay": 8
+          },
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 22.920568370190082,
+            "radial_cm": 45.4118057421392,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9448179920426911,
+            "speed_fraction": 0.939470232937898,
+            "saturated_joints": 0,
+            "delay_ticks": 8,
+            "received": 3,
+            "encoder_fallback_tick": 44,
+            "jitter_phase": 8,
+            "jitter_scale": 1.0,
+            "release_s": 0.382,
+            "apex_m": 3.5839110681595954,
+            "late_tick": null
+          }
+        },
+        "delay_10ms": {
+          "changed": {
+            "delay": 5
+          },
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 13.834273224635515,
+            "radial_cm": null,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9331678269915656,
+            "speed_fraction": 0.9361736446030533,
+            "saturated_joints": 0,
+            "delay_ticks": 5,
+            "received": 3,
+            "encoder_fallback_tick": 44,
+            "jitter_phase": 5,
+            "jitter_scale": 1.0,
+            "release_s": 0.376,
+            "apex_m": 3.603101862076086,
+            "late_tick": null
+          }
+        },
+        "nominal_drive": {
+          "changed": {
+            "plant": "nominal"
+          },
+          "result": {
+            "made": true,
+            "swish": false,
+            "free_radial_cm": 12.06991985144075,
+            "radial_cm": 10.42581754087194,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.8712706646586394,
+            "speed_fraction": 0.9505339495459447,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 3,
+            "encoder_fallback_tick": 44,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.5943224921949213
+          }
+        },
+        "encoder_080": {
+          "changed": {
+            "noise": [
+              0.8,
+              2.25
+            ]
+          },
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 21.470082651877043,
+            "radial_cm": 40.57432309132064,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9619087227993744,
+            "speed_fraction": 0.9425063553151785,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 3,
+            "encoder_fallback_tick": 44,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.5808407915699276,
+            "late_tick": null
+          }
+        },
+        "camera_200": {
+          "changed": {
+            "noise": [
+              1.0,
+              2.0
+            ]
+          },
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 25.921780044902693,
+            "radial_cm": 43.202341468140645,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9519813707934547,
+            "speed_fraction": 0.9410713043041339,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 3,
+            "encoder_fallback_tick": 44,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.5759569374172187,
+            "late_tick": null
+          }
+        },
+        "no_random_loss": {
+          "changed": {
+            "loss": 0
+          },
+          "result": {
+            "made": true,
+            "swish": false,
+            "free_radial_cm": 11.00726719857425,
+            "radial_cm": 10.419301831257053,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.911443037826927,
+            "speed_fraction": 0.9267262507485143,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 5,
+            "encoder_fallback_tick": 111,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.6044170998398672
+          }
+        },
+        "no_cut": {
+          "changed": {
+            "cut": null
+          },
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 25.921780044902693,
+            "radial_cm": 43.202341468140645,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9519813707934547,
+            "speed_fraction": 0.9410713043041339,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 5,
+            "encoder_fallback_tick": 44,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.5759569374172187,
+            "late_tick": null
+          }
+        },
+        "continuous": {
+          "changed": {
+            "cut": null,
+            "loss": 0
+          },
+          "result": {
+            "made": true,
+            "swish": true,
+            "free_radial_cm": 9.210190194438669,
+            "radial_cm": 9.210089236321698,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9183714062369174,
+            "speed_fraction": 0.9446330934944737,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 7,
+            "encoder_fallback_tick": null,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.386,
+            "apex_m": 3.6731572230932708
+          }
+        },
+        "shorter_camera_queue": {
+          "changed": {
+            "latency": 6
+          },
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 25.921780044902693,
+            "radial_cm": 43.202341468140645,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9519813707934547,
+            "speed_fraction": 0.9410713043041339,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 4,
+            "encoder_fallback_tick": 30,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.5759569374172187,
+            "late_tick": null
+          }
+        },
+        "faster_camera": {
+          "changed": {
+            "rate": 60
+          },
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 25.921780044902693,
+            "radial_cm": 43.202341468140645,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9519813707934547,
+            "speed_fraction": 0.9410713043041339,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 7,
+            "encoder_fallback_tick": 33,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.5759569374172187,
+            "late_tick": null
+          }
+        },
+        "joints": {
+          "changed": {
+            "rate": 0
+          },
+          "result": {
+            "made": false,
+            "swish": false,
+            "free_radial_cm": 25.921780044902693,
+            "radial_cm": 43.202341468140645,
+            "motion_valid": true,
+            "stable_return": true,
+            "post_shot_ball_impact": null,
+            "peak_demand_fraction": 0.9519813707934547,
+            "speed_fraction": 0.9410713043041339,
+            "saturated_joints": 0,
+            "delay_ticks": 9,
+            "received": 0,
+            "encoder_fallback_tick": null,
+            "jitter_phase": 9,
+            "jitter_scale": 1.0,
+            "release_s": 0.384,
+            "apex_m": 3.5759569374172187,
+            "late_tick": null
+          }
+        }
+      }
+    }
+  ],
+  "transfer": {
+    "settings": {
+      "created_utc": "2026-12-25T07:25:19.150946+00:00",
+      "seed": 2021168513,
+      "motivation": "Follow up the continuous 60 Hz, 12 ms camera setting on new starts. No controller changes.",
+      "common": "--bundle bundle --settle --court arena --trials 110 --sweep-delay --seed 2021168513 --plant drives --rates 60 --distance-band 3.02 3.20 --yaw-band 4.25 5 --sensor-noise 1 2.25",
+      "profiles": [
+        "--latency 20 --camera-loss .20 --camera-cut 110",
+        "--latency 6 --camera-loss 0"
+      ]
+    },
+    "manifest_sha256": "551f59d528c7e1da91fdb466d9068e5df23aa39876f5ed6bdab1f671e92cc6cd",
+    "shots_sha256": [
+      "f884967b85b5b670e29c292a6f8a2fe61b676b1527e16f0e884288ade77e4a89",
+      "b5a791a6db875aa97ee314606f5e1025b131dfe7318a606e91f58418a981e879"
+    ],
+    "starts": 110,
+    "camera": {
+      "previous": {
+        "trials": 110,
+        "made": 108,
+        "clean": 92,
+        "valid": 109,
+        "stable": 109,
+        "saturated": 0,
+        "impact": 1,
+        "spin": 0,
+        "jitter": 70,
+        "near": 18,
+        "opposite": 0,
+        "rim": 18,
+        "board": 1,
+        "crossing_count": 110,
+        "p95_cm": 10.51561130351853,
+        "max_cm": 23.74488421035806,
+        "max_demand": 0.9501412113031996,
+        "max_speed": 0.965807777226853,
+        "max_slip_mm": 4.232711751065229
+      },
+      "current": {
+        "trials": 110,
+        "made": 109,
+        "clean": 98,
+        "valid": 110,
+        "stable": 110,
+        "saturated": 0,
+        "impact": 0,
+        "spin": 0,
+        "jitter": 70,
+        "near": 18,
+        "opposite": 0,
+        "rim": 12,
+        "board": 0,
+        "crossing_count": 110,
+        "p95_cm": 8.05092351676911,
+        "max_cm": 18.54483710384909,
+        "max_demand": 0.9320236570357475,
+        "max_speed": 0.9619974245092059,
+        "max_slip_mm": 4.232711751065229
+      },
+      "changes": {
+        "made": {
+          "gained": 2,
+          "lost": 1
+        },
+        "clean": {
+          "gained": 13,
+          "lost": 7
+        },
+        "valid": {
+          "gained": 1,
+          "lost": 0
+        },
+        "stable": {
+          "gained": 1,
+          "lost": 0
+        },
+        "impact": {
+          "gained": 0,
+          "lost": 1
+        },
+        "saturated": {
+          "gained": 0,
+          "lost": 0
+        }
+      },
+      "spin_active_medians_rad_s": null
+    },
+    "identical_joint_control": {
+      "trials": 110,
+      "made": 108,
+      "clean": 92,
+      "valid": 109,
+      "stable": 109,
+      "saturated": 0,
+      "impact": 1,
+      "spin": 0,
+      "jitter": 70,
+      "near": 18,
+      "opposite": 0,
+      "rim": 18,
+      "board": 1,
+      "crossing_count": 110,
+      "p95_cm": 10.51561130351853,
+      "max_cm": 23.74488421035806,
+      "max_demand": 0.9501412113031996,
+      "max_speed": 0.965807777226853,
+      "max_slip_mm": 4.232711751065229
+    },
+    "exceptions": [
+      {
+        "profile": 1,
+        "name": "stream-0000",
+        "feedback": "60hz",
+        "made": false,
+        "motion_valid": true,
+        "stable_return": true,
+        "saturated_joints": 0,
+        "post_shot_ball_impact": null,
+        "motion_violations": []
+      },
+      {
+        "profile": 0,
+        "name": "stream-0053",
+        "feedback": "60hz",
+        "made": false,
+        "motion_valid": true,
+        "stable_return": true,
+        "saturated_joints": 0,
+        "post_shot_ball_impact": null,
+        "motion_violations": []
+      },
+      {
+        "profile": 0,
+        "name": "stream-0069",
+        "feedback": "60hz",
+        "made": false,
+        "motion_valid": true,
+        "stable_return": true,
+        "saturated_joints": 0,
+        "post_shot_ball_impact": null,
+        "motion_violations": []
+      },
+      {
+        "profile": 0,
+        "name": "stream-0075",
+        "feedback": "60hz",
+        "made": true,
+        "motion_valid": false,
+        "stable_return": false,
+        "saturated_joints": 0,
+        "post_shot_ball_impact": {
+          "time_s": 4.5680000000000005,
+          "body": "left_wrist_yaw_link"
+        },
+        "motion_violations": [
+          "unexpected_body_contact"
+        ]
+      },
+      {
+        "profile": 0,
+        "name": "stream-0053",
+        "feedback": "joints",
+        "made": false,
+        "motion_valid": true,
+        "stable_return": true,
+        "saturated_joints": 0,
+        "post_shot_ball_impact": null,
+        "motion_violations": []
+      },
+      {
+        "profile": 0,
+        "name": "stream-0069",
+        "feedback": "joints",
+        "made": false,
+        "motion_valid": true,
+        "stable_return": true,
+        "saturated_joints": 0,
+        "post_shot_ball_impact": null,
+        "motion_violations": []
+      },
+      {
+        "profile": 0,
+        "name": "stream-0075",
+        "feedback": "joints",
+        "made": true,
+        "motion_valid": false,
+        "stable_return": false,
+        "saturated_joints": 0,
+        "post_shot_ball_impact": {
+          "time_s": 4.5680000000000005,
+          "body": "left_wrist_yaw_link"
+        },
+        "motion_violations": [
+          "unexpected_body_contact"
+        ]
+      }
+    ]
+  },
+  "viewers": {
+    "camera-3d": "7f100315731898d616d69eb11a8c04e417fd7f6f1659d825f0e5fc1d4ab93a92",
+    "transfer-3d": "b609f19b6cfb58ee82345640e695094ebfcc15a3a31981b07b7a95df13b7f2ae"
+  },
+  "viewer_archive_sha256": "115c7a0f463fbf8c9eece06f9aa9e0d7d93223b12c287785763295a751dde999"
+}

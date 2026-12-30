@@ -36,8 +36,9 @@ python -m embodiedforge.visualization --physics numpy --port 8080
 | 组件 | 已实现 | 范围 |
 | --- | --- | --- |
 | 核心运行时 | `reach` / `hold`、局部重置、终止冻结、相机采样、最终观测 | CPU 点质量参考任务 |
-| 物理后端 | NumPy、MuJoCo、mjbatch 线程池、Newton **1.6.0rc1** | 核心后端使用 CPU 状态快照 |
-| 核心训练与数据 | PyTorch PPO、终止/超时 GAE、checkpoint 评估、episode 记录与窗口读取 | 核心 PPO 使用 proprio；训练与数据验证可独立运行 |
+| 物理后端 | NumPy、PyTorch、MuJoCo、mjbatch、MJX-JAX、Newton **1.6.0rc1**、Genesis World **1.7.0** | 核心后端使用 CPU 状态快照，梯度来源见[引擎支持范围](docs/differentiable.md#engines) |
+| 核心训练与数据 | PyTorch PPO、[可微仿真与 APG / SHAC](docs/differentiable.md)、终止/超时 GAE、checkpoint 评估、episode 记录与窗口读取 | 核心 PPO 使用 proprio；训练与数据验证可独立运行 |
+| [G1 投篮](docs/basketball.md) | 29 关节、可微接触、APG、右手出球、收臂平衡与 ONNX 离线回放 | CPU MuJoCo 或 mjbatch。[连续指尖承力与掌面间隙](docs/experiments/g1-hold-20261229.md) · [腕壳避球与逐指回放](docs/experiments/g1-wrist-20261229.md) · [双指调力与全手接触](docs/experiments/g1-rubber-20261228.md) · [六指托球与双指推球](docs/experiments/g1-contact-20261227.md) · [双臂随挥与后旋](docs/experiments/g1-touch-20261225.md) · [压腕与远投](docs/experiments/g1-arc-20261225.md) · [出手修正与收臂](docs/experiments/g1-follow-20261224.md) · [手势对照](docs/experiments/g1-overhead-20261224.md) · [双手投篮](docs/experiments/g1-basketball-apg-20261224.md)。仅限仿真 |
 | Go1 行走 | 任务、奖励、镜像策略、归一化和 PPO 已移植到本仓库；支持训练、续训、评估与在线控制 | 仍依赖 mjbatch、MuJoCo、Torch 和 Menagerie 资产；尚未纳入核心 `VectorEnv` |
 | H1 原生训练 | MJCF 模型、关节分组、批量命令、随机化、重置、力矩数据与 PPO | CPU MuJoCo/mjbatch，不依赖 IsaacLab；支持标称与随机初始状态评估，运行中推力及真机尚未验收。[说明](docs/h1-native.md) |
 | Microduck 行走 | 本地任务、MDP 辅助代码、执行器扩展、MJCF 与网格 | 独立环境中的 mjlab / MuJoCo-Warp / BAM / RSL-RL |
@@ -53,7 +54,7 @@ python -m embodiedforge.visualization --physics numpy --port 8080
 | Weave / G1 HOI | NPZ 动作库、外部 SDK 训练/续训、逐片段评估、策略导出 | 默认 headless；需独立 SDK、动作与资产，完整仿真尚未实测，见 [接入与命令](docs/weave-reference.md) |
 | RLinf / PickCube SAC | 外部 SDK 训练、完整 SAC 状态续训、独立评估、CPU ONNX 导出及闭环评估与指标归档 | 单机单卡、默认 headless；固定上游提交，已实测 GPU 训练、恢复与评估，见 [接入与命令](docs/rlinf.md) |
 
-当前训练有三条路径：核心 `VectorEnv` + PPO、本仓库 Go1/原生 H1 环境 + PPO、外部 SDK 流程。Go1/H1 机器人训练尚未统一到 `VectorEnv`。新启动的核心、Go1 和原生 H1 训练会用 `training-runtime.json` 记录实际加载的实现，详见[训练实现说明](docs/training-deployment.md)。
+核心 `VectorEnv` 支持 PPO、APG 和 SHAC。原生机器人任务使用各自的环境与训练器，Go1 和 H1 使用 PPO，G1 投篮使用接触动力学的解析策略梯度。外部 SDK 工作流保留独立入口。核心、Go1 和原生 H1 训练在 `training-runtime.json` 记录实际实现，G1 投篮在 `run.json` 记录物理后端、版本和梯度路径。详见[训练与部署](docs/training-deployment.md)。
 
 Go1 新增 `recipes train/evaluate --task go1-joystick --standalone`：在 Python 3.12 环境安装 `.[go1-native]`，即可使用本仓库任务和 PPO，无需上游仓库检出或 `recipes setup`；仍需 MuJoCo/mjbatch、Torch 和 Menagerie 资产。见[独立训练指令](docs/training-deployment.md#go1)。
 
@@ -90,7 +91,7 @@ python -m pip install --extra-index-url https://pypi.nvidia.com \
 python -m embodiedforge.visualization --physics numpy --render-backend rtx
 ```
 
-仅使用 OpenGL 可安装 `.[viz-robot,viz-gl]`。`--physics numpy|mujoco|mjbatch|newton` 选择点任务物理，`--render-backend raster|mujoco|gl|rtx` 选择画面；安装对应物理依赖后可自由组合。例如 `pip install -e '.[newton]'` 后，使用 `--physics newton --render-backend mujoco`。
+仅使用 OpenGL 可安装 `.[viz-robot,viz-gl]`。`--physics numpy|torch|mujoco|mjbatch|newton` 选择点任务物理，`--render-backend raster|mujoco|gl|rtx` 选择画面；安装对应物理依赖后可自由组合。例如 `pip install -e '.[newton]'` 后，使用 `--physics newton --render-backend mujoco`。
 
 ### 页面交互
 

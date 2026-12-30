@@ -1,0 +1,2496 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file: data:; media-src 'self' file:">
+<title>G1 投篮回放 · EmbodiedForge</title>
+<style>
+:root { --bg:#0a111a;--paper:#101c29;--edge:#283949;--light:#eef5fe;--dim:#a4bbcf;--a:#6cf1cc;--b:#ffb667 }
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--light);font:15px/1.55 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button,a,select{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-decoration:none}
+option{color:var(--light);background:var(--paper)}
+button:hover,a:hover,select:hover{color:var(--a)}
+:focus-visible{outline:2px solid var(--b);outline-offset:3px}
+[hidden]{display:none!important}
+body{margin:0 auto;padding:0 0 60px;width:min(94%,1496px)}
+header,.line,nav,.tools,.chip,.stats,.actions{display:flex;align-items:center;gap:18px}
+header{border-bottom:1px solid var(--edge);padding:16px 0;margin-bottom:21px}
+.brand{font-weight:780;letter-spacing:-.5px;font-size:21px}
+.brand span{color:var(--a)}
+.eyebrow,.num{font:600 13px/1.4 ui-monospace,monospace;letter-spacing:.06em;color:var(--dim)}
+nav{margin-left:auto;font-size:14px}
+nav a{color:var(--a)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,2.5vw,41px);letter-spacing:-.03em}
+h2{font-size:21px}
+h3{font-size:17px}
+.lead{color:var(--dim);margin:5px 0 16px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+.lead a{display:inline-block;color:var(--a);font-weight:600}
+.line{justify-content:space-between;flex-wrap:wrap;gap:9px}
+.modes{display:flex;gap:6px;flex-wrap:wrap}
+.modes button{border:1px solid var(--edge);background:var(--paper);border-radius:20px;padding:7px 16px;font-size:14px}
+.modes button[aria-pressed=true]{background:var(--a);color:#0a171b;font-weight:700}
+.main{display:grid;grid-template-columns:minmax(0,1fr) clamp(298px,25vw,390px);gap:22px;align-items:start}
+.stage{position:relative;overflow:hidden;background:#03080d;border-radius:12px;aspect-ratio:16/9}
+video{display:block;background:#03080d;width:100%;height:100%;object-fit:contain}
+#cover{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(0deg,#0411204d,transparent 38%)}
+#cover span{display:grid;place-items:center;width:76px;aspect-ratio:1;border-radius:50%;background:#112331d9;color:var(--a);border:1px solid #c7f8f580}
+#cover:hover span{color:var(--light);background:#123847}
+.tools{padding:12px 0;gap:9px;font-size:14px;color:var(--dim);flex-wrap:wrap}
+.tools button,.tools select,.tools a,.chip button{border:1px solid var(--edge);padding:6px 11px;border-radius:7px}
+.tools #stamp{font:15px monospace;margin-right:auto;color:var(--light)}
+.tools a{color:var(--a)}
+#aimReview{border-top:1px solid var(--edge);margin-top:16px;padding:14px 0}
+#aimReview .tools{gap:8px}
+#aimReview :is(select,button){max-width:100%}
+#aimMoment{margin-left:auto;color:var(--a)}
+#aimReview input{width:100%;accent-color:var(--a);cursor:pointer}
+#aimReview table{width:100%;border-spacing:0;text-align:right;font-size:14px;margin:8px 0}
+#aimReview :is(td,th){padding:8px 5px;font-weight:460}
+#aimReview th:first-child{text-align:left}
+#aimReview tbody tr{background:var(--paper)}
+#aimReview small{display:block;color:var(--dim);font-size:12px}
+#aimCells{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
+#aimCells button{border:1px solid transparent;border-radius:4px;font:13px monospace;padding:7px 0}
+#aimCells button[aria-pressed=true]{border-color:var(--light);box-shadow:inset 0 0 0 1px var(--light)}
+#aimCells button[data-movie=true]{text-decoration:underline;text-underline-offset:3px}
+#aimCells button:hover{border-color:var(--a)}
+#aimLegend{margin-top:11px}
+@media(max-width:650px){
+ #aimCells{grid-template-columns:repeat(8,1fr)}
+ #aimReview table{font-size:12px}
+ #aimReview :is(td,th){padding:6px 2px}
+ #aimReview small{font-size:11px}
+}
+@media(max-width:410px){#aimCells{grid-template-columns:repeat(6,1fr)}}
+#inside,#gridReview,.replayReview{border-top:1px solid var(--edge);margin:15px 0 2px}
+.replayReview .tools{gap:6px}
+.replayReview input{display:block;width:100%;margin-inline:0;accent-color:var(--a);cursor:pointer}
+.replayReview table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:right;background:var(--paper)}
+.replayReview :is(th,td){padding:7px 9px;font-size:14px;font-weight:480}
+.replayReview :is(th:first-child,td:first-child){text-align:left}
+.replayReview tr+tr{border-top:1px solid var(--edge)}
+.replayReview small{display:block;color:var(--dim)}
+.replayReview button:disabled{opacity:.4;cursor:default}
+.replayReview td[data-loaded=true],#transferMoment,#pickupMoment{color:var(--a)}
+#transferMoment,#pickupMoment,#handsMoment{margin-left:auto}
+#handsMoment,#padMotionMoment,#windowMoment,#guardMoment,#frictionMoment,#fixedMoment,#shareMoment,#indexMoment{color:var(--a);margin-left:auto}
+#windowReview td{font-variant-numeric:tabular-nums}
+#windowReview th{white-space:normal}
+#windowReview tr:nth-child(even){background:var(--edge)}
+#windowReview .tools{margin-bottom:8px}
+#frictionCases,#fixedCases,#shareCases,#indexCases{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0}
+#frictionCases button,#fixedCases button,#shareCases button,#indexCases button{padding:5px 8px;font-variant-numeric:tabular-nums}
+#frictionReview table,#fixedReview table,#shareReview table,#indexReview table{margin-top:9px}
+#frictionTable td,#fixedTable td,#shareTable td,#indexTable td,#padMotionTable td,#guardTable td{font-variant-numeric:tabular-nums}
+#shareTable tr:nth-child(even),#indexTable tr:nth-child(even){background:var(--edge)}
+#indexTable td[data-warn=true],#shareTable td[data-warn=true],#frictionTable td[data-warn=true],#fixedTable td[data-warn=true],#guardTable td[data-warn=true]{color:#fb956d;font-weight:650}
+#guardReview table{margin-top:8px}
+#guardReview th:first-child{width:6em}
+#padMotionPanel .tools{margin-bottom:8px}
+@media(max-width:440px){
+ #indexReview :is(th,td),#shareReview :is(th,td),#frictionReview :is(th,td),#fixedReview :is(th,td),#guardReview :is(th,td),#padMotionReview :is(th,td),#windowReview :is(th,td){padding:5px 1px;font-size:11px}
+ #padMotionReview th:first-child{width:3.7em}
+ #guardReview th:first-child{width:4.5em}
+}
+#handsReview th:first-child,#handsTable td:first-child{width:5em}
+#handsTable td{font-variant-numeric:tabular-nums}
+#handsTable td:not(:first-child){background:linear-gradient(90deg,#58d7ba3b var(--fill),transparent var(--fill))}
+#handsPanel .tools{margin-bottom:8px}
+#handsTable a{display:block;color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+#handsTable a:hover,#handsTable a:focus-visible{color:var(--a)}
+#handsEvents{margin:4px 0}
+#tipRates table{font-variant-numeric:tabular-nums}
+#tipRates :is(th:first-child,td:first-child){width:4em}
+#tipRates tr[data-state=idle] td:first-child{color:#ffbd73}
+#tipRates tr[data-state=loaded] td:first-child{color:var(--a)}
+#tipRates small{font-size:11px}
+#tipRates .tools{margin-bottom:0}
+#tipRates select{margin-left:auto}
+#tipNote{font-size:14px}
+@media(max-width:390px){
+ #tipRates :is(th,td){padding:4px 1px;font-size:10px}
+ #tipRates small{font-size:10px}
+}
+@media(max-width:560px){
+ #handsReview :is(th,td){font-size:11px;padding-left:1px;padding-right:1px}
+ #handsReview th:first-child,#handsTable td:first-child{width:4.3em}
+}
+.replayReview p{margin:8px 0;line-height:1.6}
+@media(max-width:520px){.replayReview :is(th,td){padding:5px 3px;font-size:12px}.replayReview small{font-size:11px}}
+#pickupTable tr:not(:last-child){color:var(--dim)}
+.replayReview .chip button[aria-pressed=true]{color:var(--a);border-color:#4cbfa0}
+#gridReview input{display:block;width:100%;accent-color:var(--a);cursor:pointer}
+#gridReview table{width:100%;border-spacing:0;font-size:14px;text-align:right;margin:8px 0}
+#gridReview :is(th,td){font-weight:460;padding:6px 10px}
+#gridReview th:first-child{text-align:left}
+#gridReview tbody tr{background:var(--paper);border-top:1px solid var(--edge)}
+#gridReview tbody tr[data-active=true]{color:var(--a);background:#173233}
+#gridReview small{display:block;font-size:13px;color:var(--dim)}
+#gridReview button{text-align:left;font-weight:540;text-decoration:underline;text-underline-offset:3px}
+#gridMoment{color:var(--a);margin-left:auto}
+@media(max-width:500px){#gridReview :is(th,td){padding:6px 4px;font-size:12px}#gridReview small{font-size:11px}}
+#inside .tools{padding:12px 0 7px}
+#insideAt{min-width:62px;color:var(--a)}
+#tipTimeline{width:100%;height:118px;display:block;cursor:crosshair}
+#tipTimes{padding:13px 10px 4px;background:var(--paper);border-radius:8px}
+#tipTimes .line{gap:5px;flex-wrap:wrap}
+#tipTimeLabel{color:var(--a)}
+#insideSeek,#tipTime{width:100%;margin:6px 0;accent-color:var(--a);cursor:pointer}
+#insideLink{margin-left:auto}
+#insideNote{font-variant-numeric:tabular-nums;color:var(--light);line-height:1.65;margin:10px 0 0;font-size:14px;min-height:3.3em}
+@media(max-width:580px){#insideNote{min-height:6.6em}}
+#insideData{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:8px}
+#insideData span{background:var(--paper);color:var(--dim);font-size:13px;padding:8px 11px;border-radius:7px}
+#insideData b{display:block;font-size:15px;color:var(--light);font-weight:560}
+#insideData b[data-active="true"]{color:var(--a)}
+.chip{gap:6px;flex-wrap:wrap}
+.chip button{background:var(--paper);font-size:14px;text-align:left}
+.chip small{font:13px monospace;color:var(--dim);margin-right:7px}
+.chip [aria-current=true]{color:var(--a);border-color:#4cbfa0}
+aside .line{margin-bottom:10px}
+.playlist{display:grid;gap:8px}
+.choice{display:flex;align-items:center;gap:12px;width:100%;padding:9px;text-align:left;border-radius:10px;border:1px solid transparent;background:var(--paper)}
+.choice>span{display:grid;gap:4px}
+.choice strong{font-size:16px}
+.choice small,.muted{color:var(--dim);font-size:14px}
+.choice img{width:39%;max-width:135px;aspect-ratio:16/9;object-fit:cover;border-radius:5px}
+.choice[aria-pressed=true]{border-color:#47b598;background:#112c32;color:var(--a)}
+.note{margin-top:15px;font-size:14px;line-height:1.72;color:var(--dim)}
+.note b{font-weight:650;color:var(--light)}
+#active{padding-top:10px}
+section{margin-top:24px;border-top:1px solid var(--edge);padding-top:21px}
+#chart{width:100%;overflow-x:auto}
+.spark{display:flex;height:130px;min-width:560px;align-items:end;gap:2px;padding:10px 0 24px}
+.spark button{flex:1;height:100%;display:flex;align-items:end;position:relative}
+.spark em{display:block;min-height:4px;background:#365c73;border-radius:3px 3px 0 0;width:100%}
+.spark button[data-mark=true] em{background:#57cdb1}
+.spark button[aria-pressed=true] em,.spark button:hover em{background:var(--b)}
+.spark label{position:absolute;color:var(--dim);font:12px monospace;top:105%;width:100%;text-align:center;pointer-events:none}
+#point,#forceTime{color:var(--b);font-size:16px}
+.hold-scale{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 0 8px}
+.hold-scale select{border:1px solid var(--edge);border-radius:6px;padding:5px 10px;max-width:100%}
+.hold-scale input{accent-color:var(--a);flex:1;min-width:112px;max-width:540px;cursor:pointer}
+.hold-scale output{color:var(--a);display:inline-block;min-width:5em}
+#holdRows{display:grid;gap:7px;margin:0 0 15px}
+#holdRows>div{display:grid;grid-template-columns:7.4em 1fr 15em;gap:12px;align-items:center;font-size:14px}
+#holdRows i{height:8px;background:#283949;border-radius:4px;overflow:hidden}
+#holdRows i::before{content:"";display:block;height:100%;background:#78baff;width:var(--percent)}
+#holdRows>div:last-child i::before{background:var(--a)}
+#holdRows span:last-child{text-align:right}
+@media(max-width:660px){#holdRows>div{grid-template-columns:auto 1fr;gap:4px 8px;font-size:13px}#holdRows i{grid-column:1/-1;grid-row:2}}
+.history{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:7px;margin:14px 0 11px}
+.history button{display:grid;padding:12px 14px;gap:3px;background:var(--paper);border:1px solid var(--edge);border-radius:10px;text-align:left;font-size:13px;color:var(--dim)}
+.history button:hover,.history button[aria-pressed=true]{border-color:var(--a);background:#112c32}
+.history button[aria-pressed=true] strong{color:var(--a)}
+.history strong{font-size:16px;color:var(--light);margin-bottom:3px}
+.history .pair{color:var(--light);font-weight:600}
+.history i{height:5px;display:block;margin:2px 0 6px;border-radius:2px;background:linear-gradient(to right,#78baff 0 var(--index),#ffb667 var(--index) var(--sum),#2a3943 var(--sum) 100%)}
+.index{color:#91c9ff}.middle{color:#ffc882}
+#loadInfo{padding-top:7px}
+#contact a,#pickup a{color:var(--a);font-size:14px}
+#strict[hidden]{display:none}
+#profile,#guideDelay{font-weight:600;border:1px solid var(--edge);border-radius:8px;padding:8px 12px;color:var(--a)}
+.stats{gap:1px;align-items:stretch;margin:16px 0;background:var(--edge);border-radius:12px;overflow:hidden}
+.stats article{background:var(--paper);padding:17px 20px;flex:1}
+.stats strong{font:600 clamp(20px,2.2vw,31px)/1.6 ui-monospace,monospace;color:var(--a);display:block}
+.stats span{color:var(--dim);font-size:14px}
+.evidence{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.evidence article{background:var(--paper);padding:20px 23px;border-radius:10px}
+.evidence p,footer{color:var(--dim);margin:7px 0 12px}
+.evidence a,footer a{color:var(--a)}
+footer{padding:18px 0 0;font-size:14px}
+.actions{flex-wrap:wrap;gap:14px}
+@media(max-width:1000px){
+  .main{grid-template-columns:1fr}.playlist{grid-template-columns:1fr 1fr}
+  .choice img{max-width:135px}.stats{display:grid;grid-template-columns:1fr 1fr}
+  header .eyebrow{display:none}.lead{font-size:14px}
+}
+@media(max-width:610px){
+  body{width:93%}header{margin-bottom:14px;gap:6px}
+  .brand{font-size:16px}nav{gap:9px;font-size:13px}
+  .choice{padding:5px;gap:7px}.choice img{width:35%}
+  .choice strong{font-size:14px}.choice small{font-size:12px}
+  .choice .desc{display:none}
+  .tools{gap:5px;font-size:13px}.tools #stamp{font-size:13px}
+  .tools button,.tools a,.tools select{padding:5px 7px}
+  .tools #total{display:none}#cover span{width:58px}
+  .chip button{font-size:13px;padding:6px 8px}
+  .chip small{font-size:12px}.evidence{grid-template-columns:1fr}
+  .stats article{padding:12px}.stats span{font-size:12px}.stats{margin:12px 0}
+  section{padding-top:16px}.note{margin-top:9px}.modes button{padding:5px 10px}
+}
+@media(max-width:385px){.choice img{display:none}.choice{padding:6px 10px}.tools #stamp{width:100%}nav{gap:6px}.stats{grid-template-columns:1fr}.playlist{gap:6px}}
+.pad-layout{display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:center}
+#padMap{width:100%;table-layout:fixed;text-align:center;border-spacing:4px;font-variant-numeric:tabular-nums}
+#padMap caption{text-align:left;font-size:14px;line-height:1.65;margin:6px 0}
+#padMap th{font-size:14px;color:var(--dim);font-weight:500}
+#padMap button{display:block;width:100%;border-radius:6px;padding:10px 0;font-size:15px;background:rgba(70,220,189,var(--score))}
+#padMap button[aria-pressed=true]{outline:2px solid var(--a);outline-offset:-2px}
+.pad-total{font-size:clamp(22px,3vw,34px);color:var(--a);font-weight:700;font-variant-numeric:tabular-nums}
+#padSelection{border-top:1px solid var(--edge);padding-top:14px}
+@media(max-width:790px){.pad-layout{grid-template-columns:1fr;gap:6px}#padMap button{font-size:13px}#padChoices{gap:6px}}
+@media(max-width:390px){#padChoices select{font-size:13px;padding:6px 5px}#padMap{border-spacing:2px}}
+#slideMap{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums}
+#slideMap :is(th,td){font-weight:500;padding:6px 10px}
+#slideMap thead th{color:var(--dim);font-size:14px}
+#slideMap small{display:block;color:var(--dim);font-size:12px}
+#slideMap th:first-child{text-align:left}
+.probeLink{color:inherit;text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:3px}
+.probeLink:hover,.probeLink:focus-visible{color:var(--a)}
+#balanceValues .probeLink{display:inline-block;font-size:13px;margin-top:9px}
+#slideMap tbody{background:var(--paper)}
+#slideMap tbody tr:nth-child(4){border-top:1px solid var(--edge)}
+#slideMap td:last-child{color:var(--a)}
+#slideMap :is(th,td):nth-child(2){width:44%;text-align:center}
+#slideMap svg{width:100%;height:37px;display:block;cursor:crosshair}
+#slideMap .off{color:var(--dim)}
+#slidePeak{font-size:13px;color:var(--a);border:1px solid var(--edge);border-radius:6px;padding:5px 10px}
+@media(max-width:850px){#slideMap :is(th,td):nth-child(2){width:30%}}
+@media(max-width:660px){#slideMap :is(th,td):nth-child(2){display:none}#slideMap :is(th,td){padding:8px 3px}#slideMap{font-size:14px}}
+@media(max-width:385px){#slideMap,#slideMap thead th{font-size:12px}#slideMap :is(th,td){padding:6px 2px}}
+#slipHistory{grid-template-columns:repeat(auto-fit,minmax(min(164px,100%),1fr))}
+#slipHistory button{font-variant-numeric:tabular-nums}
+#slipHistory .pass{color:var(--a)}
+#slipHistory em{font:600 22px ui-monospace,monospace;color:#ffbd76}
+#slipHistory i{background:linear-gradient(to right,#f5b96c var(--rate),#283949 var(--rate))}
+#slipInfo{margin-bottom:6px}
+#tractionHistory{grid-template-columns:repeat(auto-fit,minmax(min(196px,100%),1fr))}
+#tractionHistory button{font-variant-numeric:tabular-nums;gap:6px}
+#tractionHistory em{font:600 21px ui-monospace,monospace;color:var(--a)}
+#tractionHistory i{background:linear-gradient(to right,var(--a) var(--rate),#283949 var(--rate))}
+@media(max-width:490px){#tractionHistory{grid-template-columns:repeat(2,minmax(0,1fr))}#tractionHistory button{padding:10px 7px;font-size:12px}#tractionHistory em{font-size:16px}}
+@media(max-width:450px){#slipHistory{grid-template-columns:repeat(2,minmax(0,1fr))}#slipHistory button{padding:10px 7px;font-size:12px}#slipHistory em{font-size:17px}}
+#balancePanel{--left:#6cf1cc;--right:#ffb667;--net:#c5ceff}
+#balancePanel p{margin:9px 0 12px}
+#balanceSummary{padding-top:5px}
+#balanceValues{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;border-radius:10px;overflow:hidden}
+#balanceValues div{padding:15px;background:var(--paper)}
+#balanceValues strong{display:block;font-size:clamp(18px,2vw,25px);margin:3px 0 1px;font-weight:600}
+#balanceValues small{display:block;font-size:13px;color:var(--dim)}
+#balanceValues div:first-child{color:var(--left)}
+#balanceValues div:nth-child(2){color:var(--right)}
+#balanceValues div:last-child{color:var(--net)}
+#balanceChart{margin-top:8px;touch-action:pan-y;display:block;width:100%;height:195px;cursor:crosshair}
+#balanceMarks{display:flex;gap:6px;flex-wrap:wrap}
+#balanceMarks button{font-size:13px;padding:4px 9px;border:1px solid var(--edge);border-radius:6px}
+#balanceMarks button[aria-pressed=true]{color:var(--a);border-color:var(--a)}
+#balancePanel .hold-scale input{max-width:none}
+#balancePanel .line select{border:1px solid var(--edge);border-radius:6px;padding:4px 10px}
+#balancePanel :is(p,output){font-variant-numeric:tabular-nums}
+@media(max-width:830px){#balanceValues{grid-template-columns:repeat(2,minmax(0,1fr))}#balanceValues div{padding:11px}}
+@media(max-width:485px){#balanceValues div{padding:8px}#balanceValues small{font-size:12px}#balancePanel .hold-scale{gap:5px}#balanceChart{height:169px}}
+</style>
+</head>
+<body>
+<header><div class="brand">Embodied<span>Forge</span></div><span class="eyebrow">G1 / BASKETBALL</span><nav><a id="orbit">三维回放 ↗</a><a id="step">距离微调 ↗</a></nav></header>
+<div class="line"><h1>G1 投篮回放</h1><div class="modes" id="versions"></div></div>
+<p class="lead"><span>可微仿真训练 · MuJoCo 物理回放 · 500 Hz 采样 · 50 帧/秒 · 仅限仿真</span><!--DISTAL_REVIEW--></p>
+<main class="main">
+<div>
+<div class="stage">
+<video id="video" controls playsinline preload="metadata" aria-label="投篮视频"></video>
+<button id="cover" aria-label="播放视频"><span><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M7 3 L27 15 L7 27 Z" fill="currentColor"/></svg></span></button>
+</div>
+<div class="tools">
+<span id="stamp"><span id="time">0.00</span><span id="total"></span> s</span>
+<button id="back" title="左方向键">上一帧</button><button id="next" title="右方向键">下一帧</button>
+<select id="speed" aria-label="播放速度"><option>0.25×</option><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select>
+<a id="permalink" href="#" target="_blank" rel="noopener" title="新窗口打开该版本录像的当前帧">此帧链接 ↗</a>
+<a id="original">开原片 ↗</a>
+</div>
+<div id="marks" class="chip" aria-label="定格到指定时刻"></div>
+<section id="handsReview" class="replayReview" aria-label="同一球左右手的指力" hidden>
+ <div class="tools"><b>双手交接 · 右肘区</b><b id="handsMoment" class="num"></b></div>
+ <div id="handsEvents" class="chip"></div>
+ <div id="handsPanel" hidden>
+  <input id="handsTime" type="range" min="0" step="1" aria-label="双手同步慢放的物理时间">
+  <div class="tools">
+   <button id="handsPrev">上一步</button>
+   <button id="handsNext">下一步</button>
+   <span class="muted" id="handsStep">每步 2 毫秒 · 指力单位为牛</span>
+  </div>
+  <div id="handCameras" hidden>
+   <div class="tools"><b>同一时刻换机位</b><span id="handAngles" class="chip"></span></div>
+   <p class="muted">灰色机位在这个时刻没有采样。切换时保持仿真时间，不插帧。</p>
+  </div>
+  <p id="handsHint" class="muted" hidden>点击指力数值，查看这一帧的手模间隙、碰撞体距离和受力曲线。</p>
+  <table aria-label="同一物理步的指部和掌心法向力">
+   <thead><tr><th>总力</th><th>食指</th><th>中指</th><th>无名指</th><th>小指</th><th>拇指</th><th>掌心</th></tr></thead>
+   <tbody id="handsTable"></tbody>
+  </table>
+  <div id="tipRates" hidden>
+   <div class="tools">
+    <b>指尖与球面的距离</b><b id="tipMoment" class="num"></b>
+    <select id="tipSide" aria-label="选择要检查的手">
+     <option value="1">右手 · 投篮</option>
+     <option value="0">左手 · 扶球</option>
+    </select>
+   </div>
+   <table aria-label="四指末端的法向力、几何间隙和瞬时法向速度">
+    <thead><tr><th>指尖</th><th>指力<small>N</small></th><th>手模<small>mm</small></th><th>碰撞体<small>mm</small></th><th>法向速度<small>mm/s</small></th></tr></thead>
+    <tbody id="tipRows"></tbody>
+   </table>
+   <p id="tipNote"></p>
+   <p class="muted">本表只看指尖末端。手模间隙取三角面最近距离，点击上表的指力可沿碰撞体法线测距。正值表示分开，负值表示重叠。法向速度为碰撞体与球面间隙的变化率，正值正在分开，负值正在靠近。</p>
+  </div>
+  <p class="muted"><span id="handsCamera"></span>数字来自画面所示姿态的接触计算。绿色表示该部位超过 0.1 牛，条长按本球的最大单处受力缩放。卸力标记为整手最后一次超过门槛的下一步。</p>
+ </div>
+</section>
+<section id="windowReview" class="replayReview" aria-label="右手指尖接触剖面" hidden>
+ <div class="tools">
+  <b>右手三指对照</b>
+  <span class="chip" id="windowMode"><button id="windowPhysical">按时间</button><button id="windowTraining">按轮次</button></span>
+  <b class="num" id="windowMoment"></b>
+ </div>
+ <input id="windowTime" type="range" min="0" step="1" aria-label="跳过录像定格，按物理步或训练轮次检查右手">
+ <div class="tools">
+  <button id="windowPrev">上一步</button>
+  <button id="windowNext">下一步</button>
+  <button id="windowChange">下一次换指</button>
+  <button id="windowEnd">看 434 毫秒</button>
+ </div>
+ <table aria-label="训练初值和当前更新的三根指尖读数">
+  <thead><tr><th>指尖</th><th>训练</th><th>法向力<small>N</small></th><th>手模间隙<small>mm</small></th><th>碰撞体间隙<small>mm</small></th></tr></thead>
+  <tbody id="windowTable"></tbody>
+ </table>
+ <p id="windowSupport"></p>
+ <p class="muted">绿色表示指力超过 0.1 牛。间隙为负只说明表面重叠。按时间复查时，换指按钮会找到右侧画面中这三根指尖下一次承力状态变化。逐轮复查固定在 434 毫秒。</p>
+</section>
+<section id="frictionReview" class="replayReview" aria-label="对照两段换指时的摩擦与滑程" hidden>
+ <div class="tools">
+  <b>换指与滑动</b><span id="frictionName"></span>
+  <b id="frictionMoment" class="num"></b>
+ </div>
+ <div id="frictionCases" class="chip" aria-label="切换观察手指"></div>
+ <div id="frictionPanel">
+  <input id="frictionTime" type="range" min="0" step="1" aria-label="举球的物理时间">
+  <div class="tools">
+   <button id="frictionPrev">上一步</button><button id="frictionNext">下一步</button>
+   <button id="frictionOld">左栏滑速峰值</button><button id="frictionNew">右栏滑速峰值</button>
+   <button id="frictionChange">摩擦变化</button>
+  </div>
+  <table aria-label="换指训练前后同一时刻的法向力、切向力及带载滑动">
+   <thead><tr><th>训练</th><th>法向力<small>N</small></th><th>切向力<small>N</small></th><th>利用率<small>%</small></th><th>滑速<small>mm/s</small></th><th>滑程<small>mm</small></th></tr></thead>
+   <tbody id="frictionTable"></tbody>
+  </table>
+  <p id="frictionNote"></p>
+  <p class="muted">摩擦利用率按实际接触点的切向力与摩擦上限计算，橙色标出达到 99% 的读数。指力未超过 0.1 牛的采样不计入滑程。“摩擦变化”定位到下一次承力或摩擦状态变化。</p>
+ </div>
+</section>
+<section id="indexReview" class="replayReview" aria-label="右手推球前的接力" hidden>
+ <div class="tools">
+  <b>食指接力</b><span id="indexName"></span><b id="indexMoment" class="num"></b>
+ </div>
+ <div id="indexCases" class="chip" aria-label="选择投篮"></div>
+ <div id="indexPanel">
+  <input id="indexTime" type="range" min="0" step="1" aria-label="选择推球时刻或接力训练轮次">
+  <div class="tools">
+   <button id="indexPrev">上一步</button><button id="indexNext">下一步</button>
+   <button id="indexContact">承力变化</button><button id="indexSpeed">初始滑速峰值</button>
+   <button id="indexCut">看截面</button><button id="indexFit">逐轮看</button>
+  </div>
+  <table aria-label="右食指和中指在同一物理时刻的受力和间隙">
+   <thead><tr><th>手指</th><th>指力<small>N</small></th><th>手模<small>mm</small></th><th>碰撞体<small>mm</small></th><th>滑速<small>mm/s</small></th><th>摩擦<small>%</small></th></tr></thead>
+   <tbody id="indexTable"></tbody>
+  </table>
+  <p id="indexNote"></p>
+  <p class="muted">前为左栏初值，后为右栏当前轮次。实测指力大于 0.1 牛才显示滑速和摩擦利用率，橙色标记利用率达到 99% 的读数。连续接力从推球开始往前数，最多 22 毫秒。每球按电机延迟对齐。</p>
+ </div>
+ <p id="indexResult"></p>
+</section>
+<section id="shareReview" class="replayReview" aria-label="同手三指的法向力和滑动" hidden>
+ <div class="tools">
+  <b>三指分担</b><span id="shareName"></span>
+  <b id="shareMoment" class="num"></b>
+ </div>
+ <div id="shareCases" class="chip" aria-label="选择起手样本和手侧"></div>
+ <div id="sharePanel">
+  <input id="shareTime" type="range" min="0" step="1" aria-label="选择固定时段内的物理采样">
+  <div class="tools">
+   <button id="sharePrev">上一步</button><button id="shareNext">下一步</button>
+   <button id="shareOld">原峰值</button><button id="shareNew">新峰值</button>
+   <button id="shareChange">跨过九成</button><button id="shareSection">看截面</button>
+  </div>
+  <table aria-label="食指、中指、无名指在训练前后的受力、手模与碰撞间隙">
+   <thead><tr><th>手指</th><th>指力<small>N</small></th><th>占比<small>%</small></th><th>手模<small>mm</small></th><th>碰撞体<small>mm</small></th><th>滑速<small>mm/s</small></th></tr></thead>
+   <tbody id="shareTable"></tbody>
+  </table>
+  <p id="shareNote"></p>
+  <p class="muted">每指第一行是左栏初值，第二行是右栏复训结果。橙色占比表示该指分担至少九成法向力。未过承力门槛时，滑速栏显示横线。“看截面”定位到初始动作中指力最集中的一刻。</p>
+ </div>
+ <p id="shareResult"></p>
+</section>
+<section id="fixedReview" class="replayReview" aria-label="在原来的持球时段复查指力" hidden>
+ <div class="tools">
+  <b>原时段承力</b><span id="fixedName"></span>
+  <b id="fixedMoment" class="num"></b>
+ </div>
+ <div id="fixedCases" class="chip" aria-label="选择受力不足的样本"></div>
+ <div id="fixedPanel">
+  <input id="fixedTime" type="range" min="0" step="1" aria-label="指尖受力的仿真采样">
+  <div class="tools">
+   <button id="fixedPrev">上一步</button><button id="fixedNext">下一步</button>
+   <button id="fixedWeak">最弱时刻</button><button id="fixedCross">六指达标</button>
+   <button id="fixedSection">看截面</button>
+  </div>
+  <table aria-label="同一手指和六根手指在同一时刻的受力对照">
+   <thead><tr><th>训练</th><th>指力<small>N</small></th><th>六指最低<small>N</small></th><th>手模间隙<small>mm</small></th><th>碰撞间隙<small>mm</small></th></tr></thead>
+   <tbody id="fixedTable"></tbody>
+  </table>
+  <table id="fixedClocks" aria-label="同一时段内六指承力不足的累计时间" hidden>
+   <thead><tr><th>仿真步长</th><th>左栏低载<small>ms</small></th><th>右栏低载<small>ms</small></th><th>左栏最低<small>N</small></th><th>右栏最低<small>N</small></th></tr></thead>
+   <tbody id="fixedClockTable"></tbody>
+  </table>
+  <p id="fixedNote"></p>
+  <p class="muted">间隙为负只说明表面重叠。六指均超过 0.1 牛才计为持续承力。“六指达标”跳到所选一栏在最弱时刻之后首次达标的采样。</p>
+ </div>
+</section>
+<section id="guardReview" class="replayReview" aria-label="对照腕壳外形和保护胶囊" hidden>
+ <div class="tools">
+  <b>腕壳与篮球</b>
+  <span id="guardModes" class="chip"></span>
+  <b id="guardMoment" class="num"></b>
+ </div>
+ <div id="guardPanel">
+  <input id="guardTime" type="range" min="0" step="1" aria-label="腕壳回放的物理采样或训练轮次">
+  <div class="tools">
+   <button id="guardPrev">上一步</button><button id="guardNext">下一步</button>
+   <button id="guardPeak">受力峰值</button><button id="guardClose">外壳最近</button>
+  </div>
+  <table aria-label="两侧画面同一腕板的间隙和法向力">
+   <thead><tr><th>控制器</th><th>外壳<small>mm</small></th><th>胶囊<small>mm</small></th><th>腕板力<small>N</small></th><th>最弱指<small>N</small></th><th>共承力<small>ms</small></th></tr></thead>
+   <tbody id="guardTable"></tbody>
+  </table>
+  <p id="guardNote"></p>
+  <p class="muted">外壳取整个腕壳三角网格到球的最短距离，胶囊取腕板保护体到球的最短距离。负值表示重叠。最弱指取六个指尖中的最小法向力。共承力为腕板在整段 50 毫秒内受力的累计时间。</p>
+ </div>
+</section>
+<section id="padMotionReview" class="replayReview" aria-label="检查训练前后的指垫滑动" hidden>
+ <div class="tools">
+  <b>指垫滑动</b>
+  <span id="padMotionCases" class="chip"></span>
+  <b id="padMotionMoment" class="num"></b>
+ </div>
+ <div id="padMotionPanel" hidden>
+  <input id="padMotionTime" type="range" min="0" step="1" aria-label="当前指垫在录像中的物理采样或训练轮次">
+  <div class="tools">
+   <button id="padMotionPrev">上一采样</button>
+   <button id="padMotionNext">下一采样</button>
+   <button id="padMotionPeak">滑速峰值</button>
+   <button id="padMotionEnd">看累计滑程</button>
+  </div>
+  <table aria-label="同一时刻的法向力、手模与碰撞体间隙、带载滑速和累计滑程">
+   <thead><tr><th>训练</th><th>指力<small>N</small></th><th>手模<small>mm</small></th><th>碰撞体<small>mm</small></th><th>滑速<small>mm/s</small></th><th>滑程<small>mm</small></th></tr></thead>
+   <tbody id="padMotionTable"></tbody>
+  </table>
+  <p><b id="padMotionDelta"></b> <span id="padMotionNote"></span></p>
+  <p class="muted">手模和碰撞体间隙沿同一接触法线测量。负值表示表面重叠。指力超过 0.1 牛才显示滑速并累计滑程。滑块跳过定格，按录像中的采样或训练轮次移动。</p>
+ </div>
+</section>
+<section id="pickupReview" class="replayReview" aria-label="检查接球前后的物理步" hidden>
+ <div class="tools">
+  <b>第一根承力手指</b>
+  <span id="pickupCases" class="chip"></span>
+  <b id="pickupMoment" class="num"></b>
+ </div>
+ <div id="pickupPanel" hidden>
+  <input id="pickupTime" type="range" min="0" step="1" aria-label="复位后经过的物理时间">
+  <div class="tools">
+   <button id="pickupPrev">上一步</button>
+   <button id="pickupNext">下一步</button>
+   <button id="pickupBefore">受力前一步</button>
+   <button id="pickupTouch">首次受力</button>
+   <button id="pickupPair">双手承力</button>
+   <a id="pickupViewer" target="_blank" rel="noopener" hidden>旋转这两步 ↗</a>
+  </div>
+  <table aria-label="同一指尖在前一物理步和当前物理步的间隙与法向力">
+   <thead><tr><th>物理时间</th><th>手模间隙</th><th>碰撞间隙</th><th>指尖受力</th></tr></thead>
+   <tbody id="pickupTable"></tbody>
+  </table>
+  <p id="pickupLoads"></p>
+  <p><b id="pickupNote"></b> <span class="muted">滑块每格前进 <span id="pickupInterval"></span>，自动跳过录像的定格。表格最后一行对应画面，沿接触法线测量，正值表示分离。负值表示表面重叠，是否承力要看法向力。</span></p>
+ </div>
+</section>
+<section id="transferReview" class="replayReview" aria-label="逐帧核对换指" hidden>
+ <div class="tools">
+  <b>逐帧看换指</b>
+  <span id="transferCases" class="chip"></span>
+  <b id="transferMoment" class="num"></b>
+ </div>
+ <div id="transferPanel" hidden>
+  <input id="transferTime" type="range" min="0" step="1" aria-label="同一球的指尖接触时刻">
+  <div class="tools">
+   <button id="transferPrev">上次受力变化</button>
+   <button id="transferNext">下次受力变化</button>
+   <button id="transferSection">看指尖剖面</button>
+   <a id="transferViewer" target="_blank" rel="noopener" hidden>旋转这一帧 ↗</a>
+  </div>
+  <table aria-label="两次投篮同一时刻的指尖载荷、间隙和滑速">
+   <thead><tr><th>阶段</th><th>食指</th><th>中指</th><th>无名指</th></tr></thead>
+   <tbody id="transferTable"></tbody>
+  </table>
+  <p id="transferNote"></p>
+  <p class="muted">每格从上到下为法向力、碰撞间隙、带载滑速。间隙为正表示分离。负值表示软接触重叠，仍要看受力。超过 0.1 牛才显示滑速。单指承力按五指和掌心合计判断。滑块按视频采样，时间含电机延迟。</p>
+ </div>
+</section>
+<div id="aimReview" hidden>
+ <b id="aimSummary"></b>
+ <div class="tools">
+  <select id="aimTrial" aria-label="选择试验"></select>
+  <button id="aimWatch">看本球过圈</button>
+  <button id="aimBack">跟随画面</button>
+  <b id="aimMoment" class="num"></b>
+ </div>
+ <input type="range" id="aimTime" min="0" step="1" aria-label="选择投篮指令时刻">
+ <div id="aimNote" class="muted"></div>
+ <table aria-label="同球瞄准训练前后的偏差和法向力">
+  <thead><tr><th>阶段</th><th>偏差<br>mm</th><th>食指<br>N</th><th>中指<br>N</th><th>左手<br>N</th><th>共同推球<br>ms</th></tr></thead>
+  <tbody id="aimRead"></tbody>
+ </table>
+ <div id="aimDetail" class="muted"></div>
+ <p id="aimMotion" class="muted"></p>
+ <p class="muted">按指令时刻同步。共同推球统计 462 至 520 毫秒内双指均达到 0.1 牛的时间。分项取四项出手参数全部 24 种替换顺序的平均值，仅用于分析离手后的球路。其他差异包含离散积分、碰筐等影响。</p>
+ <p id="aimLegend" class="muted">点编号查看任一球。绿色表示过圈偏差减小，橙色表示增大。颜色越亮，变化越大。带下划线的球有同步录像。</p>
+ <div id="aimCells" aria-label="全部固定试验的过圈偏差变化"></div>
+</div>
+<div id="gridReview" hidden>
+ <div class="tools">
+  <select id="gridTrial" aria-label="选择画面中的一球"></select>
+  <select id="gridPhase" aria-label="选择推球训练阶段"></select>
+  <b id="gridMoment" class="num"></b>
+ </div>
+ <input type="range" id="gridTime" min="0" max="28" step="1" aria-label="逐步检查双指推球">
+ <div id="gridHint" class="muted"></div>
+ <table aria-label="同一球同一时刻的力、间隙和共同推球时间">
+  <thead><tr><th>阶段</th><th>食指</th><th>中指</th><th>共同推球</th></tr></thead>
+  <tbody id="gridReadings"></tbody>
+ </table>
+ <p class="muted">选择阶段或拖动滑块可定格，时间按电机延迟对齐。力以牛计，下方为沿接触法线测得的手模间隙。负值表示软接触重叠。共同推球时长统计 58 毫秒内两指同时达到 0.1 牛的各步。</p>
+</div>
+<div id="inside" hidden>
+ <div class="tools">
+  <b id="insideAt" class="num"></b>
+  <button id="insidePrev">−2 ms</button>
+  <button id="insideNext">+2 ms</button>
+  <select id="insideDigit" aria-label="选择手指"></select>
+  <a id="insideLink">三维查看这一帧 ↗</a>
+  <a id="insideSection" hidden>指尖剖面 ↗</a>
+ </div>
+ <input id="insideSeek" type="range" min="0" step="1" aria-label="逐步查看仿真时刻">
+ <div id="insideData">
+  <span>法向力<b id="insideForce"></b></span>
+  <span>可见手模<b id="insideMesh"></b></span>
+  <span>碰撞体<b id="insideGap"></b></span>
+ </div>
+ <p id="insideNote" hidden></p>
+ <p class="muted">移动滑块可跳过定格。承力以超过 0.1 N 为准。可见手模沿指尖中心与球心的连线测量，碰撞体按两球面距离计算。重叠表示软接触的压入量。</p>
+</div>
+<p id="active" class="muted"></p>
+</div>
+<aside>
+<div class="line"><h2>选片</h2><span class="num" id="count"></span></div>
+<div class="playlist" id="playlist"></div>
+<p class="note">点击时间按钮定格。用 <b>← →</b> 逐帧查看，按<b>空格</b>播放或暂停。慢放中的定格会保留多帧。</p>
+</aside>
+</main>
+<section id="pickup" hidden>
+<div class="line"><h2>六指连续托球</h2><a id="supportLog">查看开发组记录 ↗</a></div>
+<p class="muted" id="holdSummary"></p>
+<div class="hold-scale">
+ <select id="holdForce" aria-label="选择承力部位和每根指尖的最低负载">
+  <option value="training">托球训练 · 每根手指 &gt; 0.1 N</option>
+  <option value="0">ONNX · 每个指尖 &gt; 0.1 N</option>
+  <option value="1">ONNX · 每个指尖 &gt; 0.5 N</option>
+  <option value="2">ONNX · 每个指尖 &gt; 1 N</option>
+ </select>
+ <label for="holdLimit">六指连续承力至少 <output id="holdDuration" for="holdLimit">100 ms</output></label>
+ <input id="holdLimit" type="range" min="2" step="2" max="270" value="100">
+</div>
+<div id="holdRows" aria-live="polite"></div>
+<div id="supportHistory" class="history" aria-label="选择托球训练阶段或三个前后对照片段"></div>
+<p id="holdInfo"></p>
+<p class="muted">蓝色为此球最长连续承力区间的长度，加上橙色是累计承力时间。各训练阶段重放同一球，只启用起手调整，整组均值按最长连续时间统计。最后三段比较两版完整的托球动作，均启用后续校正。部分开发条件参与过训练。</p>
+</section>
+<section id="slipTraining" hidden>
+<div class="line"><h2>减滑与连续承力</h2><a id="slipLog">训练记录 ↗</a></div>
+<p class="muted" id="slipInfo"></p>
+<div class="hold-scale">
+ <select id="slipMetric" aria-label="选择滑速统计方式">
+  <option value="weighted">按法向力加权的平均滑速</option>
+  <option value="ordinary">所有受力指尖的平均滑速</option>
+ </select>
+ <select id="slipFloor" aria-label="连续 150 毫秒内每根指尖的门槛">
+  <option value="0">六指各 &gt; 0.1 N</option>
+  <option value="1" selected>六指各 &gt; 0.5 N</option>
+  <option value="2">六指各 &gt; 1 N</option>
+ </select>
+</div>
+<div class="history" id="slipHistory" aria-label="按轮次查看减滑训练录像"></div>
+<p class="muted" id="slipHint"></p>
+</section>
+<section id="traction" hidden>
+<div class="line"><h2>右手推球的 58 毫秒</h2><a id="tractionLog">出手复测记录 ↗</a></div>
+<p id="tractionInfo" class="muted"></p>
+<div class="hold-scale">
+ <select id="tractionFloor" aria-label="右手食指与中指各自的最低承力">
+  <option value="weak">双指各 &gt; 0.1 N</option>
+  <option value="light">双指各 &gt; 0.5 N</option>
+ </select>
+ <span id="tractionRange"></span>
+</div>
+<div class="history" id="tractionHistory" aria-label="按出手策略的训练节点定位视频"></div>
+<div id="pairedChanges" hidden>
+ <div class="hold-scale">
+  <label for="pairedDelay">训练起点与重校后逐球对照</label>
+  <select id="pairedDelay" aria-label="逐球对照的电机延迟"></select>
+ </div>
+ <p id="pairedResult" aria-live="polite"></p>
+</div>
+<p class="muted">点击卡片定格到同一球。滑程按双指各自超过 0.1 牛时的三维切向滑速累加，条形越短越好。偏差是无篮圈的抛物线落点估计，命中结果见下方完整仿真。</p>
+</section>
+<section id="recovery" hidden>
+<div class="line"><h2>离手后双脚承重</h2><a id="recoveryLog">逐球复测 ↗</a></div>
+<p id="recoveryShot"></p>
+<div id="recoveryControl" class="chip" aria-label="选择落脚动作定格或复测组"></div>
+<p class="muted" id="recoveryReport" aria-live="polite"></p>
+<p id="recoveryGrid" class="muted"></p>
+<a id="recoveryFile">出手阶段的承重记录 ↗</a>
+</section>
+<section id="contact" hidden>
+<div class="line"><h2>同一球的双指受力</h2><span id="forceTime"></span></div>
+<p class="muted" id="forceNote"></p>
+<div id="contactHistory" class="history" aria-label="按训练步定位到同一时刻"></div>
+<p id="loadInfo" class="muted"></p>
+<a id="pressureLog">逐球训练记录 ↗</a>
+</section>
+<section>
+<div class="line"><h2>训练过程中的过圈偏差</h2><span id="point"></span></div>
+<div id="chart"></div>
+<p id="chartNote" class="muted">每列是一份训练权重在 16 个固定投篮点的平均偏差，越低越准。绿色有录像，选中后可直接定格。灰色只有测量结果。受力调整后需要重新瞄准，误差会短暂回升。</p>
+</section>
+<section>
+<div class="line"><h2>同条件复测</h2><select id="profile" aria-label="仿真条件"></select></div>
+<div class="stats" id="stats"></div>
+<p id="conditions" class="muted"></p>
+<div class="stats" id="strict" hidden></div><p class="muted" id="strictNote" hidden>整项通过要求本球动作合规、空心，手部接触连续，推球段双指全程承力，电机无饱和。篮圈间隙为球心每两次采样之间沿直线移动时，球面与篮圈的间隙下界。</p>
+<div id="releaseCheck" hidden>
+ <div class="line"><h3>左手小指单独承力多久</h3>
+  <select id="guideDelay" aria-label="按驱动延迟分组查看左手卸力"></select>
+ </div>
+ <div class="stats" id="guideStats"></div>
+ <p id="guideChanges" class="muted"></p>
+ <details>
+  <summary>怎样统计小指承力和左手回碰</summary>
+  <p>从推球指令到达电机起量 168 毫秒。小指超过 0.1 牛、左手其他部位合计不超过 0.1 牛时，计作小指单独承力。冲量累计整个窗口的小指受力。</p>
+  <p>左手先承力、再完全卸力至少 2 毫秒、随后重新接触，记作一次回碰。这里整手负载阈值为 10⁻⁶ 牛。连续换指不计回碰。</p>
+ </details>
+</div>
+<div id="support" hidden>
+ <h3>举球时有几根手指真正承力</h3>
+ <div class="stats" id="hands"></div>
+ <div class="stats" id="six" hidden></div>
+ <details id="tipDetail" hidden>
+  <summary>只计算六个指尖，扣除指节受力</summary>
+  <div class="stats" id="tipStats"></div>
+  <p id="tipBreaks"></p>
+  <div id="tipTimes" hidden>
+   <div class="line"><strong>同时承力的投篮占比</strong><span id="tipTimeLabel" class="num"></span></div>
+   <svg id="tipTimeline" viewBox="0 0 810 114" preserveAspectRatio="none" role="img" aria-label="左起 60 毫秒到 328 毫秒。青色是当前组，橙色是对照组"></svg>
+   <input id="tipTime" type="range" min="60" max="328" step="2" value="104" aria-label="检查六指共同承力时刻，单位毫秒">
+   <p class="muted" id="tipTimeText"></p>
+  </div>
+  <p class="muted">只记录各指尖碰撞体的法向力。每球选择六个指尖共同承力最强的一段连续 150 毫秒，用这段时间内最弱指尖的最低受力反映托球稳定性。指节代偿指某个指尖未过 0.1 牛，但这根手指总受力过了阈值。</p>
+ </details>
+ <p class="muted">按电机延迟对齐后的 60 至 330 毫秒内，食指、中指、无名指同时超过指定法向力才计时。默认阈值为 0.1 牛。六指要求两手同时满足，连续时长取每球最长的一段，上限为 270 毫秒。</p>
+</div>
+</section>
+<section id="balancePanel" hidden>
+<div class="line">
+ <h2>哪只手在托球？</h2>
+ <select id="balanceSpot" aria-label="投篮位置"></select>
+ <a id="balanceLog">查看受力核对 ↗</a>
+</div>
+<p class="muted">沿时间轴查看篮球受到的竖直力。向上为正，向下为负。两只手即使同时夹紧球，也可能一只上托、一只下压。</p>
+<div id="balanceValues" aria-live="off">
+ <div>左手<strong id="balanceLeft"></strong><small id="balanceNormalL"></small><small id="balanceShearL"></small><a class="probeLink" target="_blank" rel="noopener" id="palmLinkL" hidden>看左掌间距 ↗</a></div>
+ <div>右手<strong id="balanceRight"></strong><small id="balanceNormalR"></small><small id="balanceShearR"></small><a class="probeLink" target="_blank" rel="noopener" id="palmLinkR" hidden>看右掌间距 ↗</a></div>
+ <div>重力<strong id="balanceWeight"></strong><small>始终向下</small><small id="balanceState"></small></div>
+ <div>竖直合力<strong id="balanceNet"></strong><small>计入重力</small><small id="balanceInferred"></small></div>
+</div>
+<canvas id="balanceChart" aria-label="左右手对球的竖直力和篮球所受竖直合力随时间变化的曲线"></canvas>
+<div class="hold-scale">
+ <label for="balanceTime">动作时刻 <output id="balanceClock" for="balanceTime"></output></label>
+ <input type="range" min="0" max="758" value="212" step="2" id="balanceTime">
+</div>
+<div id="balanceMarks"></div>
+<p id="balanceSummary"></p>
+<p class="muted" id="balanceNote"></p>
+</section>
+<section id="slidePanel" hidden>
+<div class="line"><h2>指尖在球面上滑了多远？</h2><a id="slideLog">查看逐指测量 ↗</a></div>
+<p class="muted">这里看标准右肘区投篮，球半径 120 毫米，无额外电机延迟。选择承力阈值，沿时间轴查看两只手。蓝线表示接触点处球面相对指尖的切向速度，断开处表示压力未超过阈值。</p>
+<div class="hold-scale">
+ <select id="slideForce" aria-label="滑动测量的承力下限">
+  <option value="0.1">每指 &gt; 0.1 N</option>
+  <option value="0.5">每指 &gt; 0.5 N</option>
+  <option value="1">每指 &gt; 1 N</option>
+ </select>
+ <label for="slideTime">动作时刻 <output id="slideClock" for="slideTime">212 ms</output></label>
+ <input id="slideTime" type="range" min="60" max="328" step="2" value="212">
+ <button id="slidePeak">跳到最快滑动</button>
+</div>
+<table id="slideMap">
+ <thead><tr><th>指尖</th><th>60 至 330 毫秒</th><th>法向力<small>N</small></th><th>滑速<small>mm/s</small></th><th>已承力<small>ms</small></th><th>已滑动<small>mm</small></th></tr></thead>
+ <tbody id="slideDigits"></tbody>
+</table>
+<p id="slideSummary" aria-live="polite"></p>
+<p id="slideLinkTip" class="muted" hidden>点击手指名称，在三维回放中查看这一帧。回放里的滑动箭头采用 0.1 牛阈值，滑程从动作开始累计。</p>
+<p class="muted">已承力和已滑动均累计至所选采样步，每一步为 2 毫秒。只在指尖法向力超过阈值时累计路径，方向相反的两段相加。速度已考虑球与手的转动，球只滚动而未打滑时，相对滑速为零。</p>
+</section>
+<section id="padPanel" hidden>
+<div class="line"><h2>换一套指垫，还能托稳吗？</h2><a id="padLog">查看全部组合 ↗</a></div>
+<p class="muted" id="padBrief"></p>
+<div class="hold-scale" id="padChoices">
+ <select id="padSize" aria-label="篮球半径"><option>半径 118.5 mm</option><option selected>半径 121.5 mm</option></select>
+ <select id="padDelay" aria-label="额外电机延迟"><option>延迟 0 ms</option><option>延迟 8 ms</option><option>延迟 14 ms</option><option selected>延迟 20 ms</option></select>
+ <select id="padForce" aria-label="每个指尖的最低法向力"><option>每指 &gt; 0.1 N</option><option selected>每指 &gt; 0.5 N</option><option>每指 &gt; 1 N</option></select>
+ <select id="padTime" aria-label="要求的连续时长"><option>连续 100 ms</option><option selected>连续 150 ms</option><option>连续 180 ms</option><option>连续 200 ms</option></select>
+</div>
+<div class="pad-layout">
+ <div>
+  <table id="padMap" aria-label="各组指垫的六指托球结果">
+   <caption>每格为达标次数。行表示时间常数和阻尼比，列表示阻抗和宽度。</caption>
+   <thead><tr><th>指垫</th><th>− −</th><th>− +</th><th>+ −</th><th>+ +</th></tr></thead>
+   <tbody id="padBody"></tbody>
+  </table>
+  <p class="muted">− 表示比标称值低 4%，+ 表示高 4%。颜色越亮，达标次数越多。</p>
+ </div>
+ <div aria-live="polite">
+  <div class="pad-total" id="padTotal"></div>
+  <p id="padText"></p>
+  <div id="padSelection"></div>
+  <p class="muted" id="padDescription"></p>
+ </div>
+</div>
+</section>
+<section class="evidence">
+<article><h3>手指真的贴球吗？</h3><p id="mesh"></p><p><a id="inspectSection" hidden>切开指尖看手模和碰撞体 ↗</a></p><p id="depthRow" hidden><a id="depth">逐帧对照手模、球面与受力 ↗</a></p><a id="rays">查看逐阶段测量 ↗</a><p id="edgeMesh" hidden></p><a id="edgeRays" hidden>查看变径组测量 ↗</a></article>
+<article><h3>投篮距离只改 1 毫米</h3><p id="range"></p><a id="sweep">逐条查看过圈轨迹 ↗</a></article>
+</section>
+<footer>
+<p>机器人使用固连橡胶手模，手指无法独立弯曲。动作由躯干、双臂与手腕完成。软接触参数尚未用实物标定，结果只反映当前模型与测试条件。</p>
+<div class="actions"><a id="log">复测摘要</a><a id="history">训练记录</a><a id="manifest">模型清单</a><a id="policy" download>下载 ONNX</a><span id="digest" class="num"></span></div>
+</footer>
+<script id="data" type="application/json">__REVIEW_DATA__</script>
+<script>
+const $=s=>document.getElementById(s), reports=JSON.parse($('data').textContent)
+const v=$('video'), cover=$('cover')
+const cases={holdout:'随机扰动',recheck:'独立复测',support_grid:'六指托球 · 原组完整投篮',support_stress:'六指托球 · 四档延迟复测',support_boundary:'六指托球 · 同球边界复测',boundary:'参数边界组合',reduced:'可用力矩降至 90%',fast:'远距离 · 快响应',slow:'远距离 · 慢响应',rubber:'只改橡胶参数',jitter:'球径和橡胶扰动',extreme:'球径和橡胶 · 驱动边界',challenge:'综合边界复测',edges:'球径和指垫极值 · 开发测试',guide_cases:'左手撤离 · 问题复现',tight:'推球训练 · 同组复测',random_pads:'球径极值 · 随机指垫与延迟',withdrawal_case:'左手小指 · 回碰复现',opposite:'固定指垫组合 · 左右换向',nominal_pads:'标准球径 · 随机指垫与换向',stance:'离手后承重 · 推球组',stance_extreme:'离手后承重 · 驱动边界'}
+const names={final:'调腕与出手',cradle:'三指托球',transfer:'球径变化',shape:'控球反馈',ball:'托球与推球',push:'双指推球',fixed:'托球与瞄准',adapt:'双指协同',predictive:'受力预测',balanced:'双模型瞄准',three_stage:'提前托球',steady_grip:'连续托球',quick_grip:'72 毫秒托球',low_slip:'减少滑动',early_catch:'提前接球',arm_guard:'上臂避碰托球',glide_grip:'六指减滑托球',glide_roll:'六指减滑与双指推球',glide_preload:'六指减滑与双指承力',sustained_grip:'持续托球',sustained_roll:'持续托球与减滑',sustained_preload:'持续托球与双指承力',stable_grip:'缓冲接球',stable_roll:'缓冲接球与减滑',stable_preload:'缓冲接球与双指承力',roll_grip:'双指减滑推球',guarded_roll:'托球避碰与双指推球',preloaded:'出手双指承力',guarded_preload:'托球避碰与双指承力',settled_grip:'离手后稳住双脚'}
+for(const key of ['preloaded','glide_preload','stable_preload','guarded_preload','sustained_preload'])
+ names[key+'_cap']=names[key]+' · 中指胶囊'
+for(const [key,title] of Object.entries(names))if(key.endsWith('_cap')){
+ names[key+'_soft']=title+' · 减压'
+ names[key+'_balanced']=title+' · 双指减滑'
+}
+for(const [key,title] of Object.entries(names))if(key!=='settled_grip')
+ names[(key==='roll_grip'?'roll':key)+'_trim']=title+' · 编码器微调'
+for(const [key,title] of Object.entries(names))if(key!=='settled_grip')names[key+'_stance']=title+' · 承重复测'
+names.rebuilt_cap_balanced_stance='中指胶囊 · 撤手与双指推球'
+names.rebuilt_cap_balanced_drag_stance='中指胶囊 · 指端减滑'
+names.wrist_cap_balanced_stance='举球避碰 · 左手回碰复查'
+names.shared_cap_balanced_stance='举球换指 · 双指推球复测'
+names.transfer_cap_balanced_stance='指尖交接 · 左手撤球'
+names.handoff_cap_balanced_stance='指尖交接 · 电机余量'
+names.rebuilt_cap_balanced_stance_rise_reserve='腕部余量 · 换指推球'
+const number=x=>x.toLocaleString('en-US')
+const fixed=x=>x.toFixed(2)
+const radial=x=>x===null?'未下穿篮圈高度':fixed(x)+' mm'
+let s,clip,last=-1,sequence=0
+function add(id,tag,html,cls=''){
+ const el=document.createElement(tag)
+ el.className=cls
+ el.innerHTML=html
+ $(id).append(el)
+ return el
+}
+const probeChoice=$('insideDigit'),probeTime=$('insideSeek')
+for(const hand of ['左手','右手'])for(const digit of ['食指','中指','无名指','小指','拇指']){
+ probeChoice.add(new Option(hand+digit,String(probeChoice.length)))
+}
+let probeLast=-1
+function probeFrame(t){
+ const a=clip.inside
+ if(!a)return
+ let k=Math.round(t*50)
+ for(const event of a.ticks){
+  if(k<event)break
+  k=Math.max(event,k-a.hold)
+ }
+ k=Math.min(a.end,Math.max(0,k))
+ const i=probeChoice.selectedIndex
+ if(probeLast===10*k+i)return
+ probeLast=10*k+i
+ const [force,mesh,gap]=a.data[k].slice(3*i,3*i+3)
+ const describe=x=>x===null?'射线未命中':x===0?'相切':(x<0?'重叠 ':'间隙 ')+Math.abs(x).toFixed(3)+' mm'
+ $('insideAt').textContent=(k*2)+' ms'
+ $('insidePrev').disabled=k===0
+ $('insideNext').disabled=k===a.end
+ probeTime.value=k
+ probeTime.setAttribute('aria-valuetext',k*2+' 毫秒')
+ $('insideForce').textContent=force.toFixed(3)+' N · '+(force>.1?'承力':'未达阈值')
+ $('insideForce').dataset.active=String(force>.1)
+ $('insideMesh').textContent=describe(mesh)
+ $('insideGap').textContent=describe(gap)
+ const note=$('insideNote')
+ note.hidden=!a.rigid
+ if(a.rigid){
+  const hand=Math.floor(i/5),side=hand?'右手':'左手'
+  const depth=a.rigid.depth[k][hand],plate=a.rigid.plate[k][hand]
+  const lines=[side+'腕壳前缘与球面'+describe(plate)+'。']
+  if(depth<0)lines.push('此刻食指、中指和无名指没有同时承力。')
+  else{
+   lines.push('三指同时承力，最大压入 '+depth.toFixed(3)+' mm。')
+   const [little,thumb]=a.rigid.bounds[k][hand]
+   if(thumb>=0)lines.push('按这副固定手的几何，拇指碰撞体与球面相距超过 '+thumb.toFixed(1)+' mm。')
+   if(little>=0)lines.push(little===0?'小指也会留缝。':'小指间隙超过 '+little.toFixed(1)+' mm。')
+  }
+  note.textContent=lines.join('')
+ }
+ inspectTick($('insideLink'),a.name,2*k,Math.floor(i/5),[1,0,2,3,4][i%5])
+ inspectTick($('insideSection'),a.name,2*k,Math.floor(i/5),[1,0,2,3,4][i%5],true)
+}
+function seekTick(tick){
+ const a=clip.inside,k=Math.min(a.end,Math.max(0,tick))
+ seek((k+a.ticks.filter(i=>i<k).length*a.hold)/50)
+}
+$('insidePrev').onclick=()=>seekTick(+probeTime.value-1)
+$('insideNext').onclick=()=>seekTick(+probeTime.value+1)
+probeTime.oninput=()=>seekTick(+probeTime.value)
+probeChoice.onchange=()=>probeFrame(v.currentTime)
+const gridTrial=$('gridTrial'),gridPhase=$('gridPhase'),gridTime=$('gridTime')
+const phaseName=step=>step===null?'ONNX':step?'第 '+step+' 次':'调整前'
+let gridLast=''
+function gridSetup(a){
+ $('gridReview').hidden=!a
+ if(!a)return
+ gridLast=''
+ gridTrial.replaceChildren()
+ gridPhase.replaceChildren()
+ a.selected.forEach((id,i)=>gridTrial.add(new Option((1+Math.floor(i/4))+' 行 '+(1+i%4)+' 列 · #'+String(id).padStart(3,'0'),i)))
+ a.phases.forEach((stage,i)=>gridPhase.add(new Option(phaseName(stage.step),i)))
+ gridTime.value=a.focus
+}
+function jumpGrid(j,k){
+ const a=clip.grid
+ if(!a)return
+ const phase=a.phases[j]
+ seek((phase.first+k+(k>a.focus?phase.hold:0))/50)
+}
+function followGrid(t){
+ const a=clip.grid
+ if(!a)return
+ const f=Math.round(t*50),i=gridTrial.selectedIndex
+ const j=a.phases.findIndex(p=>p.first<=f&&f<p.first+29+p.hold)
+ const phase=a.phases[j],rel=j<0?-1:f-phase.first
+ const k=j<0?+gridTime.value:Math.max(rel-(rel>a.focus?phase.hold:0),Math.min(a.focus,rel))
+ const key=[i,j,k,gridPhase.selectedIndex].join('/')
+ if(key===gridLast)return
+ gridTime.value=k
+ if(j>=0)gridPhase.selectedIndex=j
+ gridLast=[i,j,k,gridPhase.selectedIndex].join('/')
+ const at=(a.first+k)*2+' ms'
+ $('gridMoment').textContent=at
+ gridTime.setAttribute('aria-valuetext',at)
+ $('gridHint').textContent=j<0?'画面在推球窗口外，表格保留 '+at+' 读数。点选阶段可跳到该时刻。':'取自当前画面，点选其他阶段可对照同一时刻。'
+ const box=$('gridReadings')
+ box.replaceChildren()
+ const middle=Math.max(1,Math.min(gridPhase.selectedIndex,a.phases.length-2))
+ for(const n of [0,middle,a.phases.length-1]){
+  const tr=box.insertRow(),row=a.probes[n][i][k]
+  tr.dataset.active=String(n===j)
+  const th=document.createElement('th'),button=document.createElement('button')
+  th.scope='row'
+  button.textContent=phaseName(a.phases[n].step)
+  button.onclick=()=>jumpGrid(n,k)
+  th.append(button)
+  tr.append(th)
+  for(const digit of [0,1]){
+   const td=tr.insertCell(),gap=document.createElement('small')
+   td.textContent=row[digit].toFixed(3)+' N'
+   gap.textContent=row[digit+2].toFixed(3)+' mm'
+   td.append(gap)
+  }
+  tr.insertCell().textContent=a.durations[n][i]+' ms'
+ }
+}
+gridPhase.onchange=gridTime.oninput=()=>jumpGrid(gridPhase.selectedIndex,+gridTime.value)
+gridTrial.onchange=()=>{v.pause();followGrid(v.currentTime)}
+const aimTrial=$('aimTrial'),aimTime=$('aimTime')
+const sign3=x=>Math.abs(x)<.0005?'0.000':(x>0?'+':'')+x.toFixed(3)
+const aimId=i=>'#'+String(i).padStart(3,'0')
+let aimLast='',aimFollow=true
+function aimSetup(a){
+ $('aimReview').hidden=!a
+ if(!a)return
+ aimFollow=true
+ aimLast=''
+ aimTrial.replaceChildren()
+ $('aimCells').replaceChildren()
+ const delta=a.errors.at(-1).map((x,i)=>x-a.errors[0][i])
+ const maximum=Math.max(...delta.map(Math.abs),.001)
+ $('aimSummary').textContent='固定 '+delta.length+' 球 · 过圈偏差减小 '+a.improved+' 球，增大 '+a.worse+' 球'
+ delta.forEach((x,i)=>{
+  const marked=a.clips.find(c=>c.index===i)
+  const label=aimId(i)+'  '+sign3(x)+' mm'+(marked?' · 有录像':'')
+  aimTrial.add(new Option(label,i))
+  const b=add('aimCells','button',String(i).padStart(3,'0'))
+  b.title=label
+  b.setAttribute('aria-label',label)
+  b.dataset.movie=!!marked
+  const alpha=.09+.46*Math.abs(x)/maximum
+  b.style.backgroundColor=x===0?'var(--paper)':'rgba('+(x>0?'231,124,28,':'21,158,135,')+alpha+')'
+  b.onclick=()=>selectAim(i)
+ })
+ aimTrial.selectedIndex=a.clips[0].index
+ aimTime.max=a.probes[0][0].length-1
+ aimTime.value=a.clips[0].hand.tick-a.first
+}
+function selectAim(i){
+ const a=clip.aim
+ if(!a)return
+ v.pause()
+ aimTrial.selectedIndex=i
+ const q=a.clips.find(c=>c.index===i)
+ aimFollow=!!q
+ if(q)seek(q.hand.focus_frame/50)
+ else followAim(v.currentTime)
+}
+function followAim(t){
+ const a=clip.aim
+ if(!a)return
+ const f=Math.round(t*50),q=a.clips.findLast(c=>c.start<=f)||a.clips[0]
+ if(aimFollow){
+  aimTrial.selectedIndex=q.index
+  const h=q.hand
+  const held=f>h.focus_frame?Math.min(h.hold,f-h.focus_frame):0
+  aimTime.value=Math.max(0,Math.min(+aimTime.max,f-h.start_frame-held))
+ }
+ const outside=aimFollow&&(f<q.hand.start_frame||f>=q.hand.start_frame+q.hand.hold+q.hand.stop-q.hand.first)
+ const i=aimTrial.selectedIndex,j=+aimTime.value,stamp=[aimFollow,i,j,q.index,outside].join('/')
+ if(stamp===aimLast)return
+ aimLast=stamp
+ const current=a.first+j
+ const mark=a.clips.find(c=>c.index===i)
+ const [distance,radius,lag]=a.stations[i]
+ $('aimWatch').hidden=!mark
+ $('aimBack').hidden=aimFollow
+ $('aimMoment').textContent=current*2+' ms'
+ aimTime.setAttribute('aria-valuetext',current*2+' 毫秒')
+ $('aimNote').textContent=aimId(i)+' · '+(aimFollow?q.label:'仅有记录，视频停在 '+aimId(q.index))+' · '+distance.toFixed(2)+' m · 半径 '+fixed(radius)+' mm · 延迟 '+lag+' ms'+(outside?' · 当前为全景或过圈，表格停在推球特写的边界帧。':'')
+ $('aimRead').replaceChildren()
+ const samples=a.probes[i]
+ for(let b=0;b<2;b++){
+  const row=samples[b][j]
+  const state=(b?'ONNX':'第 1 轮')+'<small>'+(a.valid[b][i]?'合规空心':'未达标')+'</small>'
+  const mm=fixed(a.errors[b===0?0:a.errors.length-1][i])
+  const release=a.release[b][i]*2+' ms'
+  add('aimRead','tr','<th>'+state+'</th><td>'+mm+'</td>'+row.map(x=>'<td>'+x.toFixed(3)+'</td>').join('')+
+   '<td>'+a.duration_ms[i][b]+'<small>离手 '+release+'</small></td>')
+ }
+ const change=a.errors.at(-1)[i]-a.errors[0][i]
+ const parts=a.terms[i]
+ $('aimDetail').textContent='过圈偏差变化 '+sign3(change)+' mm。按自由飞行估算，出手位置 '+sign3(parts[0])+'，速度大小 '+sign3(parts[1])+'，仰角 '+sign3(parts[2])+'，水平方向 '+sign3(parts[3])+'，其他差异 '+sign3(a.residual[i])+' mm。'
+ $('aimMotion').textContent='出手速度 '+a.speed[i].map(x=>x.toFixed(4)).join(' → ')+' m/s · 仰角 '+a.elevation[i].map(x=>x.toFixed(3)+'°').join(' → ')+' · 水平方向变化 '+sign3(a.yaw_delta[i])+'°'
+ Array.from($('aimCells').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))
+}
+aimTrial.onchange=()=>selectAim(aimTrial.selectedIndex)
+$('aimBack').onclick=()=>{aimFollow=true;followAim(v.currentTime)}
+$('aimWatch').onclick=()=>{
+ const q=clip.aim.clips.find(c=>c.index===aimTrial.selectedIndex)
+ if(q){aimFollow=true;seek(q.net/50)}
+}
+aimTime.oninput=()=>{
+ const q=clip.aim.clips.find(c=>c.index===aimTrial.selectedIndex)
+ if(!q){followAim(v.currentTime);return}
+ const h=q.hand, tick=+aimTime.value+clip.aim.first
+ seek((h.start_frame+tick-h.first+(tick>h.tick?h.hold:0))/50)
+}
+const handsTime=$('handsTime')
+let handsTick=-1,handsScale=1
+function handCount(g){return g.camera?.ticks.length??g.loads.length}
+function atHand(g,i){return g.camera?.ticks[i]??i}
+function handsSetup(data){
+ $('handsReview').hidden=!data
+ $('handsPanel').hidden=true
+ $('handsMoment').textContent=''
+ $('handsEvents').replaceChildren()
+ $('tipRates').hidden=true
+ $('tipSide').value='1'
+ $('handCameras').hidden=!(data?.camera?.names.length>1)
+ $('handAngles').replaceChildren()
+ $('handsStep').textContent=data?.camera?'按所选机位的采样步进 · 指力单位为牛':'每步 2 毫秒 · 指力单位为牛'
+ $('handsCamera').textContent=data?.camera?'视频跟随当前机位，几组近景会回到较早的仿真时刻。':data?.frames?'左画面为原厂手模，右画面为同一时刻的碰撞体。定格时指力保持不变。':'左画面跟随扶球手，右画面跟随投篮手。'
+ handsTick=-1
+ if(!data)return
+ handsTime.max=handCount(data)-1
+ if(data.camera){
+  for(const [j,name] of data.camera.names.entries()){
+   const b=add('handAngles','button',name)
+   b.onclick=()=>{
+    const c=data.camera,t=atHand(data,handsTick)
+    const next=c.ticks.findIndex((k,p)=>k===t&&c.views[p]===j)
+    if(next>=0)goHands(next)
+   }
+  }
+ }
+ handsScale=Math.max(1,...data.loads.flat(2))
+ for(const [tick,title] of data.events){
+  const b=add('handsEvents','button',title)
+  b.onclick=()=>goHands(tick)
+ }
+}
+function goHands(i){
+ const g=clip.hands
+ if(g&&i>=0&&i<handCount(g))seek((g.frames?.[i]??(g.start+i))/50)
+}
+function showTips(){
+ const g=clip.hands,z=g?.tips,i=g?atHand(g,handsTick):-1,h=+$('tipSide').value
+ const valid=z&&i>=0&&i<z.force_n.length
+ $('tipRates').hidden=!valid
+ if(!valid)return
+ $('tipMoment').textContent=i*g.dt_ms+' ms'
+ const body=$('tipRows'),notes=[]
+ body.replaceChildren()
+ const names=['食指','中指','无名指','小指']
+ for(const [j,f] of z.force_n[i][h].entries()){
+  const tr=body.insertRow(),v=z.speed_mm_s[i][h][j],gap=z.mesh_gap_mm[i][h][j],col=z.collider_mm[i][h][j]
+  const idle=f<=1e-6&&gap<-.01
+  tr.dataset.state=idle?'idle':f>g.threshold?'loaded':''
+  tr.insertCell().textContent=names[j]
+  for(const [value,digits] of [[f,2],[gap,3],[col,3],[v,1]]){
+   const td=tr.insertCell()
+   td.textContent=digits===2&&value>0&&value<.01?'<0.01':value.toFixed(digits)
+   td.title=String(value)
+  }
+  if(idle){
+   const cause=!z.sampled[i][h][j]?'碰撞体尚无接触':v>0?'接触处正在分开':v<0?'接触处正在靠近':'接触处法向速度为零'
+   notes.push(names[j]+'手模与球面重叠 '+(-gap).toFixed(3)+' 毫米，'+cause+'，指尖法向力不超过 0.000001 牛。')
+  }
+ }
+ $('tipNote').hidden=!notes.length
+ $('tipNote').textContent=notes.join(' ')
+}
+$('tipSide').onchange=showTips
+function followHands(t){
+ const g=clip.hands
+ if(!g)return
+ const frame=Math.floor(t*50+0.0001)
+ const index=g.frames?g.frames.findLastIndex(start=>start<=frame):frame-g.start
+ const valid=index>=0&&index<handCount(g)
+ if(handsTick===(valid?index:-1))return
+ const i=atHand(g,index),c=g.camera,view=c?.views[index]
+ if(c&&valid){
+  if(view!==c.views[handsTick])$('tipSide').value=view===c.left?'0':'1'
+  Array.from($('handAngles').children).forEach((b,j)=>{
+   b.setAttribute('aria-pressed',String(view===j))
+   b.disabled=!c.ticks.some((k,p)=>k===i&&c.views[p]===j)
+  })
+ }
+ handsTick=valid?index:-1
+ $('handsPanel').hidden=!valid
+ $('handsMoment').textContent=valid?(c?c.names[view]+' · ':'')+(i*g.dt_ms)+' ms':''
+ Array.from($('handsEvents').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(g.events[j][0]===handsTick)))
+ if(!valid)return
+ showTips()
+ const linked=g.contact&&i<(g.contactSteps??g.loads.length)
+ $('handsHint').hidden=!linked
+ handsTime.value=index
+ handsTime.setAttribute('aria-valuetext',$('handsMoment').textContent)
+ $('handsPrev').disabled=index===0
+ $('handsNext').disabled=index+1===handCount(g)
+ const body=$('handsTable')
+ body.replaceChildren()
+ for(const [side,values] of g.loads[i].entries()){
+  const tr=body.insertRow()
+  tr.insertCell().innerHTML=(side?'右':'左')+'<small>'+g.total[i][side].toFixed(2)+'</small>'
+  for(const [j,f] of values.entries()){
+   const cell=tr.insertCell()
+   const value=f===0?'0':f<0.01?'<0.01':f.toFixed(2)
+   if(linked){
+    const a=document.createElement('a')
+    const params=new URLSearchParams({ms:i*g.dt_ms,hand:side?'right':'left',part:g.contact[j]})
+    a.href=(clip.source||s.base)+'/near/entry/contact/index.html#'+params
+    a.textContent=value
+    const finger=$('handsReview').querySelectorAll('th')[j+1].textContent
+    a.setAttribute('aria-label',(side?'右':'左')+finger+' '+value+' 牛，查看间隙')
+    cell.appendChild(a)
+   }else cell.textContent=value
+   cell.title=f.toFixed(6)+' N'
+   cell.dataset.loaded=String(g.active[i][side][j])
+   cell.style.setProperty('--fill',100*f/handsScale+'%')
+  }
+ }
+}
+$('handsPrev').onclick=()=>goHands(handsTick-1)
+$('handsNext').onclick=()=>goHands(handsTick+1)
+handsTime.oninput=()=>goHands(+handsTime.value)
+const windowTime=$('windowTime')
+let windowRow=-1,windowSplit=0
+function setupWindow(rows){
+ $('windowReview').hidden=!rows
+ windowRow=-1
+ if(!rows)return
+ windowSplit=rows.findIndex(r=>r.training)
+ const fixed=rows.findIndex(r=>r.ms===434)
+ const first=rows.findIndex(r=>r.ms===380)
+ $('windowPhysical').onclick=()=>goWindow(first)
+ $('windowTraining').onclick=()=>goWindow(windowSplit)
+ $('windowEnd').onclick=()=>goWindow(windowRow>=windowSplit?rows.length-1:fixed)
+}
+function goWindow(i){
+ const row=clip.window_rows?.[i]
+ if(row)seek(row.frame/50)
+}
+function followWindow(t){
+ const rows=clip.window_rows
+ if(!rows)return
+ const tick=Math.floor(t*50+1e-4)
+ const i=rows.findLastIndex(r=>r.frame<=tick)
+ if(i<0||i===windowRow)return
+ windowRow=i
+ const r=rows[i],before=r.readings[0],after=r.readings[1],training=r.training
+ const offset=training?windowSplit:0,end=training?rows.length:windowSplit
+ const round=after.update?'第 '+after.update+' 轮':'初值'
+ $('windowPhysical').setAttribute('aria-pressed',String(!training))
+ $('windowTraining').setAttribute('aria-pressed',String(training))
+ $('windowMoment').textContent=r.ms+' ms · '+round
+ windowTime.max=end-offset-1
+ windowTime.value=i-offset
+ windowTime.setAttribute('aria-valuetext',training?round:r.ms+' ms')
+ $('windowPrev').textContent=training?'上一轮':'上一步'
+ $('windowNext').textContent=training?'下一轮':'下一步'
+ $('windowPrev').disabled=i===offset
+ $('windowNext').disabled=i===end-1
+ $('windowEnd').textContent=training?'看末轮':'看 434 毫秒'
+ const change=$('windowChange')
+ change.hidden=training
+ if(!training){
+  const mask=x=>x.readings[1].tips_n.map(v=>v>0.1).join()
+  const key=mask(r)
+  let j=i+1
+  while(j<windowSplit&&mask(rows[j])===key)j++
+  change.disabled=j>=windowSplit
+  change.onclick=change.disabled?null:()=>goWindow(j)
+ }
+ const body=$('windowTable')
+ body.replaceChildren()
+ for(const [k,label] of ['食指','中指','无名指'].entries()){
+  for(const [j,d] of r.readings.entries()){
+   const row=body.insertRow()
+   row.insertCell().textContent=label
+   row.insertCell().textContent=j?round:'初值'
+   const force=row.insertCell()
+   force.textContent=d.tips_n[k].toFixed(3)
+   force.dataset.loaded=String(d.tips_n[k]>0.1)
+   for(const value of [d.mesh_mm[k],d.collider_mm[k]]){
+    row.insertCell().textContent=(value>0?'+':'')+value.toFixed(3)
+   }
+  }
+ }
+ const state=d=>d.solo?'单指承力':'分担承力'
+ $('windowSupport').textContent='左侧'+state(before)+'，右侧'+state(after)+'。280–440 毫秒内单指时间分别为 '+before.right_single_ms+' 和 '+after.right_single_ms+' 毫秒。'
+}
+$('windowPrev').onclick=()=>goWindow(windowRow-1)
+$('windowNext').onclick=()=>goWindow(windowRow+1)
+windowTime.oninput=()=>goWindow(+windowTime.value+(windowRow>=windowSplit?windowSplit:0))
+const guardTime=$('guardTime')
+let guardIndex=-1,guardStart=0,guardEnd=0
+let frictionIndex=-1,frictionTick=-1
+function setupFriction(data){
+ $('frictionReview').hidden=!data
+ $('frictionCases').replaceChildren()
+ frictionIndex=frictionTick=-1
+ if(!data)return
+ for(const c of data.probes){
+  const b=add('frictionCases','button',c.finger)
+  b.onclick=()=>{
+   const ms=data.probes[frictionIndex]?.rows[frictionTick]?.ms
+   const row=c.rows.find(r=>r.ms===ms)??c.rows[0]
+   seek(row.frame/50)
+  }
+ }
+ add('frictionCases','button','两段复测').onclick=()=>seek(data.summary/50)
+}
+function followFriction(t){
+ const data=clip.friction_rows
+ if(!data)return
+ const frame=Math.floor(t*50+1e-4),summary=frame>=data.summary
+ const i=summary?data.probes.length:data.probes.findLastIndex(c=>c.rows[0].frame<=frame)
+ if(i<0)return
+ const c=data.probes[i],k=c?c.rows.findLastIndex(r=>r.frame<=frame):-1
+ if(i===frictionIndex&&k===frictionTick)return
+ frictionIndex=i
+ frictionTick=k
+ Array.from($('frictionCases').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+ $('frictionPanel').hidden=summary
+ $('frictionName').textContent=summary?'21 组起手条件':c.finger
+ $('frictionMoment').textContent=summary?'三个积分步长':c.rows[k].ms+' ms'
+ if(summary)return
+ const rows=c.rows,row=rows[k],goto=j=>seek(rows[j].frame/50)
+ const control=$('frictionTime')
+ control.max=rows.length-1
+ control.value=k
+ control.setAttribute('aria-valuetext',row.ms+' ms')
+ control.oninput=()=>goto(Number(control.value))
+ $('frictionPrev').disabled=k===0
+ $('frictionNext').disabled=k===rows.length-1
+ $('frictionPrev').onclick=()=>goto(k-1)
+ $('frictionNext').onclick=()=>goto(k+1)
+ $('frictionOld').onclick=()=>goto(c.peaks[0])
+ $('frictionNew').onclick=()=>goto(c.peaks[1])
+ const status=r=>r.values.map(v=>v.utilization===null?0:v.utilization>=data.near_limit?2:1).join()
+ const change=rows.findIndex((r,j)=>j>k&&status(r)!==status(row))
+ $('frictionChange').disabled=change<0
+ $('frictionChange').onclick=()=>goto(change)
+ const body=$('frictionTable')
+ body.replaceChildren()
+ for(const [j,p] of row.values.entries()){
+  const tr=body.insertRow()
+  tr.insertCell().textContent=j?'之后':'之前'
+  const use=p.utilization===null?null:p.utilization*100
+  for(const [a,v] of [p.normal_n,p.shear_n,use,p.speed_mm_s,p.distance_mm].entries()){
+   const cell=tr.insertCell()
+   cell.textContent=v===null?'—':v.toFixed(a===2||a===3?1:2)
+   cell.dataset.warn=String(a===2&&p.utilization>=data.near_limit)
+   cell.dataset.loaded=String(a===0&&v>data.threshold)
+  }
+ }
+ const span=c.phase?'380 至 440':'330 至 380'
+ const detail=row.values.map(v=>v.mesh_mm===null?'无交点':signedGap(v.mesh_mm))
+ $('frictionNote').textContent='滑程从本段起点累计，区间为 '+span+' 毫秒。当前手模间隙，左栏 '+detail[0]+'，右栏 '+detail[1]+'。'
+}
+let indexCase=-1,indexTick=-1
+function setupIndex(data){
+ $('indexReview').hidden=!data
+ $('indexCases').replaceChildren()
+ indexCase=indexTick=-1
+ if(!data)return
+ for(const [i,c] of data.samples.entries()){
+  const b=add('indexCases','button',(i+1)+' · '+(i?'扰动':'标准球'))
+  b.title=c.name+' · '+c.title
+  b.setAttribute('aria-label',b.textContent+' '+b.title)
+  b.onclick=()=>seek(c.rows.find(r=>r.mode==='pose'&&r.step===c.focus).frame/50)
+ }
+ add('indexCases','button','全组').onclick=()=>seek(data.summary/50)
+}
+function followIndex(t){
+ const data=clip.index_rows
+ if(!data)return
+ const frame=Math.floor(t*50+1e-4)
+ const i=frame>=data.summary?data.samples.length:data.samples.findLastIndex(c=>c.rows[0].frame<=frame)
+ if(i<0)return
+ const c=data.samples[i],k=c?c.rows.findLastIndex(r=>r.frame<=frame):-1
+ if(indexCase===i&&indexTick===k)return
+ indexCase=i
+ indexTick=k
+ Array.from($('indexCases').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+ $('indexPanel').hidden=!c
+ $('indexName').textContent=c?c.name:'全部投篮复测'
+ $('indexResult').textContent=c?c.title+'，电机延迟 '+c.delay_ms+' 毫秒。':'各轮使用相同的初始瞄准策略。此为重新瞄准前的接力复测。'
+ if(!c){$('indexMoment').textContent='';return}
+ const rows=c.rows,r=rows[k],section=r.mode==='section',training=r.mode==='training'
+ const label=r.ms+' ms · '+(section?'截面':data.labels[r.stage])
+ $('indexMoment').textContent=label
+ const go=n=>seek(rows[n].frame/50)
+ const range=$('indexTime')
+ range.max=rows.length-1
+ range.value=k
+ range.setAttribute('aria-valuetext',label)
+ range.oninput=()=>go(Number(range.value))
+ $('indexPrev').disabled=k===0
+ $('indexNext').disabled=k===rows.length-1
+ $('indexPrev').onclick=()=>go(k-1)
+ $('indexNext').onclick=()=>go(k+1)
+ const changed=rows.findIndex((p,n)=>n>k&&p.mode!=='section'&&['before','after'].some(side=>p[side].some((v,j)=>
+  (v.force_n>data.threshold)!==(r[side][j].force_n>data.threshold))))
+ $('indexContact').disabled=changed<0
+ $('indexContact').onclick=()=>go(changed)
+ const active=rows.filter(a=>a.mode==='pose'&&a.ms>=440+c.delay_ms&&a.ms<462+c.delay_ms&&a.before[0].speed_mm_s!==null)
+ $('indexSpeed').disabled=!active.length
+ $('indexSpeed').onclick=()=>seek(active.reduce((a,b)=>b.before[0].speed_mm_s>a.before[0].speed_mm_s?b:a).frame/50)
+ $('indexCut').textContent=section?'回到近景':'看截面'
+ $('indexCut').onclick=()=>go(rows.findIndex(v=>v.step===c.focus&&v.mode===(section?'pose':'section')))
+ const sweep=data.samples[0].rows.filter(v=>v.mode==='training')
+ $('indexFit').textContent=training&&r.stage+1<sweep.length?'下一轮':'逐轮看'
+ $('indexFit').onclick=()=>seek((training?sweep[(r.stage+1)%sweep.length]:sweep[0]).frame/50)
+ const body=$('indexTable')
+ body.replaceChildren()
+ for(const [h,name] of ['食指','中指'].entries()){
+  for(const [col,v] of [r.before[h],r.after[h]].entries()){
+   const tr=body.insertRow()
+   tr.insertCell().textContent=name+(col?' 后':' 前')
+   const fields=[v.force_n.toFixed(3),v.mesh_mm?.toFixed(3)??'—',v.gap_mm.toFixed(3),v.speed_mm_s?.toFixed(1)??'—',v.utilization===null?'—':(v.utilization*100).toFixed(1)]
+   for(const [j,value] of fields.entries()){
+    const cell=tr.insertCell()
+    cell.textContent=value
+    if(!j)cell.dataset.loaded=String(v.force_n>data.threshold)
+    if(j===4)cell.dataset.warn=String(v.utilization!==null&&v.utilization>=.99)
+   }
+  }
+ }
+ const lead=c.scores.lead_ms
+ $('indexNote').textContent='右食指 · 初值'+r.before[0].state+'，'+data.labels[r.stage]+r.after[0].state+'。连续接力从 '+lead[0]+' 到 '+lead[r.stage]+' 毫秒。'
+}
+let shareIndex=-1,shareTick=-1,shareCut=false
+function setupShare(data){
+ $('shareReview').hidden=!data
+ $('shareCases').replaceChildren()
+ shareIndex=shareTick=-1
+ shareCut=false
+ if(!data)return
+ for(const [i,c] of data.samples.entries()){
+  const b=add('shareCases','button',(i+1)+' · '+(c.side?'右手':'左手'))
+  b.title=c.name+' · '+c.title
+  b.setAttribute('aria-label',b.textContent+' '+b.title)
+  b.onclick=()=>seek(c.rows[c.focus].frame/50)
+ }
+ add('shareCases','button','全组').onclick=()=>seek(data.summary/50)
+ const r=data.table[1]
+ $('shareResult').textContent='右栏全部复测中，'+r.interrupted+' 球原时段支撑中断，'+r.guards+' 球腕板承力，'+r.saturations+' 球电机请求达到上限。'
+}
+function followShare(t){
+ const data=clip.share_rows
+ if(!data)return
+ const frame=Math.floor(t*50+1e-4)
+ const i=frame>=data.summary?data.samples.length:data.samples.findLastIndex(c=>c.rows[0].frame<=frame)
+ if(i<0)return
+ const c=data.samples[i],k=c?c.rows.findLastIndex(r=>r.frame<=frame):-1
+ const r=c?.rows[k],cut=!!r&&r.section!==undefined&&frame>=r.section
+ if(shareIndex===i&&shareTick===k&&shareCut===cut)return
+ shareIndex=i
+ shareTick=k
+ shareCut=cut
+ Array.from($('shareCases').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+ $('sharePanel').hidden=!c
+ $('shareName').textContent=c?c.name+' · '+(c.side?'右手':'左手'):'全部起手复测'
+ $('shareMoment').textContent=c?r.ms+' ms'+(cut?' · 截面':''):'固定 150 ms'
+ if(!c)return
+ const goto=j=>seek(c.rows[j].frame/50)
+ const control=$('shareTime')
+ control.max=c.rows.length-1
+ control.value=k
+ control.setAttribute('aria-valuetext',r.ms+' ms')
+ control.oninput=()=>goto(Number(control.value))
+ $('sharePrev').disabled=k===0
+ $('shareNext').disabled=k===c.rows.length-1
+ $('sharePrev').onclick=()=>goto(k-1)
+ $('shareNext').onclick=()=>goto(k+1)
+ $('shareOld').onclick=()=>goto(c.focus)
+ $('shareNew').onclick=()=>goto(c.rows.reduce((best,v,n)=>v.fraction[1]>c.rows[best].fraction[1]?n:best,0))
+ const change=c.rows.findIndex((p,n)=>n>k&&p.high.some((v,j)=>v!==r.high[j]))
+ $('shareChange').disabled=change<0
+ $('shareChange').onclick=()=>goto(change)
+ $('shareSection').textContent=cut?'回到近景':'看截面'
+ $('shareSection').onclick=()=>cut?goto(c.focus):seek(c.rows[c.focus].section/50)
+ const body=$('shareTable')
+ body.replaceChildren()
+ const sums=r.force.map(a=>a.reduce((s,v)=>s+v,0))
+ for(const [h,name] of ['食指','中指','无名指'].entries()){
+  for(const j of [0,1]){
+   const tr=body.insertRow()
+   tr.insertCell().textContent=name+(j?' 后':' 前')
+   const f=r.force[j][h],ratio=sums[j]>0?f/sums[j]:0
+   const fields=[f.toFixed(3),(ratio*100).toFixed(1),r.mesh[j][h].toFixed(3),r.gap[j][h].toFixed(3),f>data.threshold?r.speed[j][h].toFixed(1):'—']
+   for(const [n,v] of fields.entries()){
+    const cell=tr.insertCell()
+    cell.textContent=v
+    if(n===1)cell.dataset.warn=String(r.high[j]&&f===Math.max(...r.force[j]))
+    if(!n)cell.dataset.loaded=String(f>data.threshold)
+   }
+  }
+ }
+ $('shareNote').textContent='在同一段 150 毫秒里，单指分担至少九成的时间为左栏 '+c.dominant_ms[0]+' 毫秒，右栏 '+c.dominant_ms[1]+' 毫秒。'
+}
+let fixedIndex=-1,fixedTick=-1,fixedCut=false
+function setupFixed(data){
+ $('fixedReview').hidden=!data
+ $('fixedCases').replaceChildren()
+ fixedIndex=fixedTick=-1
+ fixedCut=false
+ if(!data)return
+ for(const [i,c] of data.samples.entries()){
+  const b=add('fixedCases','button',c.native?(i+1)+' · '+c.title:String(i+1).padStart(2,'0'))
+  b.title=c.name+' · '+c.finger
+  b.setAttribute('aria-label',b.textContent+' '+b.title)
+  b.onclick=()=>seek(c.rows[c.focus].frame/50)
+ }
+ add('fixedCases','button','全组').onclick=()=>seek(data.summary/50)
+}
+function followFixed(t){
+ const data=clip.fixed_rows
+ if(!data)return
+ const frame=Math.floor(t*50+1e-4),summary=frame>=data.summary
+ const i=summary?data.samples.length:data.samples.findLastIndex(c=>c.rows[0].frame<=frame)
+ if(i<0)return
+ const c=data.samples[i],k=c?c.rows.findLastIndex(r=>r.frame<=frame):-1
+ const cut=!summary&&frame>=data.sections[i]&&k===c.focus
+ if(fixedIndex===i&&fixedTick===k&&fixedCut===cut)return
+ fixedIndex=i
+ fixedTick=k
+ fixedCut=cut
+ Array.from($('fixedCases').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+ $('fixedPanel').hidden=summary
+ $('fixedName').textContent=summary?'全部起手复测':c.name+' · '+c.finger
+ $('fixedMoment').textContent=summary?'原 150 ms':c.rows[k].ms+' ms'+(cut?' · 截面':'')
+ if(summary)return
+ const goto=j=>seek(c.rows[j].frame/50)
+ const control=$('fixedTime')
+ control.max=c.rows.length-1
+ control.value=k
+ control.setAttribute('aria-valuetext',c.rows[k].ms+' ms')
+ control.oninput=()=>goto(Number(control.value))
+ $('fixedPrev').disabled=k===0
+ $('fixedNext').disabled=k===c.rows.length-1
+ $('fixedPrev').onclick=()=>goto(k-1)
+ $('fixedNext').onclick=()=>goto(k+1)
+ $('fixedWeak').onclick=()=>goto(c.focus)
+ const side=c.lead??0
+ const cross=c.rows.findIndex((r,j)=>j>c.focus&&r.values[side].min_tip_n>data.threshold)
+ $('fixedCross').textContent=c.native?(side?'右栏':'左栏')+'六指达标':'六指达标'
+ $('fixedCross').disabled=cross<0
+ $('fixedCross').onclick=()=>goto(cross)
+ $('fixedSection').hidden=data.sections[i]===undefined
+ $('fixedSection').textContent=cut?'回到近景':'看截面'
+ $('fixedSection').onclick=()=>cut?goto(c.focus):seek(data.sections[i]/50)
+ const body=$('fixedTable')
+ body.replaceChildren()
+ for(const [j,p] of c.rows[k].values.entries()){
+  const tr=body.insertRow()
+  tr.insertCell().textContent=data.labels?.[j]??(j?'加约束':'减滑')
+  for(const [a,v] of [p.finger_n,p.min_tip_n,p.normal_mm,p.collider_mm].entries()){
+   const cell=tr.insertCell()
+   cell.textContent=v===null?'无交点':v.toFixed(a<2?3:4)
+   cell.dataset.warn=String(a<2&&v<=data.threshold)
+   cell.dataset.loaded=String(a<2&&v>data.threshold)
+  }
+ }
+ $('fixedClocks').hidden=!c.native
+ if(c.native){
+  const times=$('fixedClockTable')
+  times.replaceChildren()
+  for(const a of c.native){
+   const tr=times.insertRow()
+   tr.insertCell().textContent=a.step_ms+' ms'
+   for(const [j,v] of [...a.total_ms,...a.floor_n].entries()){
+    const cell=tr.insertCell()
+    cell.textContent=j<2?String(v):v.toFixed(3)
+    cell.dataset.warn=String(j<2?v>0:v<=data.threshold)
+    if(j<2)cell.title=a.low_ms[j].map(([lo,hi])=>(c.start_ms+lo)+' 至 '+(c.start_ms+hi)+' ms').join('，')||'全程六指达标'
+   }
+  }
+  const scope=c.reserved?'保留复测':'开发样本'
+  const range=c.start_ms+' 至 '+(c.start_ms+150)+' ms'
+  $('fixedNote').textContent=scope+'，固定时段为 '+range+'。上表跟随视频，每步 '+c.step_ms+' ms。下表对整段独立重算，鼠标停在低载时长上可查看区间。'
+  return
+ }
+ $('fixedNote').textContent='原时段从 '+c.start_ms+' ms 开始，每步 '+c.step_ms+' ms。六指未同时达标的时长，减滑后为 '+c.lost_ms[0]+' ms，加入约束后为 '+c.lost_ms[1]+' ms。'
+}
+function setupGuard(rows){
+ $('guardReview').hidden=!rows
+ $('guardModes').replaceChildren()
+ guardIndex=-1
+ if(!rows)return
+ for(const [mode,label] of ['外形','保护体','剖面','逐轮','统计'].entries()){
+  const i=rows.findIndex(r=>r.mode===mode)
+  const b=add('guardModes','button',label)
+  b.onclick=()=>{
+   const prev=rows[guardIndex]
+   let row=i
+   if(mode<3&&prev){
+    const k=rows.findIndex(r=>r.mode===mode&&r.ms===prev.ms)
+    if(k>=0)row=k
+   }
+   goGuard(row)
+  }
+ }
+}
+function goGuard(i){
+ const row=clip.guard_rows?.[i]
+ if(row)seek(row.frame/50)
+}
+function followGuard(t){
+ const rows=clip.guard_rows
+ if(!rows)return
+ const frame=Math.floor(t*50+1e-4)
+ const i=rows.findLastIndex(r=>r.frame<=frame)
+ if(i<0||guardIndex===i)return
+ guardIndex=i
+ const r=rows[i],training=r.mode===3,card=r.mode===4
+ $('guardPanel').hidden=card
+ $('guardMoment').textContent=card?'整段 50 ms':r.ms+' ms · '+r.right.label
+ Array.from($('guardModes').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===r.mode)))
+ if(card)return
+ guardStart=rows.findIndex(a=>a.mode===r.mode)
+ guardEnd=rows.findIndex(a=>a.mode===r.mode+1)-1
+ guardTime.max=guardEnd-guardStart
+ guardTime.value=i-guardStart
+ guardTime.setAttribute('aria-valuetext',training?r.right.label:r.ms+' ms')
+ $('guardPrev').disabled=i===guardStart
+ $('guardNext').disabled=i===guardEnd
+ $('guardPrev').textContent=training?'上一轮':'上一步'
+ $('guardNext').textContent=training?'下一轮':'下一步'
+ $('guardPeak').textContent=training?'回到初值':'受力峰值'
+ $('guardClose').textContent=training?'看末轮':'外壳最近'
+ const compare=r.left.label==='训练初值'?'right':'left'
+ $('guardPeak').onclick=()=>goGuard(training?guardStart:guardExtreme(rows,compare,'force_n',1))
+ $('guardClose').onclick=()=>goGuard(training?guardEnd:guardExtreme(rows,compare,'shell_mm',-1))
+ const body=$('guardTable')
+ body.replaceChildren()
+ for(const p of [r.left,r.right]){
+  const tr=body.insertRow()
+  tr.insertCell().textContent=p.label
+  for(const [k,v] of [p.shell_mm,p.gap_mm,p.force_n,p.tip_n,p.loaded_ms].entries()){
+   const td=tr.insertCell()
+   td.textContent=k===4?String(v):v.toFixed(k<2?4:3)
+   td.dataset.warn=String(k<2?v<0:k===2&&v>1e-6)
+  }
+ }
+ const label=training?'同刻对照右栏每一轮的最小胶囊间隙。':(compare==='right'?'两个定位按钮跟随右栏末轮。':'两个定位按钮跟随左栏对照组。')
+ const p=r[compare]
+ $('guardNote').textContent=label+(p.force_n>1e-6?'腕板正在承力。':p.shell_mm<0?'外形与球重叠，腕板尚未承力。':'腕板没有承力。')
+}
+function guardExtreme(rows,side,key,direction){
+ let i=guardStart
+ for(let j=i+1;j<=guardEnd;j++)if(direction*rows[j][side][key]>direction*rows[i][side][key])i=j
+ return i
+}
+$('guardPrev').onclick=()=>goGuard(guardIndex-1)
+$('guardNext').onclick=()=>goGuard(guardIndex+1)
+guardTime.oninput=()=>goGuard(guardStart+Number(guardTime.value))
+const padMotionTime=$('padMotionTime')
+let motionGroup,motionRow=-1
+function setupPadMotion(groups){
+ $('padMotionReview').hidden=!groups
+ $('padMotionPanel').hidden=true
+ $('padMotionCases').replaceChildren()
+ $('padMotionMoment').textContent=''
+ motionGroup=null
+ motionRow=-1
+ if(!groups)return
+ for(const [i,g] of groups.entries()){
+  const b=add('padMotionCases','button',g.kind==='train'?'逐轮训练':(i?'第二球':'第一球')+' · '+g.finger)
+  b.onclick=()=>seek(g.rows[g.kind==='train'?0:g.focus].frame/50)
+ }
+}
+function goToPadMotion(i){
+ const row=motionGroup?.rows[i]
+ if(row)seek(row.frame/50)
+}
+function followPadMotion(t){
+ if(!clip.pad_motion)return
+ const frame=Math.floor(t*50+1e-4)
+ const g=clip.pad_motion.find(a=>frame>=a.rows[0].frame&&frame<a.end)
+ if(motionGroup!==g){
+  motionGroup=g
+  motionRow=-1
+  $('padMotionPanel').hidden=!g
+  $('padMotionMoment').textContent=''
+  Array.from($('padMotionCases').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(clip.pad_motion[i]===g)))
+  if(!g)return
+  const training=g.kind==='train'
+  padMotionTime.max=g.rows.length-1
+  $('padMotionPrev').textContent=training?'上一轮':'上一采样'
+  $('padMotionNext').textContent=training?'下一轮':'下一采样'
+  $('padMotionPeak').textContent=training?'回到初值':(g.kind==='initial'?'初值':'末轮')+'滑速峰值'
+  $('padMotionPeak').onclick=()=>goToPadMotion(training?0:g.focus)
+  $('padMotionEnd').textContent=training?'看末轮':'看累计滑程'
+  $('padMotionEnd').onclick=()=>goToPadMotion(g.rows.length-1)
+ }
+ if(!g)return
+ const i=g.rows.findLastIndex(r=>r.frame<=frame)
+ if(motionRow===i)return
+ motionRow=i
+ padMotionTime.value=i
+ const r=g.rows[i],epoch=r.update?'第 '+r.update+' 轮':'开始'
+ padMotionTime.setAttribute('aria-valuetext',g.kind==='train'?epoch:r.ms+' ms')
+ $('padMotionPrev').disabled=i===0
+ $('padMotionNext').disabled=i===g.rows.length-1
+ $('padMotionMoment').textContent=g.label+' · '+g.finger+' · '+r.ms+' ms'
+ const body=$('padMotionTable')
+ body.replaceChildren()
+ for(const [j,reading] of r.readings.entries()){
+  const row=body.insertRow()
+  row.insertCell().textContent=j?epoch:'初值'
+  for(const [n,z] of reading.entries()){
+   const cell=row.insertCell()
+   cell.textContent=z===null?'—':z.toFixed(n===3?1:3)
+   if(n===0)cell.dataset.loaded=String(reading[3]!==null)
+  }
+ }
+ const delta=r.readings[1][4]-r.readings[0][4]
+ $('padMotionDelta').textContent=Math.abs(delta)<.0005?'此时两侧滑程相同。':'比初值'+(delta>0?'多滑 ':'少滑 ')+Math.abs(delta).toFixed(3)+' mm。'
+ $('padMotionNote').textContent='每 '+g.step_ms+' 毫秒积分一次，包含当前采样。'
+}
+$('padMotionPrev').onclick=()=>goToPadMotion(motionRow-1)
+$('padMotionNext').onclick=()=>goToPadMotion(motionRow+1)
+padMotionTime.oninput=()=>goToPadMotion(+padMotionTime.value)
+const pickupTime=$('pickupTime')
+let pickupActive,pickupLast=-1
+function pickupSetup(groups){
+ $('pickupReview').hidden=!groups
+ $('pickupPanel').hidden=true
+ $('pickupCases').replaceChildren()
+ $('pickupMoment').textContent=''
+ pickupActive=null
+ pickupLast=-1
+ if(!groups)return
+ for(const [j,g] of groups.entries()){
+  const b=add('pickupCases','button',(j+1)+' · '+(g.side?'右手':'左手')+['食指','中指','无名指'][g.digit])
+  b.onclick=()=>seek(g.frames[g.touch]/50)
+ }
+}
+function pickupGo(i){
+ if(pickupActive&&i>=0&&i<pickupActive.frames.length)seek(pickupActive.frames[i]/50)
+}
+function followPickup(t){
+ if(!clip.pickup)return
+ const frame=Math.floor(t*50+1e-4)
+ const g=clip.pickup.find(a=>frame>=a.frames[0]&&frame<a.end)
+ if(pickupActive!==g){
+  pickupActive=g
+  pickupLast=-1
+  $('pickupPanel').hidden=!g
+  $('pickupMoment').textContent=''
+  Array.from($('pickupCases').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(clip.pickup[i]===g)))
+  if(!g)return
+  pickupTime.max=g.frames.length-1
+  $('pickupBefore').onclick=()=>pickupGo(g.touch-1)
+  $('pickupTouch').onclick=()=>pickupGo(g.touch)
+  $('pickupPair').onclick=()=>pickupGo(g.pair)
+  $('pickupInterval').textContent=g.ms+' ms'
+ }
+ if(!g)return
+ const i=g.frames.findLastIndex(f=>f<=frame)
+ if(i===pickupLast)return
+ pickupLast=i
+ pickupTime.value=i
+ const link=$('pickupViewer')
+ link.hidden=!g.viewer
+ if(g.viewer){
+  const args=new URLSearchParams({sample:g.viewer,step:i})
+  link.href=(clip.source||s.base)+'/'+clip.key.split('/')[0]+'/catch_inspect/index.html#'+args
+ }else link.removeAttribute('href')
+ pickupTime.setAttribute('aria-valuetext',i*g.ms+' ms')
+ $('pickupPrev').disabled=i===0
+ $('pickupNext').disabled=i===g.frames.length-1
+ $('pickupMoment').textContent=g.label+' · '+i*g.ms+' ms'
+ const body=$('pickupTable')
+ body.replaceChildren()
+ const load=f=>f>0&&f<.0005?'<0.001 N':f.toFixed(3)+' N'
+ for(let j=Math.max(0,i-1);j<=i;j++){
+  const row=body.insertRow()
+  row.insertCell().textContent=j*g.ms+' ms'
+  row.insertCell().textContent=signedGap(g.mesh_mm[j])
+  row.insertCell().textContent=signedGap(g.collider_mm[j])
+  const cell=row.insertCell()
+  cell.dataset.loaded=String(g.finger_n[j]>0)
+  cell.textContent=load(g.finger_n[j])
+ }
+ const [l,r]=g.hands_n[i]
+ $('pickupLoads').textContent='球心下落 '+g.drop_mm[i].toFixed(3)+' mm　左手 '+load(l)+'　右手 '+load(r)
+ $('pickupNote').textContent=i<g.touch?
+  (g.mesh_mm[i]<=0?'可见手模已到达球面，两手尚未受力。':'当前两手均未受力。'):
+  i===g.touch?'当前是第一根手指开始受力的物理步。':
+  l>.1&&r>.1?'双手的法向力都超过 0.1 N。':'当前有手的法向力未超过 0.1 N。'
+}
+$('pickupPrev').onclick=()=>pickupGo(pickupLast-1)
+$('pickupNext').onclick=()=>pickupGo(pickupLast+1)
+pickupTime.oninput=()=>pickupGo(+pickupTime.value)
+const transferTime=$('transferTime')
+let transferActive,transferLast=-1
+function transferSetup(groups){
+ $('transferReview').hidden=!groups
+ $('transferPanel').hidden=true
+ $('transferCases').replaceChildren()
+ $('transferMoment').textContent=''
+ transferActive=null
+ transferLast=-1
+ if(!groups)return
+ for(const g of groups){
+  const b=add('transferCases','button',g.side?'右手单指':'左手换指')
+  b.onclick=()=>seek(g.rows[g.focus].frame/50)
+ }
+}
+function followTransfer(t){
+ if(!clip.transfer)return
+ const frame=Math.floor(t*50+1e-4)
+ const g=clip.transfer.find(a=>frame>=a.rows[0].frame&&frame<a.end)
+ if(transferActive!==g){
+  transferActive=g
+  transferLast=-1
+  $('transferPanel').hidden=!g
+  $('transferMoment').textContent=''
+  Array.from($('transferCases').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(clip.transfer[i]===g)))
+  if(!g)return
+  transferTime.max=g.rows.length-1
+  $('transferSection').onclick=()=>seek(g.section/50)
+ }
+ if(!g)return
+ const i=g.rows.findLastIndex(x=>x.frame<=frame)
+ if(i===transferLast)return
+ transferLast=i
+ const row=g.rows[i]
+ const link=$('transferViewer')
+ link.hidden=!g.sample
+ if(g.sample){
+  const args=new URLSearchParams({sample:g.sample,step:row.step})
+  link.href=(clip.source||s.base)+'/'+clip.key.split('/')[0]+'/tail_inspect/index.html#'+args
+ }else link.removeAttribute('href')
+ transferTime.value=i
+ $('transferMoment').textContent=g.label+' · '+row.ms+' ms'
+ const body=$('transferTable')
+ body.replaceChildren()
+ for(const [j,sample] of row.readings.entries()){
+  const tr=body.insertRow()
+  const hand=sample.solo?'单指承力':sample.hand>0.1?'多处分担':'已卸力'
+  tr.insertCell().innerHTML=(j?'末轮':'初值')+'<small>'+hand+'</small>'
+  for(const [f,gap,speed] of sample.tips){
+   const cell=tr.insertCell()
+   cell.dataset.loaded=String(speed!==null)
+   cell.innerHTML=f.toFixed(3)+' N<small>'+signedGap(gap)+'</small><small>'+(speed===null?'—':speed.toFixed(1)+' mm/s')+'</small>'
+  }
+ }
+ const finger=['食指','中指','无名指'][g.digit]
+ $('transferNote').textContent=i===g.focus?
+  finger+'沿法线测得的可见手模间隙，优化初值 '+signedGap(g.mesh[0])+'，末轮 '+signedGap(g.mesh[1])+'。':
+  '当前为指尖碰撞体读数。选择“看指尖剖面”可对照'+finger+'与可见手模的间隙。'
+ const pattern=r=>r.readings.flatMap(x=>x.tips.map(t=>t[2]!==null)).join()
+ for(const [id,dir] of [['transferPrev',-1],['transferNext',1]]){
+  let k=i+dir
+  while(g.rows[k]&&pattern(g.rows[k])===pattern(row))k+=dir
+  const button=$(id)
+  button.disabled=!g.rows[k]
+  button.onclick=button.disabled?null:()=>seek(g.rows[k].frame/50)
+ }
+}
+function signedGap(gap){return (gap>0?'+':'')+gap.toFixed(3)+' mm'}
+transferTime.oninput=()=>{if(transferActive)seek(transferActive.rows[+transferTime.value].frame/50)}
+let probeRequest
+function trackProbe(){
+ cancelAnimationFrame(probeRequest)
+ if(!(clip.inside||clip.grid||clip.aim||clip.transfer||clip.pickup||clip.hands||clip.pad_motion||clip.guard_rows||clip.fixed_rows||clip.share_rows||clip.index_rows||clip.friction_rows||clip.window_rows)||v.paused||v.ended)return
+ probeFrame(v.currentTime)
+ followGrid(v.currentTime)
+ followAim(v.currentTime)
+ followTransfer(v.currentTime)
+ followPickup(v.currentTime)
+ followHands(v.currentTime)
+ followPadMotion(v.currentTime)
+ followFriction(v.currentTime)
+ followFixed(v.currentTime)
+ followShare(v.currentTime)
+ followIndex(v.currentTime)
+ followGuard(v.currentTime)
+ followWindow(v.currentTime)
+ probeRequest=requestAnimationFrame(trackProbe)
+}
+v.addEventListener('play',trackProbe)
+function show(){
+ const t=v.currentTime||0
+ $('time').textContent=fixed(t)
+ const tick=Math.max(0,Math.min(Math.round(clip.time*50)-1,Math.floor(t*50+0.0001)))
+ $('permalink').href='index.html#'+new URLSearchParams({v:s.base,film:clip.key,t:fixed(tick/50)}).toString()
+ probeFrame(t)
+ followGrid(t)
+ followAim(t)
+ followTransfer(t)
+ followPickup(t)
+ followHands(t)
+ followPadMotion(t)
+ followFriction(t)
+ followFixed(t)
+ followShare(t)
+ followIndex(t)
+ followGuard(t)
+ followWindow(t)
+ const i=clip.marks.findLastIndex(m=>m[0]<=t+0.001)
+ if(last===i)return
+ last=i
+ Array.from($('marks').children).forEach((b,j)=>b.setAttribute('aria-current',String(j===i)))
+ if(clip.checkpoints.length&&i>=0) highlight(clip.checkpoints[i])
+ if(clip.support)highlightSupport(Math.max(0,i))
+ if(clip.sliding)markSlip(Math.min(i+1,clip.sliding.history.length-1))
+ if(clip.traction)markTraction(i)
+ if(clip.push)highlightForce(Math.max(0,clip.push.steps.findLastIndex(p=>p.t<=t+0.001)))
+}
+function seek(t){
+ v.pause()
+ cover.hidden=true
+ const run=sequence
+ const go=()=>{if(run===sequence){v.currentTime=Math.min(Math.max(0,t),clip.time-0.02);show()}}
+ if(v.readyState)go()
+ else v.addEventListener('loadedmetadata',go,{once:true})
+}
+function start(){
+ cover.hidden=true
+ v.play().catch(()=>{$('active').textContent='浏览器没有播放这段录像，可用“开原片”在本机播放器中查看。'})
+}
+function choose(item,at){
+ sequence++
+ v.pause()
+ clip=item
+ last=-2
+ const prefix=(clip.source||s.base)+'/'+clip.key+'/'
+ v.poster=prefix+(clip.key==='clean'?'grip.jpg':'poster.jpg')
+ const url=prefix+'replay.mp4'
+ $('original').href=url
+ if(v.getAttribute('src')!==url){
+  v.src=url
+  v.load()
+ }else if(at===undefined) v.currentTime=0
+ v.playbackRate=parseFloat($('speed').value)
+ cover.hidden=false
+ $('total').textContent=' / '+fixed(clip.time)
+ $('active').textContent=clip.info[2]
+ $('inside').hidden=!clip.inside
+ gridSetup(clip.grid)
+ aimSetup(clip.aim)
+ transferSetup(clip.transfer)
+ pickupSetup(clip.pickup)
+ handsSetup(clip.hands)
+ setupPadMotion(clip.pad_motion)
+ setupFriction(clip.friction_rows)
+ setupFixed(clip.fixed_rows)
+ setupShare(clip.share_rows)
+ setupIndex(clip.index_rows)
+ setupGuard(clip.guard_rows)
+ setupWindow(clip.window_rows)
+ if(clip.inside){probeTime.max=clip.inside.end;probeLast=-1}
+ $('marks').replaceChildren()
+ clip.marks.forEach(([t,c])=>{add('marks','button','<small>'+fixed(t)+'</small>'+c).onclick=()=>seek(t)})
+ Array.from($('playlist').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(s.clips[i]===clip)))
+ show()
+ if(at!==undefined)seek(at)
+}
+function highlight(i){
+ const p=s.training[i]
+ $('point').textContent='#'+p[0]+'  '+p[1]+' · '+fixed(p[2])+' mm · '+p[3]+'/'+s.count
+ Array.from($('bars').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+}
+function learningCurve(){
+ const f=s.clips.find(c=>c.key===(s.paired?'response':'training'))
+ $('chartNote').textContent=s.paired?
+ '每列是同一批 '+s.count+' 球的平均过圈偏差，越低越准。选中可跳转到对应轮次。最后一列使用部署模型重放，图中的轮次已抽样。':
+ '每列是一份训练权重在 '+s.count+' 个固定投篮点的平均偏差，越低越准。绿色有录像，选中后可直接定格。灰色只有测量结果。受力调整后需要重新瞄准，误差会短暂回升。'
+ if(s.paired&&s.clips.some(c=>c.recovery))$('chartNote').textContent+=' 各轮保留原训练动作。最后一列 ONNX 还包含离手后的腿部承重校正。'
+ const high=Math.max(.01,...s.training.map(p=>p[2]))
+ $('chart').replaceChildren()
+ add('chart','div','','spark').id='bars'
+ s.training.forEach(([i,name,x])=>{
+  const j=f.checkpoints.indexOf(i)
+  const b=add('bars','button','<em style="height:'+Math.min(100,100*x/high)+'%"></em>'+((s.paired||i%5===0)?'<label>'+i+'</label>':''))
+  b.title='#'+i+'  '+name+' · '+fixed(x)+' mm'
+  b.setAttribute('aria-label',b.title)
+  b.dataset.mark=String(j>=0)
+  b.onclick=()=>{
+   if(j>=0){choose(f,f.marks[j][0]);$('video').scrollIntoView({block:'center'})}
+   highlight(i)
+  }
+ })
+ highlight(s.training.length-1)
+}
+function highlightSupport(i){
+ const h=s.clips.find(c=>c.support).support,p=h.steps[i]
+ Array.from($('supportHistory').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+ const shot=p.stats.map(([a,b])=>a+' / '+b+' 毫秒').join(' → ')
+ $('holdInfo').textContent='当前球定格在 '+p.ms+' 毫秒，六指共托的累计时间 / 最长连续时间为 '+shot+'。'
+}
+function holdDistribution(h){
+ const ms=Number($('holdLimit').value)
+ $('holdDuration').textContent=ms+' ms'
+ $('holdLimit').setAttribute('aria-valuetext',ms+' 毫秒')
+ $('holdRows').replaceChildren()
+ const rows=[],choice=$('holdForce').value
+ const prior=reports.find(r=>r.policy===h.deployment?.reference)
+ if(choice==='training'){
+  rows.push(['原托球',h.reaches[0]],[names[s.base]||'本版',h.reaches[1]])
+ }else{
+  const [old,now]=h.deployment.tips
+  rows.push([names[prior?.base]||'对照版',old[choice]],[names[s.base]||'本版',now[choice]])
+ }
+ for(const [label,counts] of rows){
+  const n=counts[ms/2],pct=100*n/h.count
+  const row=add('holdRows','div','<span></span><i aria-hidden="true"></i><span></span>')
+  row.firstElementChild.textContent=label
+  row.style.setProperty('--percent',pct+'%')
+  row.lastElementChild.textContent=number(n)+' 球达标 · '+number(h.count-n)+' 球不足'
+ }
+}
+function markTraction(i){
+ const h=clip.traction.history
+ const n=h.at(-1).mark
+ Array.from($('tractionHistory').children).forEach((b,j)=>{
+  const active=j===0?i<0:h[j].step===null?i>=n-1:i===h[j].mark||i===n-2&&j===h.length-2
+  b.setAttribute('aria-pressed',String(active))
+ })
+}
+function tractionProgress(){
+ const f=s.clips.find(x=>x.traction),box=$('traction')
+ box.hidden=!f
+ $('tractionHistory').replaceChildren()
+ if(!f)return
+ const {history:h,count,pairs}=f.traction
+ const delay=$('pairedDelay')
+ delay.replaceChildren()
+ $('pairedChanges').hidden=!pairs
+ if(pairs){
+  delay.add(new Option('全部延迟','all'))
+  for(const k of Object.keys(pairs))if(k!=='all')delay.add(new Option(k+' ms',k))
+ }
+ const compare=()=>{
+  if(!pairs)return
+  const row=pairs[delay.value],result=row[$('tractionFloor').value]
+  $('pairedResult').textContent=number(row.count)+' 球中，'+number(result.resolved)+' 球恢复持续承力，'+number(result.introduced)+' 球新增中断，'+number(result.persistent)+' 球前后都有中断。重校后食指有 '+number(result.index)+' 球未达标，中指有 '+number(result.middle)+' 球未达标。'
+ }
+ delay.onchange=compare
+ $('tractionLog').href=s.base+'/traction/validation.json'
+ $('tractionInfo').textContent='每个节点重投同一批 '+number(count)+' 次预留的标准球。检查 462–520 毫秒内食指和中指是否在每个物理步都承力。起始策略在画面左侧。'
+ const max=Math.max(...h.map(p=>p.push))
+ const draw=()=>{
+  const key=$('tractionFloor').value
+  compare()
+  $('tractionHistory').replaceChildren()
+  $('tractionRange').textContent='未持续达标的投篮从 '+number(h[0][key])+' 次变为 '+number(h.at(-1)[key])+' 次。'
+  h.forEach(p=>{
+   const label=p.step===null?'重校瞄准':p.step?'更新 '+p.step+' 次':'训练起点'
+   const b=add('tractionHistory','button','<strong>'+label+'</strong><em>'+fixed(p.push)+' mm</em><i></i><span class="pair">未达标 '+number(p[key])+' 次</span><span>平均偏差 '+fixed(p.error)+' mm</span><span>峰值力 '+fixed(p.peak)+' N</span>')
+   b.style.setProperty('--rate',100*p.push/max+'%')
+   b.onclick=()=>{choose(f,f.marks[p.mark][0]);v.scrollIntoView({block:'center'})}
+  })
+  if(clip===f)markTraction(last)
+ }
+ $('tractionFloor').onchange=draw
+ draw()
+}
+function markSlip(active){
+ Array.from($('slipHistory').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)))
+}
+function slipProgress(){
+ const f=s.clips.find(x=>x.sliding),box=$('slipTraining')
+ box.hidden=!f
+ $('slipHistory').replaceChildren()
+ if(!f)return
+ const a=f.sliding,h=a.history
+ $('slipLog').href=s.base+'/support_trials/run.json'
+ $('slipInfo').textContent='同一组 '+number(a.count)+' 次托球，只启用起手调整。最后一轮有 '+number(a.slower)+' 球的加权滑速下降，其中 '+number(a.sustained)+' 球的六指连续时间也保持或延长。'
+ function update(){
+  const metric=$('slipMetric').value,k=+$('slipFloor').value,high=Math.max(...h.map(p=>p[metric]),.01)
+  $('slipHistory').replaceChildren()
+  h.forEach((p,i)=>{
+   const b=add('slipHistory','button','<strong>'+(i?'第 '+i+' 轮':'训练起点')+'</strong><em>'+fixed(p[metric])+' mm/s</em><i></i><span>右食指滑程 '+fixed(p.path)+' mm</span><span>连续均值 '+p.span.toFixed(1)+' ms</span><span>最短 '+p.minimum+' ms</span><span class="pass">达标 '+number(p.passes[k])+' 球</span>')
+   b.style.setProperty('--rate',100*p[metric]/high+'%')
+   b.onclick=()=>{choose(f,i?f.marks[i-1][0]:0);markSlip(i);v.scrollIntoView({block:'center'})}
+  })
+  const gate=['0.1','0.5','1'][k]
+  $('slipHint').textContent='橙条越短，滑速越低。滑速、滑程和连续时间始终按 0.1 N 计，先逐球计算再平均。达标要求六指各自连续超过 '+gate+' N 至少 150 ms。点击定位到样本 '+a.typical+'，画面左侧为训练起点。'
+  markSlip(clip===f?Math.min(Math.max(last+1,0),h.length-1):h.length-1)
+ }
+ $('slipMetric').onchange=$('slipFloor').onchange=update
+ update()
+}
+function supportHistory(){
+ const f=s.clips.find(c=>c.support)
+ $('pickup').hidden=!f
+ $('supportHistory').replaceChildren()
+ if(!f)return
+ const h=f.support
+ $('holdForce').hidden=!h.deployment?.tips
+ $('holdForce').value=h.deployment?.tips?'0':'training'
+ $('holdForce').onchange=$('holdLimit').oninput=()=>holdDistribution(h)
+ holdDistribution(h)
+ $('supportLog').href=s.base+'/support_trials/run.json'
+ const queued=h.queued_ms?'从 '+(h.start_ms-h.queued_ms)+' 到 '+h.start_ms+' 毫秒的接球动作已在复位时排好。':''
+ $('holdSummary').textContent=queued+'在 '+h.read_ms+' 毫秒读取关节角，'+h.start_ms+' 毫秒开始按读数调整，不含额外电机延迟。同样的 '+number(h.count)+' 组仿真中，六指共托的平均累计时间从 '+fixed(h.total.at(-2))+' 变为 '+fixed(h.total.at(-1))+' 毫秒，最长连续时间的平均值从 '+fixed(h.span.at(-2))+' 变为 '+fixed(h.span.at(-1))+' 毫秒。'+number(h.improved)+' 组连续时间更长，'+number(h.worse)+' 组更短，'+number(h.count-h.improved-h.worse)+' 组持平。'
+ if(h.deployment){
+  const a=h.deployment
+  $('holdSummary').textContent+='在完整球场用 ONNX 复投，'+number(a.unchanged)+' 组的累计和最长连续时间均与托球训练一致，最大差值 '+a.max_ms+' 毫秒。合规空心 '+number(a.swishes)+' / '+number(h.count)+'。'
+ }
+ h.steps.forEach((p,i)=>{
+  const [a,b]=p.stats.at(-1)
+  const text=p.stats.length===1?'整组均值 '+h.span[i].toFixed(1):'原版此球 '+p.stats[0][1]
+  const btn=add('supportHistory','button','<strong>'+f.marks[i][1]+'</strong><span>累计 '+a+' ms</span><i></i><span class="pair">连续 '+b+' ms</span><span>'+text+' ms</span>')
+  btn.style.setProperty('--index',100*b/270+'%')
+  btn.style.setProperty('--sum',100*a/270+'%')
+  btn.onclick=()=>{choose(f,p.t);highlightSupport(i);v.scrollIntoView({block:'center'})}
+ })
+ highlightSupport(h.steps.findIndex(p=>p.stats.length===2))
+}
+function highlightForce(i){
+ const p=s.clips.find(c=>c.push).push.steps[i]
+ Array.from($('contactHistory').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+ $('loadInfo').textContent='选中时刻的表面间隙为食指 '+fixed(p.gap[0])+' 毫米，中指 '+fixed(p.gap[1])+' 毫米。负值表示接触重叠。整组推球时较弱一指的最低受力为 '+fixed(p.min_n)+' 牛，右手单指峰值为 '+fixed(p.peak_n)+' 牛。'
+}
+function forceHistory(){
+ const f=s.clips.find(c=>c.push)
+ $('contact').hidden=!f
+ $('pressureLog').href=s.base+'/'+(f?'pressure_progress/run.json':'training/progress.json')
+ $('contactHistory').replaceChildren()
+ if(!f)return
+ const h=f.push
+ $('forceTime').textContent=h.instant_ms+' ms · 选中一列定格'
+ $('forceNote').textContent='蓝色为食指、橙色为中指，长度表示选中球的法向力。持续一项统计 '+h.count+' 球中双指全程推球 58 毫秒的球数，空心只计动作合规的球。训练损失来自另 '+h.batch+' 球。最后一列使用重新瞄准后的 ONNX。'
+ const high=Math.max(.01,...h.steps.map(p=>p.force[0]+p.force[1]))
+ h.steps.forEach((p,i)=>{
+  const name=p.step===null?'ONNX':p.step?'APG '+p.step:'调整前'
+  const [x,y]=p.force
+  const b=add('contactHistory','button','<strong>'+name+'</strong><span><span class="index">'+fixed(x)+'</span> + <span class="middle">'+fixed(y)+'</span> N</span><i></i><span class="pair">持续 '+p.full+' / '+h.count+'</span><span>空心 '+p.valid_swishes+' / '+h.count+'</span><span>'+(p.loss===null?'重新瞄准':'损失 '+p.loss.toFixed(1))+'</span>')
+  b.style.setProperty('--index',100*x/high+'%')
+  b.style.setProperty('--sum',100*(x+y)/high+'%')
+  b.onclick=()=>{choose(f,p.t);highlightForce(i);v.scrollIntoView({block:'center'})}
+ })
+ highlightForce(h.steps.length-1)
+}
+function continuityPanel(g){
+ const c=g.continuity,n=g.new[0]
+ $('tipBreaks').hidden=!c
+ $('tipTimes').hidden=!c?.new.active
+ if(!c)return
+ const a=c.old,b=c.new
+ const counts=k=>number(a[k])+' → '+number(b[k])
+ $('tipBreaks').textContent='在 '+number(n)+' 球里，六指共同承力后中断又恢复的有 '+counts('interrupted')+' 球，全程未形成六指共同承力的有 '+counts('absent')+' 球。只出现一段且持续至少 150 毫秒的有 '+counts('continuous150')+' 球。'+number(c.recovered)+' 球由中断变为这样的单段托球，反向变化 '+number(c.regressed)+' 球。'
+ if(!b.active)return
+ $('tipBreaks').textContent+='其中连续共托至少 20 毫秒后又中断的有 '+counts('after20')+' 球。一指未达阈值就会中断，其他手指仍可能承力。'
+ const slider=$('tipTime'),plot=$('tipTimeline')
+ const line=(values,color)=>'<polyline fill="none" stroke="'+color+'" stroke-width="2.6" vector-effect="non-scaling-stroke" points="'+values.map((v,i)=>[3+6*i,108-102*v/n].join(',')).join(' ')+'"/>'
+ plot.innerHTML=[6,57,108].map(y=>'<path d="M0 '+y+' H810" stroke="var(--edge)"/>').join('')+line(a.active,'var(--b)')+line(b.active,'var(--a)')+'<path id="tipCursor" stroke="var(--light)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>'
+ slider.oninput=()=>{
+  const t=+slider.value,i=(t-60)/2
+  $('tipCursor').setAttribute('d','M'+(3+6*i)+' 0V114')
+  $('tipTimeLabel').textContent=t+' ms'
+  const share=x=>number(x.active[i])+' 球（'+(x.active[i]*100/n).toFixed(1)+'%）'
+  $('tipTimeText').textContent='当前组（青）'+share(b)+'，对照组（橙）'+share(a)+'。从 60 毫秒开始，每步 2 毫秒。两段共同承力之间最长中断从 '+a.maxGap+' 变为 '+b.maxGap+' 毫秒。'
+ }
+ plot.onclick=e=>{
+  const r=plot.getBoundingClientRect()
+  slider.value=60+2*Math.floor(135*(e.clientX-r.left)/r.width)
+  slider.oninput()
+ }
+ slider.oninput()
+}
+function group(){
+ const g=s.groups[$('profile').selectedIndex]
+ const a=g.old,b=g.new
+ $('stats').replaceChildren()
+ function card(what,value,tip,target='stats'){
+  add(target,'article','<span>'+what+'</span><strong>'+value+'</strong><span>'+tip+'</span>')
+ }
+ card('动作合格且空心',number(b[1])+' / '+number(b[0]),'接触中断 '+b[7]+' 球')
+ card('平均过圈偏差',radial(b[2]),'对照组 '+radial(a[2]))
+ card('右手单指最大力',fixed(b[4])+' N','对照组 '+fixed(a[4])+' N')
+ card('末段双指承力最短时间',b[5]+' ms','离手前 60 ms 内')
+ $('strict').hidden=$('strictNote').hidden=!g.check
+ $('strict').replaceChildren()
+ if(g.check){
+  const [p,q]=g.check
+  card('完整推球 58 ms',number(q.full)+' / '+number(b[0]),'对照组 '+number(p.full)+' 球','strict')
+  card('较弱一指最低受力',fixed(q.load)+' N','对照组 '+fixed(p.load)+' N','strict')
+  card('最小篮圈间隙',fixed(q.margin)+' mm','对照组 '+fixed(p.margin)+' mm','strict')
+  card('整项通过',number(q.strict)+' / '+number(b[0]),'对照组 '+number(p.strict)+' 球 · 本组饱和 '+number(q.saturation)+' 球','strict')
+ }
+ const delay=$('guideDelay')
+ $('releaseCheck').hidden=!g.guide
+ delay.replaceChildren()
+ delay.onchange=null
+ $('guideStats').replaceChildren()
+ $('guideChanges').textContent=''
+ if(g.guide){
+  for(const bin of g.guide){
+   add('guideDelay','option',bin.delay===null?'全部驱动延迟':'延迟 '+bin.delay+' ms')
+  }
+  delay.onchange=()=>{
+   const row=g.guide[delay.selectedIndex]
+   $('guideStats').replaceChildren()
+   for(const [title,key,unit] of [['小指单独承力 · 平均','solo',' ms'],['小指冲量 · 平均','impulse',' mN·s'],['小指峰值 · 最大','peak',' N'],['左手回碰','returns',' 球']]){
+    const format=key==='returns'?number:fixed
+    const [old,now]=row[key]
+    card(title,format(now)+unit,'对照组 '+format(old)+unit,'guideStats')
+   }
+   $('guideChanges').textContent=number(row.count)+' 次同球复测中，小指单独承力时间缩短 '+number(row.shorter)+' 球，延长 '+number(row.longer)+' 球。当前最长 '+row.duration+' 毫秒，样本 #'+row.largest+'。'
+  }
+  delay.onchange()
+ }
+ $('support').hidden=!g.lift
+ $('hands').replaceChildren()
+ $('six').hidden=!g.six
+ $('six').replaceChildren()
+ if(g.six){
+  const [p,q]=g.six
+  for(const [key,agg,label] of [['six_ms','mean','六指累计 · 平均'],['longest_ms','mean','六指连续 · 平均'],['longest_ms','min','六指连续 · 最短'],['six_over_half_n_ms','mean','六指均超过 0.5 N · 平均']]){
+   card(label,q[key][agg].toFixed(1)+' ms','对照组 '+p[key][agg].toFixed(1)+' ms','six')
+  }
+ }
+ continuityPanel(g)
+ $('tipDetail').hidden=!g.tips
+ $('tipStats').replaceChildren()
+ if(g.tips){
+  const [p,q]=g.tips
+  for(const [key,label] of [['longest_ms','超过 0.1 N'],['longest_over_half_n_ms','超过 0.5 N'],['longest_over_one_n_ms','超过 1 N']]){
+   card(label+' · 平均连续',q[key].mean.toFixed(1)+' ms','对照组 '+p[key].mean.toFixed(1)+' ms','tipStats')
+  }
+  card('150 ms 承力下限 · 平均',fixed(q.best_150ms_floor_n.mean)+' N','每球指节代偿最多 '+q.outside_tip_samples.max+' 指次','tipStats')
+ }
+ if(g.lift){
+  for(const [i,row] of g.lift.entries()){
+   for(let k=0;k<2;k++)card((i?'右手':'左手')+' · 三指均超过 '+(k?'0.5':'0.1')+' N',row[k+2].toFixed(1)+' ms','对照组 '+row[k].toFixed(1)+' ms','hands')
+  }
+ }
+ const before=reports.find(other=>other.policy===g.reference)
+ const ref=before?(names[before.base]||before.base):({tight:'固定推球动作',random_pads:'固定推球动作',guide_cases:g.paired_rows?.length?'固定推球动作':'早期压力反馈',withdrawal_case:'双指协同'})[g.name]
+ const label=ref?'对照组为「'+ref+'」。':''
+ const purpose=g.paired_rows?.length?'按原噪声重投已知开发样本 '+g.paired_rows.map(([profile,slot])=>'#'+profile+' / '+slot).join('、')+'。不能由这组样本估计总体命中率。':g.name==='support_boundary'?'这组和驱动边界使用同一批初态，换用上一版托球策略作对照。两组统计不可相加。':g.name==='support_grid'?'在右肘区将托球开发组的同一批初态投完，部分初态参加过训练。':g.name==='support_stress'?'右肘区开发复测使用 0、8、14、20 毫秒电机延迟，编码器噪声标准差为 0.23 毫弧度。样本 9579 用于检查无名指卸力。':g.name==='edges'||g.name==='guide_cases'?'这一组用于排查已知问题，前两球是左手二次接触的复现用例。':g.name==='withdrawal_case'?'已知回碰试验 15292 仅用于定位问题。':g.name==='opposite'?'只改变对应开发测试的投篮侧向，保持起手位置和噪声相同。':g.name==='tight'?'这一组用于回放压力训练，前五球取自早期模型的过圈余量排查。':''
+ const bounds=purpose+(g.radius?'球半径在 120 毫米上下浮动 '+g.radius+' 毫米。':'')+(g.rubber?'橡胶参数各自浮动不超过 '+Number((g.rubber*100).toFixed(2))+'%。':'')
+ const pressure='推球的 58 毫秒内，右手食指和中指同时达到 0.1 牛的平均时间从 '+fixed(g.pressure[0])+' 变为 '+fixed(g.pressure[1])+' 毫秒。'
+ $('conditions').textContent=label+bounds+'两组使用相同的球、起手偏移、驱动参数和控制延迟。'+pressure+'当前组最大过圈偏差 '+radial(b[3])+'，最大躯干倾角 '+fixed(b[6])+'°，对照组最大倾角 '+fixed(a[6])+'°。'
+ $('log').href=s.base+'/'+g.name+'/summary.json'
+}
+function inspectTick(link,name,ms,side,part=null,section=false){
+ const v=s.viewer,spot=v?.spots.indexOf(name)??-1,tick=ms/(v?.step??1)
+ link.hidden=spot<0||!Number.isInteger(tick)||tick>v.end||tick<0||(section&&!v.section)
+ if(link.hidden){link.removeAttribute('href');return}
+ const state=new URLSearchParams({take:0,spot,tick,view:'ball',loads:'hands',tips:1,glass:1,shapes:0,trail:0,tipSide:side})
+ if(part===null)state.set('probe','palm')
+ else{state.set('tipPart',part);state.set('tipVector',1)}
+ if(section)state.set('view','section')
+ link.href=s.base+'/inspect/index.html#'+state
+ link.title=name+' · '+ms+' 毫秒 · '+(section?'手模和指端碰撞体剖面':part===null?'掌面到球面的距离':'指尖接触与相对滑动')
+}
+function balanceResults(){
+ const data=s.balance
+ $('balancePanel').hidden=!data
+ if(!data)return
+ $('balanceLog').href=s.base+'/balance/run.json'
+ const spot=$('balanceSpot'),time=$('balanceTime'),chart=$('balanceChart')
+ spot.replaceChildren()
+ for(const shot of data.shots)spot.add(new Option(shot.name,shot.name))
+ spot.value='R-Elbow'
+ const units=n=>(Math.abs(n)<.005?'0.00':fixed(n))+' N'
+ const dt=data.step
+ let shot,values,marks
+ const colors=['#6cf1cc','#ffb667','#c5ceff']
+ const margin=38,end=8
+ function draw(){
+  const w=chart.clientWidth,h=chart.clientHeight
+  if(w<=margin+end||!h)return
+  const scale=window.devicePixelRatio||1
+  chart.width=w*scale
+  chart.height=h*scale
+  const c=chart.getContext('2d')
+  c.scale(scale,scale)
+  const high=Math.ceil(Math.max(...values.flat())/10)*10,low=Math.floor(Math.min(...values.flat())/10)*10
+  const x=i=>margin+(w-end-margin)*i/(shot.net.length-1)
+  const y=n=>10+(high-n)*(h-36)/(high-low)
+  const t=Number(time.value)/dt
+  const label=(txt,left,top,align)=>{
+   c.fillStyle='#a4bbcf'
+   c.font='12px system-ui'
+   c.textAlign=align
+   c.fillText(txt,left,top)
+  }
+  c.fillStyle='#222f4266'
+  c.fillRect(x(shot.release),10,w-end-x(shot.release),h-36)
+  for(const n of [low,0,high]){
+   c.fillStyle=n?'#283949':'#506070'
+   c.fillRect(margin,y(n),w-margin-end,1)
+   label((n>0?'+':'')+n,margin-7,y(n)+4,'right')
+  }
+  for(let ms=0;ms<shot.net.length*dt;ms+=w>560?100:200)label(ms+'',x(ms/dt),h-7,'center')
+  label('ms',margin-9,h-7,'right')
+  values.forEach((series,j)=>{
+   c.beginPath()
+   series.forEach((n,i)=>i?c.lineTo(x(i),y(n)):c.moveTo(x(i),y(n)))
+   c.lineWidth=j===2?1.6:1.9
+   c.strokeStyle=colors[j]
+   c.setLineDash(j===2?[5,3]:[])
+   c.stroke()
+  })
+  c.setLineDash([])
+  c.fillStyle='#eef5fe99'
+  c.fillRect(x(t),9,1,h-34)
+  values.forEach((series,j)=>{
+   c.beginPath()
+   c.arc(x(t),y(series[t]),3.6,0,2*Math.PI)
+   c.fillStyle=colors[j]
+   c.fill()
+  })
+ }
+ function showTick(){
+  const t=Number(time.value)/dt
+  $('balanceClock').textContent=time.value+' ms'
+  $('balanceWeight').textContent=units(-data.weight)
+  $('balanceNet').textContent=units(values[2][t])
+  $('balanceInferred').textContent='球速反推 '+units(shot.net[t])
+  const names=['Left','Right'],sides=['L','R']
+  sides.forEach((side,j)=>{
+   $('balance'+names[j]).textContent=units(values[j][t])
+   inspectTick($('palmLink'+side),shot.name,t*dt,j)
+   $('balanceNormal'+side).textContent='法向分量 '+units(shot.normal[j][t])
+   $('balanceShear'+side).textContent='摩擦分量 '+units(shot.shear[j][t])
+  })
+  $('balanceState').textContent=t<Math.min(...shot.first)?'接触前自由落体':t>=shot.release?'离手后飞行':'手球接触阶段'
+  Array.from($('balanceMarks').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(marks[j][1]===t)))
+  draw()
+ }
+ function selectShot(){
+  shot=data.shots[spot.selectedIndex]
+  values=shot.normal.map((row,j)=>row.map((n,i)=>n+shot.shear[j][i]))
+  values.push(values[0].map((n,i)=>n+values[1][i]-data.weight))
+  const first=Math.min(...shot.first)
+  marks=[['下落',0],['首次接触',first],['举球',Math.round(212/dt)],['左手撤离',shot.last[0]+1],['推球',Math.round(490/dt)],['离手',shot.release],['飞行',shot.release+50]]
+  marks.sort((a,b)=>a[1]-b[1])
+  $('balanceMarks').replaceChildren()
+  for(const [label,k] of marks){
+   const b=add('balanceMarks','button',label+' '+k*dt+' ms')
+   b.onclick=()=>{time.value=k*dt;showTick()}
+  }
+  time.max=(shot.net.length-1)*dt
+  $('balanceSummary').textContent='60 至 330 毫秒内，两手施加的竖直冲量分别为左手 '+fixed(shot.lift[0])+'、右手 '+fixed(shot.lift[1])+' 牛秒。篮球在 '+first*dt+' 毫秒首次接触手指，'+shot.release*dt+' 毫秒离手。'
+  $('balanceNote').textContent='绿线为左手，橙线为右手，虚线为两手与重力的合力。阴影表示离手后。每 '+dt+' 毫秒用球速变化复算三维合力，全部 '+data.shots.length+' 个站位的最大误差为 '+(data.error*1e6).toFixed(2)+' 微牛。数值取自仿真，显示时四舍五入。'
+  showTick()
+ }
+ const seek=e=>{
+  const rect=chart.getBoundingClientRect()
+  time.value=dt*Math.round((e.clientX-rect.left-margin)/(rect.width-margin-end)*(shot.net.length-1))
+  showTick()
+ }
+ chart.onpointerdown=e=>{chart.setPointerCapture(e.pointerId);seek(e)}
+ chart.onpointermove=e=>{if(chart.hasPointerCapture(e.pointerId))seek(e)}
+ spot.onchange=selectShot
+ time.oninput=showTick
+ selectShot()
+ chart.redraw=draw
+}
+new ResizeObserver(()=>{if(s?.balance)$('balanceChart').redraw?.()}).observe($('balanceChart'))
+function slideResults(){
+ const q=s.slide
+ $('slidePanel').hidden=!q
+ if(!q)return
+ $('slideLog').href=s.base+'/slide/run.json'
+ $('slideLinkTip').hidden=!s.viewer?.spots.includes('R-Elbow')
+ const body=$('slideDigits'),range=$('slideTime'),threshold=$('slideForce')
+ const len=q.force[0].length,names=['左食指','左中指','左无名指','右食指','右中指','右无名指']
+ const force=Number(threshold.value)
+ let peak=0,peakTime=0
+ body.replaceChildren()
+ const tracks=q.force.map((values,i)=>{
+  let samples=0,total=0,points=''
+  const rows=values.map((n,j)=>{
+   const speed=q.speed[i][j],loaded=n>force
+   if(loaded){
+    ++samples
+    total+=speed*q.step/1000
+    points+='M'+(j+.5)+' 40V'+(40-Math.min(39,speed/8)).toFixed(2)
+    if(speed>peak){peak=speed;peakTime=j}
+   }
+   return [n,loaded?speed:null,samples*q.step,total]
+  })
+  const tr=body.insertRow()
+  const title=document.createElement('th')
+  title.scope='row'
+  let link=null
+  if(s.viewer?.spots.includes('R-Elbow')){
+   link=document.createElement('a')
+   link.className='probeLink'
+   link.target='_blank'
+   link.rel='noopener'
+   link.textContent=names[i]
+   title.append(link)
+  }else title.textContent=names[i]
+  tr.append(title)
+  const cell=tr.insertCell()
+  cell.innerHTML='<svg aria-hidden="true" viewBox="0 0 '+len+' 40" preserveAspectRatio="none"><path stroke="#78baff" stroke-width=".96" d="'+points+'"/><line y1="0" y2="40" stroke="#ffffff" vector-effect="non-scaling-stroke" stroke-width="1.5"/></svg>'
+  const chart=cell.firstElementChild
+  chart.onclick=event=>{
+   const box=chart.getBoundingClientRect()
+   range.value=q.start+q.step*Math.min(len-1,Math.floor(len*(event.clientX-box.left)/box.width))
+   update()
+  }
+  return {rows,link,index:i,indicator:chart.lastElementChild,cells:[0,1,2,3].map(()=>tr.insertCell())}
+ })
+ function update(){
+  const ms=Number(range.value),t=(ms-q.start)/q.step
+  $('slideClock').textContent=ms+' ms'
+  range.setAttribute('aria-valuetext',ms+' 毫秒')
+  let active=0
+  for(const {indicator,rows,cells,link,index} of tracks){
+   if(link)inspectTick(link,'R-Elbow',ms,Math.floor(index/3),[1,0,2][index%3])
+   const [n,v,d,p]=rows[t]
+   indicator.setAttribute('x1',t+.5)
+   indicator.setAttribute('x2',t+.5)
+   cells[0].textContent=fixed(n)
+   cells[1].textContent=v===null?'—':v.toFixed(1)
+   cells[1].classList.toggle('off',v===null)
+   cells[2].textContent=d
+   cells[3].textContent=fixed(p)
+   if(v!==null)++active
+  }
+  const final=tracks.map(a=>a.rows[len-1][3]),j=final.indexOf(Math.max(...final))
+  $('slideSummary').textContent='当前 '+active+' / 6 个指尖承力。整个托球区间内，'+names[j]+'累计滑动最长，达到 '+fixed(final[j])+' 毫米。'
+ }
+ range.oninput=update
+ threshold.onchange=slideResults
+ $('slidePeak').onclick=()=>{range.value=q.start+q.step*peakTime;update()}
+ update()
+}
+function padResults(){
+ const p=s.pads
+ $('padPanel').hidden=!p
+ if(!p)return
+ $('padLog').href=s.base+'/support_edges/run.json'
+ $('padBrief').textContent='共 '+number(p.count)+' 次 ONNX 托球仿真。每个指尖都超过 0.1 牛时，六指最长连续承力平均 '+fixed(p.mean)+' 毫秒，最短 '+p.shortest+' 毫秒。腕壳碰球 '+number(p.guard)+' 次，指节代偿 '+number(p.other)+' 个指尖采样点。这里只统计托球。'
+ const controls=['padSize','padDelay','padForce','padTime'].map($)
+ const sign=i=>[8,4,2,1].map(b=>i&b?'+4%':'−4%')
+ function display(){
+  const [radius,lag,force,time]=controls.map(c=>c.selectedIndex)
+  const row=p.data[force][time][radius][lag],bins=row.slice(0,16)
+  const n=p.per_cell,score=row[16]
+  $('padTotal').textContent=number(score)+' / '+number(n)
+  $('padText').textContent='同一初态换遍 16 种指垫，全都达标的初态数。每格都用了相同的 '+number(n)+' 个初态和编码器噪声，统计 60 至 330 毫秒内六个指尖共同承力的最长一段。'
+  const body=$('padBody'),buttons=[]
+  body.replaceChildren()
+  function select(i){
+   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+   const x=sign(i)
+   $('padSelection').textContent='这组指垫达标 '+number(bins[i])+' 次，未达标 '+number(n-bins[i])+' 次'
+   $('padDescription').textContent='时间常数 '+x[0]+'，阻尼比 '+x[1]+'，阻抗 '+x[2]+'，宽度 '+x[3]+'。可点选其他格子。'
+  }
+  const lo=Math.min(...bins),hi=Math.max(...bins)
+  for(let i=0;i<4;i++){
+   const line=body.insertRow()
+   const th=document.createElement('th')
+   th.scope='row'
+   th.textContent=['− −','− +','+ −','+ +'][i]
+   line.append(th)
+   for(let j=0;j<4;j++){
+    const k=4*i+j,b=document.createElement('button')
+    b.textContent=number(bins[k])
+    b.style.setProperty('--score',String(.055+.34*(hi===lo?hi/n:(bins[k]-lo)/(hi-lo))))
+    b.setAttribute('aria-label','组合 '+sign(k).join('，')+'，达标 '+bins[k]+' 次')
+    b.onclick=()=>select(k)
+    buttons.push(b)
+    line.insertCell().append(b)
+   }
+  }
+  select(bins.indexOf(lo))
+ }
+ controls.forEach(c=>c.onchange=display)
+ display()
+}
+function recoveryProgress(){
+ const clip=s.clips.find(c=>c.recovery),box=$('recovery')
+ box.hidden=!clip
+ if(!clip)return
+ const r=clip.recovery,fmt=values=>values.map(fixed).join(' / ')+' N'
+ $('recoveryShot').textContent=cases[r.group]+'，样本 '+r.index+' 在 '+r.ms+' 毫秒时，左、右脚受力从 '+fmt(r.before)+' 变为 '+fmt(r.after)+'。训练使用的 '+number(r.count)+' 次起手中，出手末段及恢复时有单脚失载的从 '+number(r.old)+' 次变为 '+number(r.new)+' 次。'
+ const area=$('recoveryControl')
+ area.replaceChildren()
+ const end=clip.marks.at(-1)[0]
+ const replay=add('recoveryControl','button','定位到 ONNX 定格')
+ replay.onclick=()=>{choose(clip,end);v.scrollIntoView({block:'center'})}
+ const buttons=[]
+ const groups=s.groups.filter(g=>g.feet)
+ function display(i){
+  const g=groups[i],a=g.feet
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+  $('recoveryLog').href=s.base+'/'+g.name+'/summary.json'
+  $('recoveryReport').textContent='同一组 '+number(g.new[0])+' 球逐步对照。离手至少 '+Math.round(a.margin)+' 毫秒后才调整腿部。单脚失载从 '+number(a.losses[0])+' 球变为 '+number(a.losses[1])+' 球，双脚受力最低 '+fixed(a.minimum)+' N。动作合格且空心从 '+number(g.old[1])+' 球变为 '+number(g.new[1])+' 球。'
+ }
+ groups.forEach((g,i)=>{
+  const b=add('recoveryControl','button',cases[g.name])
+  b.onclick=()=>display(i)
+  buttons.push(b)
+ })
+ if(groups.length)display(Math.max(0,groups.findIndex(g=>g.name===r.group)))
+ const p=r.grid
+ $('recoveryFile').hidden=$('recoveryGrid').hidden=!p
+ if(p){
+  $('recoveryFile').href=s.base+'/foot_grid/summary.json'
+  $('recoveryGrid').textContent='另用 '+number(p.launches)+' 次原生仿真检查出手与早期恢复，不统计过篮。发力前段有 '+number(p.early_unloaded)+' 次单脚失载，后段有 '+number(p.unloaded)+' 次，其中 '+number(p.before_adjustment)+' 次的最低点出现在校正生效前。'
+ }
+}
+function load(r){
+ s=r
+ Array.from($('versions').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(s===reports[i])))
+ $('count').textContent=s.clips.length+' CLIPS'
+ $('playlist').replaceChildren()
+ s.clips.forEach(item=>{
+  const b=add('playlist','button','<img alt="" src="'+(item.source||s.base)+'/'+item.key+'/poster.jpg"><span><strong>'+item.info[0]+'</strong><small><span class="desc">'+item.info[1]+' · </span>'+fixed(item.time)+' s</small></span>','choice')
+  b.onclick=()=>choose(item)
+ })
+ $('profile').replaceChildren()
+ s.groups.forEach(g=>add('profile','option',cases[g.name]))
+ group()
+ balanceResults()
+ slideResults()
+ padResults()
+ slipProgress()
+ tractionProgress()
+ recoveryProgress()
+ supportHistory()
+ forceHistory()
+ learningCurve()
+ choose(s.clips[0])
+ const m=s.mesh
+ $('mesh').textContent='在随机扰动的复测里，双手累计承力 '+number(m.ticks)+' 个单手采样点。'+number(m.air)+' 个点有可见间隙。另查了 '+number(m.rays)+' 个受力部位的表面法线，正间隙 '+m.rayAir+' 次。最大的手部软接触重叠为 '+fixed(m.min)+' 毫米。'
+ $('depthRow').hidden=!s.depth
+ if(s.depth)$('depth').href=s.base+'/depth/index.html'
+ else $('depth').removeAttribute('href')
+ $('edgeMesh').hidden=$('edgeRays').hidden=!m.extreme
+ if(m.extreme){
+  const e=m.extreme
+  $('edgeRays').href=s.base+'/extreme-phases.json'
+  $('edgeMesh').textContent='球径和指垫变化的驱动边界组有 '+number(e.trials)+' 球。整手承力时正间隙 '+number(e.air)+' / '+number(e.ticks)+'，逐部位正间隙 '+number(e.rayAir)+' / '+number(e.rays)+'，整手最大重叠 '+fixed(e.min)+' 毫米。'
+ }
+ $('range').textContent='相邻目标只差 1 毫米，预测过圈点的最大位移从 '+fixed(s.steps[0])+' 毫米变为 '+fixed(s.steps[1])+' 毫米。此项使用自由飞行轨迹检查出手连续性，命中结果另由完整仿真统计。'
+ const links={orbit:'inspect/index.html',step:'steps/index.html',rays:'phases.json',sweep:'steps/index.html',manifest:'deploy/manifest.json',policy:'deploy/policy.onnx',history:s.paired?'progress/run.json':'training/progress.json'}
+ Object.entries(links).forEach(([id,path])=>$(id).href=s.base+'/'+path)
+ inspectTick($('inspectSection'),'R-Elbow',528,1,0,true)
+ $('digest').textContent='SHA-256 '+s.policy.slice(0,12)+'…'
+}
+v.addEventListener('timeupdate',show)
+v.addEventListener('seeked',show)
+v.addEventListener('play',()=>cover.hidden=true)
+v.addEventListener('ended',()=>cover.hidden=false)
+cover.onclick=start
+$('profile').onchange=group
+$('speed').onchange=()=>v.playbackRate=parseFloat($('speed').value)
+const frame=d=>seek((Math.round(v.currentTime*50)+d)/50)
+$('next').onclick=()=>frame(1)
+$('back').onclick=()=>frame(-1)
+document.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey||['SELECT','INPUT'].includes(e.target.tagName))return
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();frame(e.key==='ArrowRight'?1:-1)}
+ if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();v.paused?start():v.pause()}
+})
+if(reports.length>1)reports.forEach(r=>{
+ add('versions','button',names[r.base]||r.base).onclick=()=>load(r)
+})
+function fromLink(){
+ const query=new URLSearchParams(location.hash.slice(1))
+ const version=reports.find(item=>item.base===query.get('v'))||reports[0]
+ if(s!==version)load(version)
+ const film=version.clips.find(item=>item.key===query.get('film'))
+ if(film){
+  const at=Number(query.get('t'))
+  choose(film,query.has('t')&&Number.isFinite(at)?at:undefined)
+ }
+}
+window.addEventListener('hashchange',fromLink)
+fromLink()
+</script>
+</body>
+</html>

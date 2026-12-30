@@ -22,9 +22,9 @@ jobs:
       matrix:
         include:
           - python-version: '3.10'
-            extras: train,test,viz-web
+            extras: train,test,viz-web,basketball
           - python-version: '3.12'
-            extras: train,test,viz-web,mjbatch
+            extras: train,test,viz-web,basketball,mjbatch
     env:
       PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
       PYTHONPATH: src

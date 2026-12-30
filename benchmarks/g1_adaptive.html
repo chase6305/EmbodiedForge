@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>G1 投篮 · 手与球的接触</title>
+<style>
+:root{--bg:#08121c;--panel:#101f2e;--border:#253949;--ink:#eef6ff;--muted:#a5bbce;--teal:#63e7c4;--gold:#ffbe70;--bad:#ff7b87;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px 3.5vw 40px;max-width:1630px;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
+aside,article,section{min-width:0;border:1px solid var(--border);background:var(--panel);border-radius:16px}
+header,nav,.row,.links,.control,.tabbar,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.control{justify-content:space-between}
+header{margin-bottom:20px}header svg{width:47px;color:var(--teal)}
+.eyebrow{font:11px var(--mono);letter-spacing:.16em;color:var(--muted)}
+h1,h2,p{margin:0}h1{font-size:clamp(21px,2vw,31px);line-height:1.45;letter-spacing:.025em}h2{font-size:18px;font-weight:670}
+p{font-size:14px;color:var(--muted)}p+p{margin-top:8px}
+nav{font-size:14px}
+.btn,button{font:inherit;color:var(--ink);border:1px solid var(--border);border-radius:9px;background:#15283a;cursor:pointer;padding:6px 13px;line-height:1.55}
+button:hover,.btn:hover{background:#20364a;text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+button[aria-pressed=true],.primary{color:var(--teal);background:#123638;border-color:#285856}
+main{display:grid;grid-template-columns:minmax(0,2.22fr) minmax(350px,1fr);gap:18px;align-items:start}
+article{overflow:hidden}
+.tabbar{gap:7px;padding:12px 15px;font-size:14px}
+.tabbar a{margin-left:auto;font-size:13px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#030b11;object-fit:contain}
+#caption{padding:13px 17px}
+aside,section{padding:18px 20px}
+#side{display:flex;gap:3px}#side button{font-size:13px;padding:4px 9px}
+#stamp{font:700 24px var(--mono)}
+.legend{gap:18px;font-size:12px;color:var(--muted)}
+.legend b{font-weight:500}.gold{color:var(--gold)}.green{color:var(--teal)}.bad{color:var(--bad)}
+#graph{width:100%;height:114px;display:block;cursor:crosshair;touch-action:pan-y}
+input[type=range]{display:block;width:100%;accent-color:var(--teal);margin:6px 0 12px;cursor:ew-resize}
+.control{margin-top:15px}.control button{padding:4px 9px;font:13px var(--mono)}
+#stops{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}#stops button{font-size:12px;padding:4px 8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;border-bottom:1px solid var(--border);padding:7px 1px}
+th:first-child,td:first-child{text-align:left;color:var(--muted);font-family:inherit}th{font-size:13px;font-weight:550}td{font:14px var(--mono)}
+tr:last-child td{border:0}
+#meters td:not(:first-child){width:28%}
+#hint{font-size:13px;margin:10px 0}#fingers summary{color:var(--teal);font-size:13px;cursor:pointer}#fingers td{font-size:13px;padding:4px 1px}#fingers td:not(:first-child){width:28%}
+#link3d{display:block;text-align:center;font-size:14px}
+section{margin-top:18px}
+section h2{margin-bottom:8px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0}
+.stats div{padding:14px 16px;background:#0a1724;border-radius:12px}
+.stats span,.stats small{font-size:13px;color:var(--muted)}
+.stats strong{display:block;font:600 clamp(19px,2vw,28px)/1.55 var(--mono);color:var(--teal)}
+.stats em{font:inherit;color:var(--gold)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.links{gap:8px 22px;color:var(--muted);font-size:14px}
+footer{margin-top:24px;color:var(--muted);font-size:13px}
+#groups{margin:3px 0 12px}#groups td{font-size:13px}
+#groups td:first-child{font-family:inherit}
+[hidden]{display:none!important}
+@media(max-width:990px){body{padding:18px 3vw}main,.split{grid-template-columns:1fr}.split{gap:0}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}#graph{height:144px}}
+@media(max-width:580px){body{padding:14px 12px}header{gap:14px;margin-bottom:12px}header svg{width:38px}nav{font-size:13px;gap:7px}nav a{padding:5px 8px!important}aside,section{padding:14px}.tabbar{padding:8px;gap:4px}.tabbar button{font-size:12px;padding:6px 7px}.tabbar a{font-size:12px}#caption{padding:10px 12px;font-size:13px}main{gap:12px}section{margin-top:12px}th,td{font-size:12px}.stats{gap:8px}.stats div{padding:9px}.stats span,.stats small{font-size:12px}.row{gap:8px}.eyebrow{font-size:10px}#stamp{font-size:22px}h2{font-size:16px}.btn,button{border-radius:7px}.links{gap:7px 16px}#groups td,#groups th{font-size:12px}#groups td:first-child{max-width:126px}}
+</style>
+</head>
+<body>
+<header>
+<div class="row">
+<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M9 39Q18 13 45 21M4 29Q19 4 38 10M17 44Q26 26 44 31"/><circle cx="34" cy="12" r="4" fill="#ffbe70" stroke="#08121c"/></svg>
+<div><div class="eyebrow">EMBODIEDFORGE　/　G1　·　500 Hz</div><h1>投篮时，哪根手指在托球？</h1></div>
+</div>
+<nav><a class="btn primary" href="comparison/inspect/index.html">双版本 3D 对照 ↗</a><a class="btn" href="inspect/index.html#spot=5&view=hands&tick=160&shapes=1">16 个投篮点 ↗</a><a href="#tests">测试结果 ↓</a></nav>
+</header>
+<main>
+<article>
+<div class="tabbar" role="group" aria-label="切换投篮视频">
+<button data-film="comparison" aria-pressed="true">低摩擦对照</button>
+<button data-film="realtime" aria-pressed="false">正常速度</button>
+<button data-film="film" aria-pressed="false">手部特写</button>
+<a id="movieFile" href="comparison/replay.mp4">打开视频 ↗</a>
+</div>
+<video id="film" preload="metadata" controls muted playsinline poster="comparison/hold-472ms.jpg" src="comparison/replay.mp4" aria-label="投篮录像"></video>
+<p id="caption">同一初始姿态，左为旧版，右为新版。红色表示腕壳承力，黄色与绿色分别标出左、右手受力点。定格时可用滑块逐帧看。</p>
+</article>
+<aside id="pressure">
+<div class="row"><h2>受力与间距</h2><div id="side"><button aria-pressed="true" data-side="left">左手</button><button aria-pressed="false" data-side="right">右手</button></div></div>
+<div class="control"><button id="back" aria-label="上一帧">−2 ms</button><output id="stamp">472 ms</output><button id="next" aria-label="下一帧">+2 ms</button></div>
+<canvas id="graph" aria-label="可点击定位的两版手部法向力曲线"></canvas>
+<div class="legend"><b class="gold">━ 旧版托球</b><b class="green">━ 新版托球</b><b class="bad">┄ 旧版腕壳</b></div>
+<input type="range" id="scrub" min="0" max="279" value="236" aria-label="低摩擦对比逐帧定位">
+<div id="stops"></div>
+<table id="meters"><thead><tr><th>当前帧</th><th class="gold">旧版</th><th class="green">新版</th></tr></thead><tbody></tbody></table>
+<details id="fingers"><summary>各指与掌面受力 · N</summary><table aria-label="各指受力详情"><tbody></tbody></table></details>
+<p id="hint"></p>
+<a id="link3d" class="btn primary" href="comparison/inspect/index.html">在 3D 中检查这一帧 ↗</a>
+</aside>
+<aside id="nominal" hidden><h2>标准篮球 · 带网场地</h2><p>这里使用摩擦系数 0.90、质量 605 克的球。低摩擦对照是另一投，两段的手部受力数据分开展示。</p><p>进入三维回放可切换 16 个站位、旋转视角、查看各指受力，并分别检查起手、出手和球网。</p><p><a class="btn primary" style="display:block;text-align:center" href="inspect/index.html#spot=5&view=hands&tick=0&shapes=1">打开标准球 3D 回放 ↗</a></p></aside>
+</main>
+<section id="tests">
+<div class="row"><h2 id="title"></h2><a href="transfer/summary.json">查看配对统计 ↗</a></div>
+<div class="stats" id="stats"></div>
+<p>同一组参数分别交给两版控制器。射程 2.0–3.2 米，球重 580–630 克，摩擦系数 0.75–1.10，执行延迟 0–20 毫秒，同时改变朝向和初始球位。两版分别沿用原传感器输入。统计保留所有未进球和违规动作。</p>
+<p id="ablation"></p>
+</section>
+<div class="split">
+<section><h2>独立测试</h2>
+<table id="groups"><thead><tr><th>测试组</th><th>次数</th><th>进球</th><th>合规空心</th></tr></thead><tbody></tbody></table>
+<p>合规空心要求投篮动作通过检查，且球未碰筐、未碰板。各组分开计数，扰动组按相同站位重复测试。</p>
+</section>
+<section><h2>可见手模与接触力</h2>
+<p id="mesh"></p><p id="multi"></p><p id="delay"></p>
+<p>两版都使用刚性手模。指尖、指节、掌面和腕壳随腕部整体运动，手指没有独立关节。腕壳受力单列，不能算作托球。</p>
+</section>
+</div>
+<section><h2>复查与仿真部署</h2>
+<div class="links">
+<a href="comparison/contact.csv">逐指受力 CSV</a><a href="comparison/mesh/points.csv">低摩擦接触点</a><a href="points/points.csv">标准球接触点</a>
+<a href="transfer/shots.jsonl">逐球记录</a><a href="drives/summary.json">驱动参数扰动</a><a href="evidence.json">验证摘要</a>
+<a href="deploy/policy.onnx" download>ONNX 策略</a><a href="README.md">复现说明</a>
+</div>
+</section>
+<footer>G1　/　可微接触仿真与解析策略梯度　·　仅限仿真，未在真机上验证。视频和三维模型均可离线打开。</footer>
+<script id="data" type="application/json">__G1_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const D=JSON.parse($("data").textContent), R=D.report, film=$("film"), graph=$("graph");
+const versions=["cupped","adaptive"], tones=["#ffbe70","#63e7c4","#ff7b87"];
+const pair=R.paired, current=R.comparison, events=D.events, E=events.adaptive;
+const color=(el,active)=>el.setAttribute("aria-pressed",String(active));
+const limit=D.history.adaptive.left.length;
+const frames=new Map();
+D.ticks.slice(0,D.close_frames).forEach((k,i)=>{if(!frames.has(k))frames.set(k,i)});
+let last=0;
+while(frames.has(last+1) && last+1<limit)last++;
+$("scrub").max=last;
+const clip="comparison";
+let side="left", mode=clip, tick=D.peak, poster=true, desired=null;
+const head=()=>side==="left"?"左手":"右手";
+const n=x=>Number(x).toFixed(2);
+const samples=v=>D.history[v][side];
+const names=["中指","食指","无名指","小指","拇指","掌面"];
+function digit(x){
+  if(!x[0])return "—";
+  const vals=x.slice(3);
+  return names[vals.indexOf(Math.max(...vals))];
+}
+const metrics=[
+  ["托球力 / N",x=>n(x[0])],
+  ["主要受力处",digit],
+  ["腕壳受力 / N",x=>n(x[1])],
+  ["腕壳间距 / mm",x=>n(x[2])]
+];
+const table=$("meters").tBodies[0];
+for(const [label] of metrics){
+  const r=table.insertRow();
+  r.insertCell().textContent=label;
+  r.insertCell();r.insertCell();
+}
+const fingerRows=names.map(label=>{
+  const r=$("fingers").querySelector("tbody").insertRow();
+  r.insertCell().textContent=label;
+  r.insertCell().className="gold";r.insertCell().className="green";return r;
+});
+const breaks=events.cupped.left.breaks_ms;
+const stops=[[0,"起手"],[breaks.length?breaks[0][0]:420,"检查托球"],[D.peak*2,"腕壳峰值"],[E.left.last_ms,"左手离球"],[E.right.last_ms,"右手离球"]];
+for(const [ms,label] of stops){
+  const b=document.createElement("button");
+  b.textContent=label;b.title=ms+" ms";b.dataset.tick=ms/2;
+  b.onclick=()=>jump(ms/2);$("stops").append(b);
+}
+function chart(){
+  if(mode!==clip)return;
+  const w=graph.clientWidth,h=graph.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(!w||!h)return;
+  const ctx=graph.getContext("2d");
+  graph.width=Math.round(w*dpr);graph.height=Math.round(h*dpr);ctx.scale(dpr,dpr);
+  const series=[[samples("cupped"),0],[samples("adaptive"),0],[samples("cupped"),1]];
+  const max=5*Math.ceil(Math.max(1,...series.map(([rows,i])=>Math.max(...rows.map(r=>r[i]))))/5);
+  const X=k=>8+k*(w-16)/last, Y=f=>h-20-(h-40)*f/max;
+  ctx.font="11px monospace";ctx.fillStyle="#a5bbce";
+  for(const v of [0,.5,1]){
+    ctx.strokeStyle="#2b4050";ctx.beginPath();ctx.moveTo(8,Y(v*max));ctx.lineTo(w-8,Y(v*max));ctx.stroke();
+    ctx.textAlign=v===.5?"center":v?"right":"left";
+    ctx.fillText(Math.round(v*last*2)+" ms",X(v*last),h-4);
+  }
+  ctx.textAlign="left";ctx.fillText(max+" N",8,13);
+  series.forEach(([rows,i],j)=>{
+    if(j===2&&!rows.some(r=>r[1]>0))return;
+    ctx.strokeStyle=tones[j];ctx.lineWidth=1.8;ctx.setLineDash(j===2?[3,2]:[]);
+    ctx.beginPath();for(let k=0;k<=last;k++){
+      if(j===2 && rows[k][i]===0 && !rows[k-1]?.[i] && !rows[k+1]?.[i])ctx.moveTo(X(k),Y(0));
+      else ctx.lineTo(X(k),Y(rows[k][i]));
+    }ctx.stroke();
+  });
+  ctx.setLineDash([]);ctx.lineWidth=1;ctx.strokeStyle="#e0efff";ctx.beginPath();ctx.moveTo(X(tick),10);ctx.lineTo(X(tick),h-20);ctx.stroke();
+  series.forEach(([rows,i],j)=>{
+    const v=rows[tick][i];if(!v)return;
+    ctx.fillStyle=tones[j];ctx.beginPath();ctx.arc(X(tick),Y(v),3.1,0,Math.PI*2);ctx.fill();
+  });
+}
+function display(k,force=false){
+  const use=Math.min(last,k);
+  if(use===tick&&!force)return;
+  tick=use;
+  $("stamp").textContent=(2*tick)+" ms";$("scrub").value=tick;
+  const rows=versions.map(v=>samples(v)[tick]);
+  metrics.forEach(([,format],i)=>rows.forEach((x,j)=>{
+    const cell=table.rows[i].cells[j+1];cell.textContent=format(x);
+    cell.className=(i===2&&x[1]>0)||(i===3&&x[2]<0)?"bad":"";
+  }));
+  fingerRows.forEach((r,i)=>rows.forEach((x,j)=>{r.cells[j+1].textContent=n(x[i+3]);}));
+  for(const b of $("stops").children)color(b,+b.dataset.tick===tick);
+  $("hint").textContent=head()+" · "+current.distance_m.toFixed(1)+" m · "+Math.round(current.mass_kg*1000)+" g · μ "+current.friction+"。间距为负值表示碰撞体与球面重叠。";
+  $("link3d").href="comparison/inspect/index.html#take=0&compare=1&view=hands&shapes=1&tips=1&zoom=1.65&pitch=3&yaw="+(side==="left"?190:0)+"&tick="+tick;
+  chart();
+}
+function jump(k){
+  film.pause();poster=false;
+  const key=Math.max(0, Math.min(last,Math.round(k)));
+  desired=(frames.get(key)+.15)/D.fps;
+  display(key,true);
+  if(film.readyState>=1)film.currentTime=desired;
+}
+function sync(t){
+  if(mode!==clip || poster || film.seeking)return;
+  const idx=Math.max(0,Math.min(D.ticks.length-1,Math.floor(t*D.fps+1e-5)));
+  const k=D.ticks[idx];
+  display(k);
+  if(k>last)$("hint").textContent="球已离手，接触读数停在 "+last*2+" ms。可点选关键帧回到慢放。";
+}
+film.addEventListener("loadedmetadata",()=>{if(mode===clip&&desired!==null)film.currentTime=desired});
+film.addEventListener("play",()=>{poster=false;desired=null;sync(film.currentTime)});
+film.addEventListener("seeked",()=>{poster=false;desired=null;sync(film.currentTime)});
+film.addEventListener("pause",()=>sync(film.currentTime));
+if(film.requestVideoFrameCallback){
+  function sample(_,meta){if(!film.paused)sync(meta.mediaTime);film.requestVideoFrameCallback(sample)}
+  film.requestVideoFrameCallback(sample);
+}else film.addEventListener("timeupdate",()=>sync(film.currentTime));
+$("back").onclick=()=>jump(tick-1);$("next").onclick=()=>jump(tick+1);
+$("scrub").oninput=e=>jump(+e.target.value);
+graph.onclick=e=>jump((e.clientX-graph.getBoundingClientRect().left-8)*last/(graph.clientWidth-16));
+for(const b of document.querySelectorAll("[data-side]")){
+  b.onclick=()=>{
+    side=b.dataset.side;
+    for(const s of document.querySelectorAll("[data-side]"))color(s,s===b);
+    display(tick,true);
+  };
+}
+document.addEventListener("keydown",e=>{
+ if(mode!==clip||e.target.matches("input,video")||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();jump(tick+(e.key==="ArrowRight"?1:-1)*(e.shiftKey?10:1))}
+});
+const captions={comparison:$("caption").textContent,realtime:"正常速度 · 标准球。注意双手上举、左手先松开、右手送球和出手后的收臂。",film:"手部特写 · 标准球。可以在三维回放里单独打开碰撞体和受力点，或换到球的另一侧观察。"};
+const posters={comparison:"hold-"+D.peak*2+"ms.jpg",realtime:"poster.jpg",film:"poster.png"};
+for(const b of document.querySelectorAll("[data-film]")){
+  b.onclick=()=>{
+    if(mode===b.dataset.film)return;
+    film.pause();mode=b.dataset.film;poster=true;desired=null;
+    for(const s of document.querySelectorAll("[data-film]"))color(s,s===b);
+    film.poster=mode+"/"+posters[mode];film.src=mode+"/replay.mp4";film.load();
+    $("movieFile").href=film.src;$("caption").textContent=captions[mode];
+    $("pressure").hidden=mode!==clip;$("nominal").hidden=mode===clip;
+    if(mode===clip)display(D.peak,true);
+  };
+}
+$("title").textContent=pair.trials+" 组配对投篮 · 旧版与新版";
+for(const [name,key,unit] of [["托球中途断开","shots_with_contact_breaks","出现断开后重新受力"],["腕壳碰球承力","shots_with_guard_load","腕壳碰球即判动作违规"],["关节扭矩饱和","shots_with_saturation","至少一个关节触及限幅"],["合规空心球","valid_swishes","动作合规且未碰筐碰板"]]){
+  const el=document.createElement("div");
+  el.innerHTML="<span>"+name+"</span><strong><em>"+pair.cupped[key]+"</em> → "+pair.adaptive[key]+"</strong><small>"+unit+"</small>";
+  $("stats").append(el);
+}
+for(const [k,label] of Object.entries({arena:"带网标准场",generalization:"随机站位",stress:"球与控制扰动",limits:"延迟与偏移等",drives:"驱动参数变化"})){
+  const data=R.groups[k],tr=$("groups").tBodies[0].insertRow();
+  const a=document.createElement("a");a.href=k+"/summary.json";a.textContent=label;
+  tr.insertCell().append(a);
+  for(const v of [data.shots,data.made,data.valid_swishes])tr.insertCell().textContent=v;
+}
+const fixed=R.fixed_history,measured=pair.adaptive;
+$("ablation").innerHTML="只把新版的关节角历史固定为同一组标准读数，"+fixed.shots+" 球中有 "+fixed.shots_with_contact_breaks+" 球接触中断、"+fixed.shots_with_guard_load+" 球腕壳承力，合规空心 "+fixed.valid_swishes+" 球。使用每球实测关节角后，合规空心增至 "+measured.valid_swishes+" 球。<a href=\"ablation/summary.json\">查看同一策略的对照 ↗</a>";
+const L=R.surfaces.points.left,B=R.surfaces.points.right;
+$("mesh").textContent="标准场逐一复核了 "+(L.contacts+B.contacts).toLocaleString("zh-CN")+" 个受力点。按整只手的最近三角面测量，受力时最大可见空隙 "+Math.max(0,L.max_signed_gap_mm,B.max_signed_gap_mm).toFixed(3)+" mm，软接触最大重叠 "+n(-Math.min(L.min_signed_gap_mm,B.min_signed_gap_mm))+" mm。";
+$("multi").textContent="低摩擦这一球，至少两指各承受 0.1 N 的总时长，左手从 "+events.cupped.left.two_or_more_ms+" 增至 "+E.left.two_or_more_ms+" ms，右手从 "+events.cupped.right.two_or_more_ms+" 增至 "+E.right.two_or_more_ms+" ms。";
+$("delay").textContent="有初始球位误差时，两手开始承力的时间可能不同。在偏移和延迟测试中，最迟到 "+Math.round(R.groups.limits.max_first_hand_load_ms)+" ms 才首次承力。";
+new ResizeObserver(chart).observe(graph);
+display(D.peak,true);
+</script>
+</body>
+</html>

@@ -8,7 +8,8 @@ Choose the section for your task; installing every SDK is unnecessary. Run comma
 
 | Task | Training / solver runtime | Available execution or export |
 | --- | --- | --- |
-| `reach` / `hold` | Project-owned VectorEnv + CPU PPO; NumPy, MuJoCo, or other physics backends | Headless checkpoint evaluation and recording |
+| `reach` / `hold` | Project-owned VectorEnv + CPU PPO / [APG / SHAC](differentiable.md) with seven physics backends | Headless checkpoint evaluation and recording |
+| [G1 basketball](basketball.md) | MuJoCo or mjbatch contact dynamics, gradients via PyTorch and CasADi | `basketball export`, `evaluate`, `audit`, `render` and `report` |
 | Go1 | Project-owned Go1 environment + PPO; CPU MuJoCo/mjbatch via installed packages or a pinned SDK | Shared Web live policy and motion replay |
 | Microduck | Repository-owned flat walking task/assets; mjlab CUDA PPO | Native / Viser policy execution, ONNX export and comparison |
 | Native H1 | Project-owned MuJoCo/mjbatch CPU PPO; no IsaacLab | Fixed-command evaluation and shared Web motion replay |
@@ -20,6 +21,8 @@ Choose the section for your task; installing every SDK is unnecessary. Run comma
 | Cartpole / arm throwing | External mjbatch examples, adapted CPU MPC / CEM | Solver metrics and trajectories |
 
 Deployment here means running policies in simulation, serving viewers, and exporting models. There is currently no unified hardware deployment command or generic Go1/H1 ONNX export entry point.
+
+For G1 basketball, `basketball evaluate` uses joint targets from CPU ONNX Runtime. MuJoCo computes contact, release and scoring. Deployment requires the corresponding `.[basketball-runtime]` installation and an exported bundle. The [500 Hz streaming example](../examples/g1_basketball.py) includes delayed simulated ball measurements.
 
 ONNX evaluation serves different purposes across entry points. [Microduck's `evaluate --onnx`](microduck.md) also needs a checkpoint and compares actions on live observations while PyTorch drives the simulation. [RLinf's `evaluate --onnx`](rlinf.md) loads the exported policy alone and uses CPU ONNX actions to drive PickCube. [SONIC's `evaluate`](humanoid-motion.md) drives X2 MuJoCo using the pinned bundle's pretrained ONNX model and its matching control parameters.
 

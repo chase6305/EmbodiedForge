@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 投篮训练 · 右腕与足底</title>
+<style>
+:root{color-scheme:dark;--bg:#06111d;--panel:#102536;--line:#284456;--teal:#73f1d7;--faint:#afc6d8;--warm:#ffbf76;--red:#ff8e88}
+*{box-sizing:border-box}
+body{background:var(--bg);color:#eff7ff;margin:0;font:15px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1530px;margin:auto;padding:24px 3vw 42px}
+header,nav,.row,.bar,footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,.bar,footer{justify-content:space-between}
+header{margin-bottom:20px}
+header small{color:var(--teal);letter-spacing:.12em}
+h1,h2,p{margin:0}
+h1{font-size:clamp(22px,2.8vw,34px);line-height:1.36}
+h2{font-size:18px}
+a{color:var(--teal);text-underline-offset:4px}
+small,footer,p{color:var(--faint)}
+button,select{cursor:pointer;border:1px solid var(--line);border-radius:7px;background:#0a1c2c;color:#e3f2ff;padding:8px 12px;font:inherit}
+button:hover,select:hover{border-color:var(--teal)}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+button[aria-pressed=true],button.active{background:#124643;color:var(--teal);border-color:var(--teal)}
+.watch,.data{display:grid;grid-template-columns:minmax(0,2.55fr) minmax(290px,1fr);gap:18px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#030911;border-radius:9px}
+aside,section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+aside{display:flex;flex-direction:column;gap:12px}
+#chapters{display:grid;gap:4px}
+#chapters button{display:grid;grid-template-columns:3.6em 1fr;text-align:left;line-height:1.36;font-size:14px;padding:8px}
+#chapters span{color:var(--faint);font:13px/1.5 ui-monospace,monospace}
+#chapters b{font-weight:500}
+.tools{margin:9px 0}
+.transport{display:grid;grid-template-columns:auto minmax(40px,1fr) auto auto;gap:8px;align-items:center;margin-top:10px}
+.transport button{padding:6px 10px}
+.transport input{accent-color:var(--teal);width:100%;cursor:pointer;margin:0}
+.transport output{font-family:ui-monospace,monospace;font-size:13px}
+@media(max-width:485px){.transport output{font-size:11px}.transport{gap:5px}.transport button{font-size:13px;padding:5px 8px}}
+.tools button{font-size:14px;padding:6px 10px}
+#tip{min-height:3.3em}
+#label{color:var(--warm)}
+.data{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:20px 0}
+.data p{font-size:14px}
+#bars{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin:13px 0}
+#bars button{display:grid;min-width:0;padding:6px 0;gap:4px;justify-items:center;font-size:13px}
+#bars span{font-size:12px;color:var(--faint)}
+#bars i{height:60px;width:55%;display:flex;align-items:end}
+#bars em{display:block;width:100%;min-height:2px;border-radius:3px;background:var(--teal)}
+#bars .over{background:var(--red)}
+strong{color:var(--teal)}
+#detail{border-top:1px solid var(--line);padding-top:10px;min-height:3.6em}
+table{border-collapse:collapse;width:100%;margin:12px 0}
+td,th{text-align:right;padding:5px 3px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--faint);font-weight:500}
+footer{border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:1020px){.watch,.data{grid-template-columns:1fr}#chapters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){main{padding:15px 10px}aside,section{padding:11px}#chapters{grid-template-columns:1fr}.row{gap:5px}#bars{gap:2px}#bars button{font-size:10px}#bars span{font-size:10px}}
+</style>
+<main>
+<header>
+<div><small>G1　/　APG　·　500 Hz</small><h1>右腕发力与双脚支撑</h1></div>
+<nav><a href="../arm_return/review.html">默认版投篮</a><a href="../finer/review.html">逐指间隙</a><a href="learning/replay.mp4">打开视频</a></nav>
+</header>
+<div class="watch">
+<div>
+<video controls preload="metadata" playsinline muted poster="learning/poster.jpg" src="learning/replay.mp4">请打开右上角的视频链接。</video>
+<div class="transport"><button id="play">播放</button><input type="range" min="0" value="0" step="1" id="seek" aria-label="视频帧">
+<output id="clock">0.00 / 24 s</output><button id="expand">全屏</button></div>
+<div class="row tools">
+<button id="prev">上一帧</button><button id="next">下一帧</button>
+<button id="compare">同一时刻对照</button><button id="grip">看托球</button>
+<span id="label"></span>
+</div>
+<p id="tip"></p>
+</div>
+<aside><div class="bar"><h2>跳到关键帧</h2><small>24 秒 · 无声</small></div>
+<div id="chapters"></div>
+<p>章节时间是视频中的起点。点击章节会暂停在关键帧，可用播放器继续播放。定格时几个视频帧对应同一物理步。</p>
+</aside>
+</div>
+<div class="data">
+<section>
+<div class="bar"><h2>每轮的最大力矩需求</h2><select id="stage" aria-label="右臂训练阶段"><option value="0">第一轮 · 59 球</option><option value="1">第二轮 · 94 球</option></select></div>
+<div id="bars"></div>
+<div id="detail" aria-live="polite"></div>
+<p>柱高从 94% 起算。点柱子看该轮所有训练样本的统计。视频右侧读数对应画面中的单次投篮。</p>
+</section>
+<section>
+<div class="bar"><h2>完整投篮复测</h2><select id="batch" aria-label="扰动组"><option value="all">全部扰动</option><option value="comparison">原对照</option><option value="fresh">第二组</option><option value="independent">新增组</option></select></div>
+<table><thead><tr><th>调整前 → 后</th><th>1 ms</th><th>0.5 ms</th></tr></thead><tbody id="table"></tbody></table>
+<p>按相同初态对照，连续仿真 4.6 秒。篮圈和篮板参与碰撞，无柔性篮网。固定橡胶指尖承力，掌心和拇指仍与球面有间隙。</p>
+</section>
+</div>
+<footer><span>MuJoCo 仿真　·　已冻结的细步长研究版</span>
+<nav><a href="history/first/history.json">第一轮记录</a><a href="history/second/history.json">第二轮记录</a><a href="paired/run.json">逐组结果</a><a href="frozen.json">模型清单</a></nav>
+</footer>
+</main>
+<script>
+const study=/*STUDY*/;
+const $=s=>document.querySelector(s),video=$('video'),chs=study.chapters;
+const tips=[
+'原速复测。2.60 m 站位，控制周期 2 ms，物理步长 0.5 ms。第 1 和第 10 段使用同一条调整后的仿真轨迹。',
+'侧面看第一轮训练。定格在 556 ms，按“同一时刻对照”可切换到第八次更新。出手末段右手中指可以先于食指离开球。',
+'第一次更新。按“同一时刻对照”切换回初始动作。这里的法向力取自食指和中指各自的指尖碰撞体。',
+'第八次更新。注意右侧瞬时需求和下方整组峰值的区别。该组包含 59 条训练轨迹。',
+'用另外 35 条困难轨迹扩充第一轮的训练集。定格在 484 ms，看更新前右臂的电机需求。',
+'同一初态在第二轮第八次更新后的表现。该组包含 94 条训练轨迹。手指法向力由仿真接触求解器给出。',
+'球场复测。在离球前半毫秒，也就是 539.5 ms 定格。按播放键看离手，切到“逐指间隙”可查看前版各指尖的可见间隙和载荷。',
+'调整前，左脚在 603 ms 和 611.5 ms 短暂卸力。点击“同一时刻对照”比较完全相同的物理时刻。',
+'调整后，两次短暂卸力均消失。比较左右脚的瞬时载荷，曲线显示的是左脚法向力。',
+'完成投篮。该球空心入筐。下方完整复测统计包含另两组扰动和新增的边界条件。'];
+const peer=[9,3,1,1,5,4,6,8,7,0];
+function frame(){return Math.max(0,Math.min(chs.at(-1).stop-1,Math.floor(video.currentTime*study.fps+1e-5)))}
+function current(){const f=frame();return chs.findIndex(c=>f<c.stop)}
+function update(){
+  const j=current();
+  $('#seek').value=frame();
+  $('#clock').textContent=video.currentTime.toFixed(2)+' / '+(chs.at(-1).stop/study.fps)+' s';
+  document.querySelectorAll('#chapters button').forEach((b,i)=>b.setAttribute('aria-pressed',i===j));
+  $('#label').textContent=chs[j].title+' · '+chs[j].label;
+  $('#tip').textContent=tips[j];$('#compare').textContent=j===6?'回到慢放起点':'同一时刻对照';
+}
+function jump(f){
+  video.pause();
+  const go=()=>{video.currentTime=(Math.max(0,Math.min(chs.at(-1).stop-1,f))+.1)/study.fps;update()};
+  if(video.readyState<1)video.addEventListener('loadedmetadata',go,{once:true});else go();
+}
+function chapter(i){
+  const c=chs[i];jump(c.marks.length?c.marks.at(-1)[1]:c.start);
+  if(i>=1&&i<=5){$('#stage').value=i<4?'0':'1';bars([0,0,1,8,0,8][i])}
+}
+chs.forEach((c,i)=>{
+  const b=document.createElement('button'),s=document.createElement('span'),l=document.createElement('b');
+  s.textContent=(c.start/study.fps).toFixed(2)+'s';l.textContent=c.title+' · '+c.label;
+  b.append(s,l);b.onclick=()=>chapter(i);$('#chapters').append(b);
+});
+$('#prev').onclick=()=>jump(frame()-1);$('#next').onclick=()=>jump(frame()+1);
+$('#grip').onclick=()=>jump(chs[6].start+20);
+$('#compare').onclick=()=>{
+  const i=current(),f=frame()-chs[i].start;
+  if(i===6){jump(chs[6].start);return}
+  jump(chs[peer[i]].start+f);
+};
+function bars(index){
+  const rows=study.fits[+$('#stage').value];$('#bars').replaceChildren();
+  rows.forEach((a,i)=>{
+    const b=document.createElement('button'),d=100*a.max_demand;
+    b.setAttribute('aria-pressed',i===index);b.setAttribute('aria-label','第 '+i+' 次更新，峰值 '+d.toFixed(2)+'%');
+    b.innerHTML='<span>'+d.toFixed(1)+'</span><i><em></em></i>'+i;
+    const col=b.querySelector('em');col.style.height=Math.min(100,(d-94)*10)+'%';
+    if(d>=100)col.className='over';
+    b.onclick=()=>{bars(i);$('#bars').children[i].focus({preventScroll:true})};$('#bars').append(b);
+  });
+  const row=rows[index];
+  $('#detail').innerHTML='<strong>'+(index?'第 '+index+' 次更新':'初始动作')+'</strong>　需求峰值 '+(100*row.max_demand).toFixed(2)+'%　限幅 '+row.saturated+' / '+row.shots+' 球<br>过圈位置平均移动 '+row.mean_change_mm.toFixed(3)+' mm';
+}
+function table(){
+  const batch=$('#batch').value,series=batch==='all'?Object.values(study.series):[study.series[batch]];
+  $('#table').replaceChildren();
+  for(const [key,title] of [['shots','投篮数'],['swishes','空心'],['settled','末段稳定'],['unloaded_full','单脚卸力'],['saturated_shots','电机限幅'],['mean_radial_mm','偏差 / mm']]){
+    const row=$('#table').insertRow();row.insertCell().textContent=title;
+    for(const k of ['2','4']){
+      const fields=[0,1].map(i=>{
+        const nums=series.map(s=>s[k][i]);
+        if(key==='mean_radial_mm')return (nums.reduce((a,b)=>a+b.shots*b[key],0)/nums.reduce((a,b)=>a+b.shots,0)).toFixed(2);
+        return nums.reduce((a,b)=>a+b[key],0);
+      });
+      row.insertCell().textContent=fields.join(' → ');
+    }
+  }
+}
+$('#stage').onchange=()=>bars(8);$('#batch').onchange=table;
+$('#seek').max=chs.at(-1).stop-1;
+$('#seek').oninput=e=>jump(+e.target.value);
+function toggle(){if(video.paused) video.play().catch(()=>$('#tip').textContent='请打开视频文件单独播放。');else video.pause()}
+$('#play').onclick=toggle;video.onclick=()=>{if(!video.controls)toggle()};
+video.addEventListener('play',()=>$('#play').textContent='暂停');
+video.addEventListener('pause',()=>$('#play').textContent='播放');
+$('#expand').onclick=()=>{if(video.requestFullscreen){video.requestFullscreen().catch(()=>video.controls=true)}else if(video.webkitEnterFullscreen){video.webkitEnterFullscreen()}else{video.controls=true}};
+document.addEventListener('fullscreenchange',()=>video.controls=!!document.fullscreenElement);
+video.controls=false;
+for(const e of ['timeupdate','seeked','loadedmetadata'])video.addEventListener(e,update);
+update();bars(8);table();
+</script>
+</html>

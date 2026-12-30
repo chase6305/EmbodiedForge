@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>G1 投篮 · 换指训练回放</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--bg:#08121f;--ink:#ecf4fd;--soft:#a2b7cb;--line:#24394e;--panel:#0e1e2d;--new:#65e4c5;--old:#ffb96c}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1240px;margin:auto;padding:14px 22px 42px}
+h1,h2,p{margin:0}
+h1{font-size:20px;letter-spacing:.04em;font-weight:650}
+h2{font-size:15px;font-weight:550}
+.row,.controls,header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,nav,footer{justify-content:space-between}
+header{padding-bottom:13px;border-bottom:1px solid var(--line)}
+nav{margin:12px 0}
+button,select{border:1px solid #304761;border-radius:7px;background:#142639;color:var(--ink);padding:6px 12px;font:inherit;min-height:34px;cursor:pointer}
+button[aria-pressed=true]{color:var(--new);background:#123834;border-color:#358f80}
+button:disabled{opacity:.4;cursor:default}
+button:enabled:hover,select:hover{border-color:#82a7ca}
+:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+input{accent-color:var(--new);cursor:pointer}
+label{display:flex;gap:5px;align-items:center}
+#caseName,#explain,small,summary,footer,aside,.muted{color:var(--soft)}
+#time{font:600 18px ui-monospace,monospace;color:var(--new)}
+#scene{position:relative;height:clamp(235px,33vh,402px);background:var(--panel);cursor:grab;overflow:hidden;border-radius:10px 10px 0 0;touch-action:none}
+#scene:active{cursor:grabbing}
+#scene canvas{position:absolute;inset:0;width:100%;height:100%}
+#overlay{pointer-events:none}
+#section{width:100%;height:222px;display:block}
+canvas{display:block}
+.box{border:1px solid var(--line);border-radius:11px;background:var(--panel);overflow:hidden}
+.bar{padding:10px 14px}
+#seek{width:100%;height:20px;margin:5px 0}
+#graph{width:100%;height:87px;cursor:crosshair;touch-action:pan-y}
+#plot{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+#plot h2{font-size:14px}
+#plot span:before{content:"";display:inline-block;width:16px;height:2px;vertical-align:middle;background:currentColor;margin-right:6px}
+.old{color:var(--old)}
+.new{color:var(--new)}
+.controls{justify-content:space-between;margin-top:4px}
+#timeRow{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+#readings{margin-top:12px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:right}
+th,td{padding:8px 12px;font-weight:450}
+th{font-size:13px;color:var(--soft)}
+td{border-top:1px solid var(--line)}
+:is(td,th):first-child{text-align:left;width:20%}
+td span{display:block;white-space:nowrap}
+td small{font-size:12px;display:block}
+td[data-tip=true],th[data-tip=true]{background:#162e40}
+td[data-on=true] span{color:var(--new)}
+#explain{font-size:13px;margin-top:12px;line-height:1.8}
+#status{padding:12px;border:1px solid var(--line);border-radius:9px;margin:12px 0}
+footer{margin:10px 0;font-size:13px}
+summary{width:max-content;cursor:pointer}
+pre{font:12px/1.6 monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:720px){
+ main{padding:12px}
+ h1{font-size:18px}
+ button,select{font-size:13px;padding:6px 9px}
+ th,td{padding:6px}
+ #section{height:200px}
+ .bar{padding:9px}
+}
+@media(max-width:590px){
+ #scene{height:360px}
+ #section{height:330px}
+ #plot{gap:5px 10px}
+ th,td{font-size:12px;padding:5px 3px}
+ td small{font-size:11px}
+ td span{white-space:normal}
+ main{padding:9px}
+ #caseName{font-size:12px}
+ .row{gap:6px}
+}
+</style>
+<main>
+<header>
+ <h1>G1 投篮 · 换指训练回放</h1>
+ <div class="row">
+  <div class="row" id="samples"></div>
+  <label id="compare">对比初值 <select id="update" aria-label="选择 APG 轮次"></select></label>
+  <div class="row" id="sides" hidden>
+   <button id="handLeft">左手</button><button id="handRight">右手</button>
+  </div>
+ </div>
+</header>
+<div id="status" role="status">正在加载手模与仿真记录…</div>
+<div id="player" hidden>
+<nav>
+ <div id="timeRow"><output id="time"></output><span id="caseName"></span></div>
+ <div class="row" id="parts" aria-label="选择指尖"></div>
+</nav>
+<div class="box">
+ <div id="scene" aria-label="初值与当前轮次的三维手部视图，拖动旋转，滚轮缩放">
+  <canvas id="stage"></canvas><canvas id="overlay"></canvas>
+ </div>
+ <canvas id="section" aria-label="沿指尖与球面法线切开手模，比较两次接触"></canvas>
+ <div class="bar">
+  <div id="plot"><h2 id="chartName"></h2><select id="metric" aria-label="曲线指标"><option value="force">法向力</option><option value="mesh">手模间隙</option></select><span class="old" id="baseline">初值</span><span id="legend" class="new"></span>
+   <small id="step"></small></div>
+  <canvas id="graph" aria-label="指尖受力曲线，点击选择物理步"></canvas>
+  <input type="range" id="seek" min="0" step="1" value="0" aria-label="物理步">
+  <div class="controls">
+   <div class="row">
+    <button id="prev" aria-label="上一个物理步">−1 步</button>
+    <button id="play">慢放</button>
+    <button id="next" aria-label="下一个物理步">+1 步</button>
+    <button id="focus">训练片定格</button>
+    <button id="both" hidden>双手承力</button>
+   </div>
+   <div class="row" id="viewTools">
+    <button id="reset">正对指尖</button><button id="tangent">侧看间隙</button><button id="pair">看双手</button>
+    <label><input id="glass" type="checkbox">半透明球</label>
+    <label><input id="shape" type="checkbox" checked>碰撞轮廓</label>
+   </div>
+  </div>
+ </div>
+</div>
+<div class="box" id="readings">
+<table aria-label="两次回放的三指受力与滑动">
+<thead><tr><th>整手受力</th><th>食指</th><th>中指</th><th>无名指</th></tr></thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+<p id="explain"><span id="method">三维图与剖面共用同一物理步。</span>左右方向键逐步查看，空格慢放。剖面中白线为可见手模，蓝线为指尖碰撞体，橙色为篮球。正间隙表示分离，负值表示软接触重叠。法线被遮挡时不标手模间隙。下表依次显示指尖力、手模间隙和带载滑速。指尖力超过 0.1 牛时才显示滑速，判断单指承力时还计入指节、拇指、小指和掌心。</p>
+<footer><span><span id="phase">举球末段</span> · MuJoCo 仿真 · 固定橡胶手模</span><span id="details"></span></footer>
+<details><summary>模型与许可</summary><pre id="notices"></pre></details>
+</div>
+</main>
+<script type="application/json" id="record">__RECORDING__</script>
+<script>
+"use strict";
+__SCENE__
+__SECTION__
+__PLAYER__
+</script>
+</html>

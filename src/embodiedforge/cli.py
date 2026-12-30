@@ -12,6 +12,8 @@ from .logging import auto_configure_debug_logging, get_logger, setup_logging
 
 _WORKFLOWS = {
     "runs": "runtime.records",
+    "basketball": "basketball.cli",
+    "export": "core_onnx",
     "microduck": "microduck",
     "gmr": "gmr",
     "sonic": "sonic",
@@ -55,9 +57,13 @@ def main(argv=None) -> None:
     parser.add_argument("--render", choices=sorted(RENDER))
     parser.add_argument("--num-envs", type=int)
     parser.add_argument("--steps", type=int, default=300)
+    parser.add_argument("--algorithm", choices=("ppo", "apg", "shac"))
+    parser.add_argument(
+        "--horizon", type=int, help="APG/SHAC gradient window in control steps"
+    )
     parser.add_argument("--updates", type=int, default=30)
     parser.add_argument(
-        "--resume", type=Path, help="train only: core PPO run directory or checkpoint"
+        "--resume", type=Path, help="train only: core run directory or checkpoint"
     )
     parser.add_argument("--checkpoint-interval", type=int, default=10)
     parser.add_argument(
@@ -121,18 +127,33 @@ def main(argv=None) -> None:
             parser.error("--steps and --chunk-horizon must be positive")
         if args.record_buffer_mib <= 0:
             parser.error("--record-buffer-mib must be positive")
+    if args.command != "train" and (args.algorithm or args.horizon is not None):
+        parser.error("--algorithm and --horizon require train")
+    analytic = args.algorithm in ("apg", "shac")
+    if args.horizon is not None and not analytic:
+        parser.error("--horizon requires --algorithm apg or shac")
     checkpoint = None
     resume = None
     if args.command == "evaluate":
         if args.checkpoint is None:
             parser.error("evaluate requires --checkpoint")
-        from .training import load_checkpoint
+        if args.checkpoint.is_dir():
+            from .core_onnx import ActorBundle
 
-        checkpoint = load_checkpoint(args.checkpoint)
+            checkpoint = ActorBundle(args.checkpoint)
+        else:
+            from .training import load_checkpoint
+
+            checkpoint = load_checkpoint(args.checkpoint)
     elif args.command == "train" and args.resume is not None:
-        from .training import load_training_checkpoint
+        if analytic:
+            from .apg import load_apg_checkpoint
 
-        resume = load_training_checkpoint(args.resume)
+            resume = load_apg_checkpoint(args.resume, args.algorithm)
+        else:
+            from .training import load_training_checkpoint
+
+            resume = load_training_checkpoint(args.resume)
     if args.config:
         config = Config.load(args.config)
     elif checkpoint:
@@ -189,6 +210,31 @@ def main(argv=None) -> None:
         from .training import PPOConfig, train_ppo
 
         torch.set_num_threads(1)
+        if analytic:
+            from .apg import APGConfig, train_apg
+
+            base = (
+                resume.config
+                if resume
+                else APGConfig(
+                    algorithm=args.algorithm,
+                    horizon=min(64, config.max_steps)
+                    if args.algorithm == "shac"
+                    else config.max_steps,
+                )
+            )
+            train_apg(
+                config,
+                replace(
+                    base,
+                    updates=args.updates,
+                    horizon=base.horizon if args.horizon is None else args.horizon,
+                ),
+                args.output,
+                resume=resume,
+                checkpoint_interval=args.checkpoint_interval,
+            )
+            return
         ppo_config = (
             replace(resume.ppo_config, updates=args.updates)
             if resume

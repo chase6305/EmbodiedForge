@@ -6,16 +6,19 @@
 
 | 路径 | 入口与实现 | 复用范围与边界 |
 | --- | --- | --- |
-| 核心参考运行时 | `cli.py`、`env.VectorEnv`、`training.py` | `reach` / `hold`、CPU 点质量场景、公共任务/后端协议、Episode 数据集 |
-| 原生机器人训练 | `recipes.py` → Go1 worker；`native_h1.py` → H1 环境与 PPO | 本仓库维护任务与算法；依赖 MuJoCo/mjbatch；尚未通过核心 `VectorEnv` 执行 |
+| 核心参考运行时 | `cli.py`、`env.VectorEnv`、`training.py`、`differentiable.py`、`apg.py` | `reach` / `hold`、CPU 点质量场景、公共任务/后端协议、Episode 数据集、[可微展开](differentiable.md) |
+| 原生机器人训练 | `recipes.py` → Go1 worker，`native_h1.py` → H1，`basketball/` → [G1 投篮](basketball.md) | 自有环境与算法，依赖 MuJoCo 或 mjbatch。各任务单独定义控制和恢复规则 |
 | 外部 SDK 工作流 | Microduck、IsaacLab H1、Wuji、ACT、RLinf、Weave、GMR、SONIC 等独立入口 | 独立 Python 环境、固定来源与请求/结果文件；环境和训练器保留各 SDK 的接口 |
 
 统一 CLI 负责分发，不能由命令同属 `embodiedforge` 推断它们具有相同的环境、checkpoint 或数据集格式。恢复和评估必须使用对应工作流的入口。
 
 ```mermaid
 flowchart TB
-    CLI[CLI] --> Core[核心 VectorEnv / PPO]
+    CLI[CLI] --> Core[核心 VectorEnv / PPO / APG / SHAC]
     CLI --> Native[Go1 / H1 环境与 PPO]
+    CLI --> Shot[G1 投篮 / 接触伴随 / APG]
+    Shot --> Bundle[ONNX 策略与球场]
+    Bundle --> Bench[闭环仿真 / 逐步校验 / 离线回放]
     CLI --> SDK[外部 SDK 启动器]
     Core --> Task[Task]
     Core --> Physics[PhysicsBackend]
