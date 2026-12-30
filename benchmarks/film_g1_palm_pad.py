@@ -12,7 +12,7 @@ from g1_fine_film import APRICOT, BG, FADED, MINT, WHITE, number, text
 from PIL import Image, ImageDraw
 
 
-def frame(v, shots, j, k):
+def frame(v, shots, j, k, *, padded):
     d = v.data
     d.qpos[:] = shots[j]["pose"][k]
     mj.mj_forward(v.model, d)
@@ -27,7 +27,7 @@ def frame(v, shots, j, k):
     c.azimuth = np.degrees(np.arctan2(ray[1], ray[0]))
     c.elevation = np.degrees(np.arcsin(ray[2] / np.linalg.norm(ray)))
     v.renderer.update_scene(d, camera=c, scene_option=v.options)
-    if j:
+    if padded:
         scene = v.renderer.scene
         g = scene.geoms[scene.ngeom]
         mj.mjv_initGeom(
@@ -50,7 +50,12 @@ def frame(v, shots, j, k):
     return Image.fromarray(v.renderer.render())
 
 
-def video(root, shots, g1, tau):
+def video(root, shots, g1, tau, tuned):
+    labels = (
+        ["32 ms 掌垫   /   原动作", "32 ms 掌垫   /   手臂微调"]
+        if tuned
+        else ["原版固定手型", f"柔性掌垫   /   {tau} ms 仿真"]
+    )
     with film.camera(g1, 760, 520) as v:
         for k in range(0, 1280, 4):
             im = Image.new("RGB", (1600, 900), BG)
@@ -65,11 +70,9 @@ def video(root, shots, g1, tau):
                 FADED,
                 anchor="rm",
             )
-            for j, label in enumerate(
-                ["原版固定手型", f"柔性掌垫   /   {tau} ms 仿真"]
-            ):
+            for j, label in enumerate(labels):
                 x = 32 + 776 * j
-                im.paste(frame(v, shots, j, k), (x, 88))
+                im.paste(frame(v, shots, j, k, padded=tuned or j == 1), (x, 88))
                 text(d, x + 6, 648, label, 30, MINT if j else WHITE)
                 load = shots[j]["load"][k]
                 for i, (value, name, color) in enumerate(
@@ -107,11 +110,16 @@ def render(source, output, g1, tau):
     if info["boundary"] or info["hand"] != "right" or info["grid"] is not None:
         raise ValueError("Expected the standard right-hand palm experiment")
     shots = []
-    for name in ("base", f"pad{tau}"):
+    tuned = "trim" in info
+    if tuned and tau != 32:
+        raise ValueError("Arm trim requires the 32 ms pad")
+    for name in ("pad32", "tuned") if tuned else ("base", f"pad{tau}"):
         with np.load(source / f"{name}.npz", allow_pickle=False) as data:
             shots.append(dict(data))
     output.mkdir()
-    film.encode_frames(output, 50, "ffmpeg", video(output, shots, g1, tau), (1600, 900))
+    film.encode_frames(
+        output, 50, "ffmpeg", video(output, shots, g1, tau, tuned), (1600, 900)
+    )
 
 
 if __name__ == "__main__":

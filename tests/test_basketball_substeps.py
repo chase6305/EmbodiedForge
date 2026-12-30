@@ -1497,3 +1497,56 @@ def test_palm_pad_pairing_schedule(audit):
     assert [f for _, _, f in pad.cases(3, 123)] == [2, 4, 2]
     with pytest.raises(ValueError):
         list(pad.cases(-1, 0))
+
+
+def test_palm_trim_is_mirrored_bounded_and_time_limited(audit):
+    from audit_g1_palm_pad import CENTERS, JOINTS, TrimController, trim_wave
+
+    from embodiedforge.basketball.shot_styles import mirror_joints
+
+    weights = np.linspace(-4, 4, 18).reshape(3, 6)
+    wave = trim_wave(weights, left=False)
+    assert not wave[:116].any() and not wave[:, :22].any()
+    assert not wave[:, 26].any() and abs(wave).max() <= 0.004
+    np.testing.assert_allclose(wave[list(CENTERS)][:, JOINTS], weights * 0.001)
+    np.testing.assert_array_equal(trim_wave(weights, left=True), mirror_joints(wave))
+
+    class Fixed:
+        finished = True
+
+        def step(self, tick, ball, joints):
+            return np.zeros(29)
+
+    ctrl = TrimController(Fixed(), wave, (-np.ones(29), np.ones(29)))
+    assert ctrl.finished
+    assert not ctrl.step(254).any()
+    np.testing.assert_array_equal(ctrl.step(147), wave[147])
+    ctrl.limits = (-np.zeros(29), np.zeros(29))
+    with pytest.raises(ValueError, match="joint limits"):
+        ctrl.step(147)
+    for bad in [np.ones((6, 3)), weights * 2, weights * np.nan]:
+        with pytest.raises(ValueError, match="bounded"):
+            trim_wave(bad, left=False)
+
+
+def test_palm_trim_fit_and_binding(audit, tmp_path):
+    from audit_g1_palm_pad import load_trim
+    from fit_g1_palm_trim import conditions, export
+
+    assert len(list(conditions())) == 18
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("model")
+    path = tmp_path / "fit.npz"
+    rows = np.zeros((18, 37, 11))
+    rows[:, 0, 0] = 5
+    rows[:, 1, 0] = 5.45
+    rows[:, 19, 0] = 4.55
+    export(rows, tmp_path, path)
+    weights = load_trim(path, tmp_path)
+    assert weights[0, 0] < 0 and np.count_nonzero(weights) == 1
+    manifest.write_text("other")
+    with pytest.raises(ValueError, match="different"):
+        load_trim(path, tmp_path)
+    rows[1, 2, 3] = np.inf
+    with pytest.raises(ValueError, match="finite"):
+        export(rows, tmp_path, path)
