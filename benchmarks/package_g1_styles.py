@@ -1,0 +1,86 @@
+"""Combine the pinned D21 runtime and style evidence using only the standard library."""
+
+import argparse
+import hashlib
+import os
+import tempfile
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "docs/experiments/assets"
+BASE = "EmbodiedForge-G1-Shot-linux-x86_64-py312"
+NAME = "EmbodiedForge-G1-Styles-linux-x86_64-py312"
+D21_SHA = "0c3d623e2fd5165d3b1c0a5c506c6716158aa4bf2ba7a432f344195965c0fa77"
+EVIDENCE_SHA = "6cfe48623158b5dd7870568381660bb152142d4850850428a568e1996cd14d28"
+
+
+def sha(file):
+    digest = hashlib.sha256()
+    with file.open("rb") as f:
+        for block in iter(lambda: f.read(1024**2), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def build(output):
+    base = ASSETS / "g1-shot-20261230/shot/offline" / f"{BASE}.zip"
+    evidence = ASSETS / "g1-styles-20261230/evidence.zip"
+    if sha(base) != D21_SHA or sha(evidence) != EVIDENCE_SHA:
+        raise ValueError("Expected the recorded D21 runtime and style evidence")
+    additions = {
+        "README.md": ROOT / "docs/experiments/g1-styles-offline.md",
+        "embodiedforge/basketball/shot_styles.py": ROOT
+        / "src/embodiedforge/basketball/shot_styles.py",
+        "embodiedforge/basketball/court.py": ROOT
+        / "src/embodiedforge/basketball/court.py",
+        "g1_paced.py": ROOT / "examples/g1_paced.py",
+    }
+    for script in ("audit_g1_bank", "audit_g1_shot_styles", "audit_g1_substeps"):
+        additions[f"{script}.py"] = ROOT / f"benchmarks/{script}.py"
+    checksums = {}
+    with tempfile.TemporaryDirectory(dir=output) as folder:
+        temp = Path(folder) / f"{NAME}.zip"
+        with ZipFile(temp, "x") as z:
+
+            def add(name, data):
+                if name in checksums:
+                    raise ValueError(f"Duplicate file {name}")
+                checksums[name] = hashlib.sha256(data).hexdigest()
+                z.writestr(
+                    ZipInfo(f"{NAME}/{name}"),
+                    data,
+                    compress_type=ZIP_DEFLATED,
+                    compresslevel=5,
+                )
+
+            with ZipFile(base) as runtime:
+                for full in sorted(runtime.namelist()):
+                    path = full.removeprefix(BASE + "/")
+                    if (
+                        path == "SHA256SUMS"
+                        or path in additions
+                        and path != "README.md"
+                    ):
+                        continue
+                    add("D21.md" if path == "README.md" else path, runtime.read(full))
+            with ZipFile(evidence) as records:
+                for style in ("high", "direct", "spin"):
+                    for suffix in ("", "-guard"):
+                        path = f"models/{style}{suffix}.npz"
+                        add(path, records.read(f"evidence/{path}"))
+            for path, src in sorted(additions.items()):
+                add(path, src.read_bytes())
+            text = "".join(
+                f"{value}  {key}\n" for key, value in sorted(checksums.items())
+            )
+            z.writestr(ZipInfo(f"{NAME}/SHA256SUMS"), text.encode())
+        dest = output / temp.name
+        os.link(temp, dest)
+    print(sha(dest), dest)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("output", type=Path, help="Existing destination directory")
+    build(**vars(cli.parse_args()))

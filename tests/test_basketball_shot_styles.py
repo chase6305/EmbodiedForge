@@ -295,3 +295,44 @@ def test_bank_passes_queued_inference_to_the_mirrored_controller():
     ctrl = shot.controller(spot.target, inference_executor=worker)
     assert ctrl.left and calls[0][1] is worker
     np.testing.assert_allclose(calls[0][0], [shot.aim_range, 0.0], atol=1e-12)
+
+
+def test_style_archive_only_adds_runtime_files(tmp_path, monkeypatch):
+    from zipfile import ZipFile
+
+    import package_g1_styles as pack
+
+    base = tmp_path / "g1-shot-20261230/shot/offline" / f"{pack.BASE}.zip"
+    evidence = tmp_path / "g1-styles-20261230/evidence.zip"
+    for path in (base, evidence):
+        path.parent.mkdir(parents=True)
+    with ZipFile(base, "w") as z:
+        for path in (
+            "README.md",
+            "SHA256SUMS",
+            "deploy/court.xml",
+            "notices/LICENSE",
+            "g1_paced.py",
+        ):
+            z.writestr(f"{pack.BASE}/{path}", b"original")
+    with ZipFile(evidence, "w") as z:
+        z.writestr("evidence/training/log", b"data")
+        for style in ("spin", "direct", "high"):
+            for suffix in ("", "-guard"):
+                z.writestr(f"evidence/models/{style}{suffix}.npz", b"grid")
+    monkeypatch.setattr(pack, "ASSETS", tmp_path)
+    monkeypatch.setattr(pack, "D21_SHA", pack.sha(base))
+    with pytest.raises(ValueError, match="recorded"):
+        pack.build(tmp_path)
+    monkeypatch.setattr(pack, "EVIDENCE_SHA", pack.sha(evidence))
+    pack.build(tmp_path)
+    with ZipFile(tmp_path / f"{pack.NAME}.zip") as z:
+        assert z.read(f"{pack.NAME}/notices/LICENSE") == b"original"
+        assert z.read(f"{pack.NAME}/models/spin-guard.npz") == b"grid"
+        assert z.read(f"{pack.NAME}/g1_paced.py") != b"original"
+        assert not any("training/" in name for name in z.namelist())
+        assert (
+            len(z.read(f"{pack.NAME}/SHA256SUMS").splitlines()) == len(z.namelist()) - 1
+        )
+    with pytest.raises(FileExistsError):
+        pack.build(tmp_path)
