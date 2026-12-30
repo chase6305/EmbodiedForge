@@ -33,8 +33,8 @@ def mirror_ready(pose):
     return q
 
 
-class AimCorrection:
-    """A bounded sensor correction to a two-dimensional desired crossing."""
+class _EncoderNetwork:
+    """Two-output network exported without a training runtime."""
 
     SHAPES = dict(
         center=(197,),
@@ -51,7 +51,7 @@ class AimCorrection:
         for key, shape in self.SHAPES.items():
             a = np.array(data[key], dtype=float, copy=True)
             if a.shape != shape or not np.isfinite(a).all():
-                raise ValueError("Invalid aim network")
+                raise ValueError("Invalid encoder network")
             a.flags.writeable = False
             setattr(self, key, a)
 
@@ -60,13 +60,48 @@ class AimCorrection:
         for w, b in ((self.w0, self.b0), (self.w1, self.b1)):
             h = z @ w + b
             z = h / (1 + np.exp(-np.clip(h, -50, 50)))
-        return 0.02 * (z @ self.w2 + self.b2)
+        return z @ self.w2 + self.b2
+
+
+class AimCorrection(_EncoderNetwork):
+    def __call__(self, obs):
+        return 0.02 * super().__call__(obs)
+
+
+class DemandGate(_EncoderNetwork):
+    """Optional pre-release decision to keep D21 when the estimated load is high."""
+
+    def __init__(self, data):
+        super().__init__(data)
+        self.threshold = float(data["threshold"])
+        if not np.isfinite(self.threshold):
+            raise ValueError("Invalid fallback threshold")
+
+    def score(self, obs):
+        out = super().__call__(obs)
+        if not np.isfinite(out).all():
+            raise ValueError("Invalid demand estimate")
+        # A regression of peak demand and a logit for the high load tail.
+        return out[..., 0] + 0.25 * out[..., 1]
+
+    def __call__(self, obs):
+        return self.score(obs) >= self.threshold
+
+    @classmethod
+    def load(cls, path, grid):
+        with np.load(path, allow_pickle=False) as z:
+            if z["grid"].item() != file_sha256(grid):
+                raise ValueError("Fallback gate trained for another release")
+            return cls(z)
 
 
 class ReleaseTable:
     """Piecewise linear interpolation of bounded actions in controller coordinates."""
 
-    def __init__(self, distances, waves, calibration=None):
+    def __init__(self, distances, waves, calibration=None, *, gate=None):
+        self.gate = gate
+        if gate is not None and calibration is None:
+            raise ValueError("Fallback requires encoder calibration")
         self.distances = np.array(distances, dtype=float, copy=True)
         self.waves = np.array(waves, dtype=float, copy=True)
         d = self.distances
@@ -127,7 +162,10 @@ class ReleaseTable:
             or not np.isfinite(angles).all()
         ):
             raise ValueError("Expected a calibrated grid and a closed grip observation")
-        adjust = self.aim(np.r_[v, angles])
+        obs = np.r_[v, angles]
+        if self.gate is not None and self.gate(obs):
+            return np.zeros_like(base)
+        adjust = self.aim(obs)
         direction = (1 - ratio) * self.axes[k - 1] + ratio * self.axes[k]
         extra = direction @ adjust
         if not np.isfinite(extra).all():
@@ -140,12 +178,13 @@ class ReleaseTable:
         return np.clip(base + scale * extra, -0.105, 0.105)
 
     @classmethod
-    def load(cls, path, bundle):
+    def load(cls, path, bundle, *, guard=None):
+        gate = DemandGate.load(guard, path) if guard is not None else None
         with np.load(path, allow_pickle=False) as z:
             if z["parent"].item() != file_sha256(Path(bundle) / "manifest.json"):
                 raise ValueError("Release calibrated for a different deployment")
             if set(z.files) == {"parent", "style", "distances", "waves"}:
-                return cls(z["distances"], z["waves"])
+                return cls(z["distances"], z["waves"], gate=gate)
             if set(z.files) != {
                 "parent",
                 "style",
@@ -155,7 +194,7 @@ class ReleaseTable:
                 *AimCorrection.SHAPES,
             }:
                 raise ValueError("Incomplete calibration payload")
-            return cls(z["distances"], z["waves"], z)
+            return cls(z["distances"], z["waves"], z, gate=gate)
 
 
 class StyleController:
@@ -214,11 +253,11 @@ class StyledShot:
         self.left = left
         self.limits = actor.model().jnt_range[1:30].T.copy()
 
-    def controller(self, target):
+    def controller(self, target, *, inference_executor=None):
         v = np.asarray(target)
         wave = self.table.at(v) if self.table is not None else None
         local = v * [1, -1] if self.left else v
-        c = self.base.controller(local)
+        c = self.base.controller(local, inference_executor=inference_executor)
         return StyleController(c, wave, self.left, self.limits, self.table, local)
 
 
@@ -268,10 +307,11 @@ class BankShot(StyledShot):
             spot, aim_error=spot.get("aim_error", 0.0) + self.angle - self.heading
         )
 
-    def controller(self, target):
+    def controller(self, target, *, inference_executor=None):
         if not np.isclose(np.linalg.norm(target), self.distance, atol=1e-10, rtol=0):
             raise ValueError("Bank shot range changed after reset")
         error = np.arctan2(target[1], target[0]) - np.deg2rad(self.angle - self.heading)
         return super().controller(
-            self.aim_range * np.array([np.cos(error), np.sin(error)])
+            self.aim_range * np.array([np.cos(error), np.sin(error)]),
+            inference_executor=inference_executor,
         )

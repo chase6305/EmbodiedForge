@@ -169,6 +169,7 @@ def shoot(
     balance=False,
     perturb_plant=None,
     court_events=False,
+    readout_only=False,
 ):
     """An optional continuation receives the live state after the scored prefix.
 
@@ -269,6 +270,8 @@ def shoot(
         if noise is not None and grip.FIRST <= k <= grip.READOUT:
             joints[grip.JOINTS] += noise[k - grip.FIRST]
         issued[k] = controller.step(k, None, joints)
+        if readout_only and k == grip.READOUT:
+            return np.r_[controller.target, grip.means(controller.history)]
         d.ctrl[:] = issued[max(0, k - delay)]
         for sub in range(substeps):
             i = k * substeps + sub
@@ -385,6 +388,12 @@ def shoot(
         peak_guard_n=float(guard),
         min_foot_load_n=float(feet.min()),
     )
+    if getattr(getattr(controller, "table", None), "gate", None) is not None:
+        result["fallback"] = bool(
+            controller.table.gate(
+                np.r_[controller.target, grip.means(controller.history)]
+            )
+        )
     if court_events:
         result.update(first_board_tick=board_tick, first_rim_tick=rim_tick)
     if impulses is not None:

@@ -227,3 +227,71 @@ def test_bank_replay_must_match_original_trial_and_result():
     changed = dict(row, shot={"bank_made": True, "bank_made_2400ms": True})
     with pytest.raises(ValueError, match="changed"):
         bank_summary([row], [changed])
+
+
+def test_demand_gate_falls_back_to_exact_baseline_and_binds_to_grid(tmp_path):
+    from embodiedforge.basketball import grip_history as grip
+    from embodiedforge.basketball.shot_styles import DemandGate
+    from embodiedforge.runtime.hashing import file_sha256
+
+    params = {key: np.zeros(shape) for key, shape in DemandGate.SHAPES.items()}
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("deploy")
+    grid = tmp_path / "style.npz"
+    guard = tmp_path / "guard.npz"
+    waves = np.zeros((2, WINDOW, 29))
+    waves[:, 1, 24] = 0.013
+    np.savez(
+        grid,
+        distances=[2.0, 3.2],
+        waves=waves,
+        axes=np.zeros((*waves.shape, 2)),
+        style="spin",
+        parent=file_sha256(manifest),
+        **params,
+    )
+    for threshold in (-1.0, 1.0):
+        np.savez(guard, threshold=threshold, grid=file_sha256(grid), **params)
+        table = ReleaseTable.load(grid, tmp_path, guard=guard)
+        command = table.at([2.4, 0], np.zeros(grip.WIDTH))
+        assert command[1, 24] == pytest.approx(0 if threshold < 0 else 0.013)
+    with pytest.raises(ValueError, match="another release"):
+        DemandGate.load(guard, manifest)
+
+
+def test_matched_guard_scores_require_identical_shots():
+    from audit_g1_style_guard import paired
+
+    base = [
+        dict(slot=i, substeps=4, trial=dict(delay=i), shot="base") for i in range(2)
+    ]
+    styled = [dict(r, shot="spin") for r in base]
+    assert list(paired(base, styled, [False, True])) == [styled[0], base[1]]
+    styled[0]["trial"] = dict(delay=1)
+    with pytest.raises(ValueError, match="paired"):
+        list(paired(base, styled, [True, True]))
+
+
+def test_bank_passes_queued_inference_to_the_mirrored_controller():
+    from types import SimpleNamespace
+
+    from embodiedforge.basketball.motion import Spot
+    from embodiedforge.basketball.shot_styles import BankShot
+
+    worker = object()
+    calls = []
+
+    def start(target, *, inference_executor):
+        calls.append((target, inference_executor))
+        return object()
+
+    actor = SimpleNamespace(
+        form="adaptive",
+        controller=start,
+        model=lambda: SimpleNamespace(jnt_range=np.zeros((30, 2))),
+    )
+    shot = BankShot(actor, 2.2, -16)
+    spot = Spot(**shot.align(dict(name="test", distance=2.2, angle=-16)))
+    ctrl = shot.controller(spot.target, inference_executor=worker)
+    assert ctrl.left and calls[0][1] is worker
+    np.testing.assert_allclose(calls[0][0], [shot.aim_range, 0.0], atol=1e-12)

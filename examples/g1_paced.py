@@ -66,7 +66,12 @@ def simulate(actor, model, spot, delay, pool=None, *, substeps=1):
     if type(substeps) is not int or substeps not in (1, 2, 4):
         raise ValueError("Use one, two or four integration steps per command")
     # The reference and controller always expect a 2 ms command period.
-    initial = place(reference(model)[0], spot)
+    pose = reference(model)[0]
+    if getattr(actor, "left", False):
+        from embodiedforge.basketball.shot_styles import mirror_ready
+
+        pose = mirror_ready(pose)
+    initial = place(pose, spot)
     if substeps > 1:
         model = copy(model)
         model.opt.timestep = DT / substeps
@@ -121,7 +126,18 @@ def simulate(actor, model, spot, delay, pool=None, *, substeps=1):
     return controls, state, stamps, jobs
 
 
-def run(bundle, spot="all", delay_ticks=0, court="arena", substeps=1):
+def run(
+    bundle,
+    spot="all",
+    delay_ticks=0,
+    court="arena",
+    substeps=1,
+    *,
+    grid=None,
+    guard=None,
+    left=False,
+    bank=False,
+):
     actor = Deployment(bundle)
     if (
         actor.form != "adaptive"
@@ -133,6 +149,26 @@ def run(bundle, spot="all", delay_ticks=0, court="arena", substeps=1):
     spots = [s for s in SPOTS if spot in ("all", s.name)]
     if not spots:
         raise ValueError("Unknown spot")
+    if guard and not grid:
+        raise ValueError("--guard requires --grid")
+    if bank:
+        from dataclasses import asdict
+
+        from embodiedforge.basketball.motion import Spot
+        from embodiedforge.basketball.shot_styles import BankShot
+
+        if grid or left or len(spots) != 1:
+            raise ValueError(
+                "Bank shots require one supported --spot and select the hand automatically"
+            )
+        selected = spots[0]
+        actor = BankShot(actor, selected.distance, selected.angle)
+        spots = [Spot(**actor.align(asdict(selected)))]
+    elif grid or left:
+        from embodiedforge.basketball.shot_styles import ReleaseTable, StyledShot
+
+        table = ReleaseTable.load(grid, bundle, guard=guard) if grid else None
+        actor = StyledShot(actor, table, left=left)
     timings = []
     sync = []
     results = []
@@ -174,6 +210,10 @@ def run(bundle, spot="all", delay_ticks=0, court="arena", substeps=1):
         simulation_only=True,
         court=court,
         manifest_sha256=file_sha256(bundle / "manifest.json"),
+        hand="left" if getattr(actor, "left", False) else "right",
+        bank=bank,
+        grid=file_sha256(grid) if grid else None,
+        guard=file_sha256(guard) if guard else None,
         period_ms=DT * 1000,
         substeps=substeps,
         integration_ms=DT * 1000 / substeps,
@@ -200,6 +240,10 @@ def run(bundle, spot="all", delay_ticks=0, court="arena", substeps=1):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--grid", type=Path)
+    parser.add_argument("--guard", type=Path)
+    parser.add_argument("--left", action="store_true")
+    parser.add_argument("--bank", action="store_true")
     parser.add_argument("--bundle", type=Path, default=Path("deploy"))
     parser.add_argument(
         "--spot", choices=["all", *(s.name for s in SPOTS)], default="all"

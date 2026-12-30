@@ -31,6 +31,13 @@ canvas{width:100%;height:clamp(100px,10vw,157px);display:block;margin:6px 0 14px
 #time{font:14px monospace}
 footer{border-top:1px solid #243d49;padding:12px 0}
 @media(max-width:970px){main{grid-template-columns:1fr}button{padding:7px 10px}header{gap:12px}}
+a{color:#6ce4d2}
+#report,#guard{background:#0d1f2b;margin-top:20px;padding:18px;border-radius:14px}
+#report nav,#guard nav{margin:14px 0}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{font-weight:400;padding:9px;text-align:right;border-bottom:1px solid #284353}
+th{color:#95b0bd}
+td:first-child,th:first-child{text-align:left}
 </style>
 <header>
 <div><small>EMBODIEDFORGE　 /　 G1</small><h1>投篮研究室</h1></div>
@@ -44,7 +51,7 @@ footer{border-top:1px solid #243d49;padding:12px 0}
 <nav>
 <button id="play">播放</button><button id="prev" aria-label="上一帧">−1</button><button id="next" aria-label="下一帧">+1</button>
 <input id="scrub" type="range" min="0" value="0" aria-label="视频帧">
-<span id="time"></span><button id="full">全屏</button>
+<span id="time"></span><button id="full">全屏</button><a id="here" title="右键复制当前帧链接">此帧</a>
 </nav>
 <nav id="chapters" aria-label="镜头"></nav>
 <div id="gap" style="margin-top:15px;border-top:1px solid #29404d;padding-top:12px">
@@ -63,7 +70,29 @@ footer{border-top:1px solid #243d49;padding:12px 0}
 <div class="row"><small id="detail"></small><span id="stamp"></span></div>
 </aside>
 </main>
-<footer><span>空格播放或暂停　← → 逐帧　点击指尖力曲线定位指尖特写</span><span>MuJoCo 仿真　·　求解步长 0.5 ms　·　50 fps</span></footer>
+<footer><a id="training" hidden href="training/replay.mp4" target="_blank" rel="noopener">看 APG 训练过程 ↗</a><span>空格播放或暂停　← → 逐帧　点击指尖力曲线定位指尖特写</span><span>MuJoCo 仿真　·　求解步长 0.5 ms　·　50 fps</span></footer>
+<section id="report" hidden>
+<div class="row"><strong>左右手仿真结果</strong><a href="summary.json" download>下载测量汇总</a></div>
+<nav id="splits"></nav>
+<div style="overflow-x:auto"><table>
+<thead><tr><th>方式</th><th>命中 / 总数</th><th>空心</th><th>最高点 m</th><th>后旋 rad/s</th><th>滑移 mm</th><th>单指峰值 N</th><th>饱和次数</th><th>失载次数</th></tr></thead>
+<tbody id="scores"></tbody></table></div>
+<p id="notes"></p>
+<small>最高点、后旋和滑移取平均值，滑移只统计 1 和 0.5 ms。饱和与失载按投篮次数统计。打板在独立的近距离站位测试。</small>
+</section>
+<section id="guard" hidden>
+<div class="row"><strong>可选保护策略　/　新边界样本</strong><a href="guard-summary.json" download>下载切换记录</a></div>
+<p>出手前根据关节读数估计力矩需求。风险较高时改用标准动作，默认关闭。每次切换都用同一初态重放原请求动作。</p>
+<div style="overflow-x:auto"><table>
+<thead><tr><th>请求方式</th><th>总数</th><th>改投标准</th><th>原动作饱和</th><th>开启后饱和</th><th>开启后命中</th></tr></thead>
+<tbody id="guardRows"></tbody></table></div>
+<div id="support" hidden>
+<nav id="periods"><strong>短暂失载复核</strong></nav>
+<div class="row"><span id="event"></span><small><strong>左脚</strong>　<span style="color:#ffbd75">右脚</span>　N</small></div>
+<canvas id="loads"></canvas>
+<small id="eventNote"></small>
+</div>
+</section>
 <script>
 const clips=__DATA__;
 const $=id=>document.getElementById(id),v=$('film'),bar=$('scrub');
@@ -78,8 +107,8 @@ const styles={},hands={};
 for(const key of Object.keys(names))if(clips[key]||clips[key+'-right'])
  styles[key]=button('styles',names[key],()=>select(key,hand));
 for(const h of ['left','right'])hands[h]=button('hands',h==='left'?'左手':'右手',()=>select(style,h));
-function select(s,h){
- const keep=s!=='bank'&&style!=='bank',saved=keep?frame:0,resume=!v.paused;
+function select(s,h,at=null){
+ const keep=s!=='bank'&&style!=='bank',saved=at??(keep?frame:0),resume=!v.paused;
  v.pause();style=s;hand=h;current=-1;
  const key=s==='bank'?s:s+'-'+h;
  clip=clips[key];
@@ -123,6 +152,7 @@ function chart(id,lines,xmax,ymax,tick,marker){
 }
 function draw(f){
  frame=Math.min(+bar.max,f);bar.value=frame;
+ $('here').href='#'+style+'-'+hand+'-'+frame;
  const i=parts.findLastIndex(p=>frame>=p.offset),p=parts[i],a=clip.shots[p.slot];
  const k=p.start+(frame-p.offset)*p.step,t=k*10;
  if(i!==current){
@@ -183,7 +213,65 @@ window.onkeydown=e=>{
  e.preventDefault();if(e.code==='Space')toggle();else step(e.code==='ArrowLeft'?-1:1)
 };
 window.onresize=()=>draw(frame);
-select(style,hand);
+const guarded=__GUARD__;
+if(guarded){
+ $('guard').hidden=false;
+ for(const key of ['direct','high','spin']){
+  const r=guarded[key].fresh,row=$('guardRows').insertRow();
+  for(const val of [names[key],r.guarded.shots,r.fallback,r.requested.saturated,r.guarded.saturated,r.guarded.made])row.insertCell().textContent=val
+ }
+}
+let drawLoads=()=>{};
+if(guarded){
+ const switches=[];
+ for(const name of ['direct','high','spin']){
+  for(const ev of guarded[name].fresh.events||[])for(const tr of ev.traces){
+   $('support').hidden=false;
+   const b=button('periods',names[name]+' · '+tr.dt_ms+' ms',()=>{
+    for(const node of switches)mark(node,node===b);
+    const start=tr.start_ms,values=tr.loads_n,ymax=40*Math.ceil(Math.max(...values.flat())/40);
+    const series=['#69e2cd','#ffbd75'].map((col,j)=>[values.map((pair,i)=>[i*tr.dt_ms,pair[j]]),col]);
+    drawLoads=()=>chart('loads',series,(values.length-1)*tr.dt_ms,ymax,tr.minimum_ms-start,null);
+    drawLoads();
+    $('event').textContent=(ev.hand==='left'?'左手':'右手')+'第 '+(ev.slot+1)+' 球　'+(tr.side==='left'?'左脚':'右脚')+'在 '+tr.minimum_ms+' ms 时失载，持续 '+tr.zero_ms+' ms';
+    $('eventNote').textContent='横轴为从 '+start+' ms 开始的相对时间，单位 ms。白线标记最小支撑力时刻。'
+   });
+   switches.push(b)
+  }
+ }
+ if(switches.length)switches[0].click();
+}
+window.addEventListener('resize',()=>drawLoads());
+const report=__REPORT__;
+if(report){
+ $('report').hidden=false;
+ const tabs={};
+ function comparison(split){
+  for(const key in tabs)mark(tabs[key],key===split);
+  $('scores').replaceChildren();
+  const bank=report.bank[split];
+  for(const key in names){
+   const r=report[key][split];
+   if(!r)continue;
+   const row=$('scores').insertRow();
+   const score=r.board_first_made??r.made;
+   for(const val of [names[key],score+' / '+r.shots,r.swish,r.apex_m.toFixed(3),r.backspin_rad_s.toFixed(2),r.fine_slip_mm.toFixed(2),r.peak_digit_n.toFixed(1),r.saturated,r.foot_unloaded]){
+    row.insertCell().textContent=val
+   }
+  }
+  $('notes').textContent=bank?'表内按 1.9 秒判定。打板延长至 2.4 秒后，先触板再命中 '+bank.board_first_made_2400ms+' / '+bank.shots+' 次。':split==='boundary'?'球重、摩擦、初始偏移和执行器参数同时处于测试范围边缘。':'16 个站位，两档延迟，1 和 0.5 ms 两种仿真步长。'
+ }
+ for(const [key,label] of Object.entries({holdout:'独立扰动',boundary:'边界扰动',grid:'标准站位',fine:'细步长'}))if(report.base[key])tabs[key]=button('splits',label,()=>comparison(key));
+ comparison('holdout')
+}
+function link(){
+ const parts=location.hash.slice(1).split('-');
+ if(Object.hasOwn(styles,parts[0])&&['left','right'].includes(parts[1])&&/^\d{1,6}$/.test(parts[2])){
+  select(parts[0],parts[1],+parts[2])
+ }else select('base','right')
+}
+window.onhashchange=link;
+link();
 function update(){
  const f=Math.floor(v.currentTime*50);
  if(!v.paused&&!v.seeking&&frame!==f)draw(f);

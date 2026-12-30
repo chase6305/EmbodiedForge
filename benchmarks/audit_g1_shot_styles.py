@@ -82,20 +82,39 @@ def evaluate(actor, trial, f, net, save):
 
 
 def audit(
-    bundle, grid, output, left, count, seed, clocks, queues, net, save, boundary=False
+    bundle,
+    grid,
+    output,
+    left,
+    count,
+    seed,
+    clocks,
+    queues,
+    net,
+    save,
+    boundary=False,
+    guard=None,
 ):
     if save and (not net or count or len(clocks) != 1 or len(queues) != 1):
         raise ValueError("Record one standard court, clock and queue at a time")
     if not clocks or not queues or count < 0 or any(not 0 <= q <= 10 for q in queues):
         raise ValueError("Invalid replay schedule")
-    table = ReleaseTable.load(grid, bundle) if grid else None
+    if guard and not grid:
+        raise ValueError("--guard requires --grid")
+    table = ReleaseTable.load(grid, bundle, guard=guard) if grid else None
     actor = StyledShot(Deployment(bundle), table, left=left)
+    if guard:
+        unguarded = StyledShot(actor.base, ReleaseTable.load(grid, bundle), left=left)
     output.mkdir(parents=True, exist_ok=False)
     with (output / "shots.jsonl").open("x") as log:
         for i, f, trial in trials(count, seed, clocks, queues, boundary):
             save_to = output / f"{i:02}.npz" if save else None
             shot = evaluate(actor, trial, f, net, save_to)
             row = dict(slot=i, substeps=f, trial=trial, shot=shot)
+            if guard and shot["fallback"]:
+                # Only switched shots need a second simulation. The other
+                # branch issues exactly the original pulse at every tick.
+                row["requested_shot"] = evaluate(unguarded, trial, f, net, None)
             print(json.dumps(row, allow_nan=False), file=log, flush=True)
     report = dict(
         parent=file_sha256(bundle / "manifest.json"),
@@ -104,6 +123,7 @@ def audit(
         seed=seed if count else None,
         clocks=clocks,
         queues=queues if not count else None,
+        guard=file_sha256(guard) if guard else None,
         boundary=boundary,
         net=net,
         shots=file_sha256(log.name),
@@ -116,6 +136,7 @@ if __name__ == "__main__":
     p.add_argument("bundle", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--grid", type=Path)
+    p.add_argument("--guard", type=Path)
     p.add_argument(
         "--export", type=Path, help="Directory of training runs to convert into --grid"
     )
@@ -147,4 +168,5 @@ if __name__ == "__main__":
         a.net,
         a.save,
         a.boundary,
+        a.guard,
     )

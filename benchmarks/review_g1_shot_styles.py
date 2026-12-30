@@ -126,6 +126,33 @@ def build(config, output):
             clips, ensure_ascii=False, separators=(",", ":"), allow_nan=False
         ).replace("<", r"\u003c"),
     )
+    training = output / "training"
+    if (training / "film.json").exists():
+        report = json.loads((training / "film.json").read_text())
+        if file_sha256(training / "replay.mp4") != report["sha256"] or any(
+            file_sha256(output / "models" / f"{key}.npz") != value["final"]
+            for key, value in report["reports"].items()
+        ):
+            raise ValueError("Training film and release models disagree")
+        doc = doc.replace('id="training" hidden', 'id="training"')
+    summary = output / "summary.json"
+    results = json.loads(summary.read_text()) if summary.exists() else None
+    doc = doc.replace(
+        "__REPORT__", json.dumps(results, allow_nan=False).replace("<", r"\u003c")
+    )
+    guard = output / "guard-summary.json"
+    checks = None
+    if guard.exists():
+        checks = json.loads(guard.read_text())
+        for name in ("direct", "high", "spin"):
+            if (
+                file_sha256(output / "models" / f"{name}-guard.npz")
+                != checks[name]["guard"]
+            ):
+                raise ValueError("Fallback report disagrees with controller")
+    doc = doc.replace(
+        "__GUARD__", json.dumps(checks, allow_nan=False).replace("<", r"\u003c")
+    )
     (output / "index.html").write_text(doc, encoding="utf-8")
 
 
