@@ -10,6 +10,13 @@ import pytest
 mj = pytest.importorskip("mujoco", minversion="3.10")
 
 
+def test_cord_length_preserves_release_xml():
+    from embodiedforge.basketball.court import KNOTS, _cord_length
+
+    # Unfused accumulation gives 0.09351618536530215 on this strand.
+    assert str(_cord_length(KNOTS[0] - KNOTS[12])) == "0.09351618536530217"
+
+
 def _drop_court(court):
     from embodiedforge.basketball.court import configure
     from embodiedforge.basketball.scene import BALL_MASS, BALL_RADIUS, DT, _court

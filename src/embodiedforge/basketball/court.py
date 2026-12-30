@@ -6,7 +6,9 @@ solver, in the same world, from reset. All parameters are simulation
 choices, not measured properties of the court in the reference footage.
 """
 
+import math
 import xml.etree.ElementTree as ET
+from fractions import Fraction
 
 import mujoco as mj
 import numpy as np
@@ -66,6 +68,15 @@ def rest_shape(court):
     if court in ("net", "arena"):
         return KNOTS
     return None
+
+
+def _cord_length(delta):
+    # Released policies bind to the exact XML. Reproduce the original x,y,z
+    # fused dot product with one binary64 rounding per term on every BLAS.
+    squared = 0.0
+    for value in delta:
+        squared = float(Fraction(squared) + Fraction(float(value)) ** 2)
+    return math.sqrt(squared)
 
 
 def _attach_net(root, points):
@@ -136,7 +147,7 @@ def _attach_net(root, points):
     # equality on every edge can turn the net into a trampoline on entry.
     tendons = ET.SubElement(root, "tendon")
     for a, b in CORDS:
-        length = np.linalg.norm(points[a] - points[b])
+        length = _cord_length(points[a] - points[b])
         reinforced = a // PINS == b // PINS or (not tight and a < 2 * PINS)
         strand = ET.SubElement(
             tendons,
