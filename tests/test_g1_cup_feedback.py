@@ -260,3 +260,98 @@ def test_overlap_waits_for_the_first_correction(cup, monkeypatch):
     pending.set_result(654)
     assert clock.step(pace.FIRST, None, None) == 1
     assert clock.complete_ns == 654 and clock.pending is None
+
+
+def test_between_shot_trim_is_bounded_and_robust(cup):
+    import calibrate_g1_repeat as repeat
+
+    for bias, expected in ((-42, 24), (-25, 15), (9, 0), (10, 0), (22, -12), (50, -24)):
+        assert repeat.range_trim([bias] * 7 + [1000]) == expected
+    for errors in ([1] * 7, [1] * 9, [np.nan] * 8, [np.inf] * 8):
+        with pytest.raises(ValueError):
+            repeat.range_trim(errors)
+
+
+def test_station_uses_only_completed_warmup_flights(cup, monkeypatch):
+    import calibrate_g1_repeat as repeat
+
+    def simulate(exp, policy, case, trim):
+        return {"free_forward_mm": case + trim}, None
+
+    monkeypatch.setattr(repeat, "simulate", simulate)
+    first = list(repeat.block(None, None, [-30] * 8 + [20, -100], np.ones(8)))
+    assert [row["trim_mm"] for row in first] == [0] * 8 + [19, 19]
+    assert first[8]["measurement_mm"] is None
+    assert first[8]["after"]["free_forward_mm"] == 39
+    second = list(repeat.block(None, None, [2] * 9, np.zeros(8)))
+    assert not any(row["trim_mm"] for row in second)
+
+
+def test_repeat_mapping_clamps_only_the_extra_pulses(cup):
+    import calibrate_g1_repeat as repeat
+
+    table = np.zeros((3, 2, 24))
+    table[:, 0, 0] = [1, 2, 4]
+    base = np.arange(32, dtype=float)
+    policy = SimpleNamespace(
+        parent=SimpleNamespace(mapping=table), correct=lambda *args: base.copy()
+    )
+    for fraction, trim, first in ((-1, 1, 1), (0, 1, 2), (0.5, 1, 3), (1, -20, -4)):
+        adjusted = repeat.correction(policy, trim)([1, fraction], False, None, None)
+        assert adjusted[0] == first
+        np.testing.assert_array_equal(adjusted[1:], base[1:])
+
+
+def test_track_descending_crossing_in_court_coordinates(cup):
+    import calibrate_g1_repeat as repeat
+
+    t = np.arange(-10, 11) * 0.02
+    dt = t - 0.4
+    xyz = np.column_stack(
+        (
+            0.02 + dt,
+            -0.03 + 3 * dt,
+            repeat.RIM_HEIGHT - 3 * dt - 0.5 * repeat.GRAVITY * dt**2,
+        )
+    )
+    assert repeat.predict_crossing(xyz, 0) == pytest.approx(20)
+    assert repeat.predict_crossing(xyz, 90) == pytest.approx(-30)
+    assert repeat.predict_crossing(xyz, 180) == pytest.approx(-20)
+    for bad in (xyz[:-1], xyz * np.nan, np.zeros_like(xyz), xyz - [0, 0, 1]):
+        with pytest.raises(ValueError):
+            repeat.predict_crossing(bad, 0)
+
+
+def test_tracker_ignores_release_and_current_shot_diagnostics(cup, monkeypatch):
+    import calibrate_g1_repeat as repeat
+
+    states = np.full((2200, 84), np.nan)
+    dt = np.arange(-10, 11) * 0.02 - 0.4
+    states[np.arange(340, 541, 10) * 4, 36:39] = np.column_stack(
+        (-0.03 + dt, 0 * dt, repeat.RIM_HEIGHT - 3 * dt - 0.5 * repeat.GRAVITY * dt**2)
+    )
+    case = ("direct", False, {"spot": {"angle": 0}}, 4)
+    monkeypatch.setattr(
+        repeat, "simulate", lambda *args: ({}, SimpleNamespace(states=states))
+    )
+    rows = list(repeat.block(None, None, [case] * 9, np.zeros(8), np.zeros((8, 21, 3))))
+    assert rows[8]["trim_mm"] == pytest.approx(20)
+
+
+@pytest.mark.parametrize("suite,groups,size", [("repeat", 4, 64), ("transfer", 64, 24)])
+def test_calibration_holds_station_fixed_and_changes_encoder_seed(
+    cup, suite, groups, size
+):
+    import calibrate_g1_repeat as repeat
+
+    blocks = list(repeat.blocks(suite))
+    assert len(blocks) == groups
+    for cases in blocks:
+        assert len(cases) == size
+        assert len({trial["noise_seed"] for _, _, trial, _ in cases}) == size
+
+        def station(case):
+            style, left, trial, f = case
+            return style, left, {k: v for k, v in trial.items() if k != "noise_seed"}, f
+
+        assert all(station(c) == station(cases[0]) for c in cases)
