@@ -165,8 +165,15 @@ def commands(weights, distance):
     return wave
 
 
-def simulate(actor, trial, f, weights, *, net=True):
-    hand = Fingers(actor, commands(weights, trial["spot"]["distance"]))
+def simulate(actor, trial, f, weights, *, net=True, finger_offset=None):
+    targets = commands(weights, trial["spot"]["distance"])
+    if finger_offset is not None:
+        if finger_offset.shape != targets.shape or not np.isfinite(finger_offset).all():
+            raise ValueError("Invalid finger correction")
+        targets += finger_offset
+        if abs(targets).max() > 0.02:
+            raise ValueError("Adjusted targets exceed the experimental range")
+    hand = Fingers(actor, targets)
     result, trace = court.shoot(
         actor, trial, f, court="arena" if net else "original", record=True, fingers=hand
     )

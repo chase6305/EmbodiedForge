@@ -298,6 +298,7 @@ def test_bank_passes_queued_inference_to_the_mirrored_controller():
 
 
 def test_style_archive_only_adds_runtime_files(tmp_path, monkeypatch):
+    import hashlib
     from zipfile import ZipFile
 
     import package_g1_styles as pack
@@ -331,11 +332,31 @@ def test_style_archive_only_adds_runtime_files(tmp_path, monkeypatch):
         assert z.read(f"{pack.NAME}/models/spin-guard.npz") == b"grid"
         assert z.read(f"{pack.NAME}/g1_paced.py") != b"original"
         assert not any("training/" in name for name in z.namelist())
+        assert f"{pack.NAME}/models/wrist.npz" not in z.namelist()
         assert (
             len(z.read(f"{pack.NAME}/SHA256SUMS").splitlines()) == len(z.namelist()) - 1
         )
     with pytest.raises(FileExistsError):
         pack.build(tmp_path)
+
+    optional = tmp_path / "optional"
+    optional.mkdir()
+    for name in ("queue", "wrist"):
+        with ZipFile(evidence.with_name(name + ".zip"), "w") as z:
+            z.writestr(f"{name}/{name}.npz", name.encode())
+            z.writestr(f"{name}/train.npz", b"training")
+    with pytest.raises(ValueError, match="Unexpected queue model"):
+        pack.build(optional, wrist=True)
+    for name in ("queue", "wrist"):
+        monkeypatch.setitem(
+            pack.WRIST_MODELS, name, hashlib.sha256(name.encode()).hexdigest()
+        )
+    pack.build(optional, wrist=True)
+    with ZipFile(optional / f"{pack.NAME}.zip") as z:
+        assert z.read(f"{pack.NAME}/models/wrist.npz") == b"wrist"
+        assert z.read(f"{pack.NAME}/models/queue.npz") == b"queue"
+        assert f"{pack.NAME}/g1_wrist_feedback.py" in z.namelist()
+        assert not any(name.endswith("train.npz") for name in z.namelist())
 
 
 def test_stance_replay_varies_only_encoder_noise():

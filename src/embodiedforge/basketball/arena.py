@@ -114,6 +114,12 @@ def visual_model(
     )
     world = root.find("worldbody")
     assets = root.find("asset")
+    # Keep the moving hand out of the final mesh slot. With MuJoCo 3.11
+    # updating that slot via mjr_uploadMesh also hides the rendered sphere.
+    hand = assets.find("mesh[@name='right_rubber_hand']")
+    if hand is not None:
+        assets.remove(hand)
+        assets.insert(0, hand)
     ET.SubElement(root, "statistic", extent="10", center="-1 0 1.65")
     vis = ET.SubElement(root, "visual")
     ET.SubElement(vis, "global", offwidth=str(width), offheight=str(height), fovy="36")

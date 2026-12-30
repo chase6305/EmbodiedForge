@@ -23,7 +23,13 @@ def sha(file):
     return digest.hexdigest()
 
 
-def build(output):
+WRIST_MODELS = {
+    "queue": "81177b21d4489c23636dec1cf827c07e2b302611e60ed89cd32ffe2e644e8d90",
+    "wrist": "5107e38f70ada6e8ae33a615782fec310a9bc1d7772007ebac614478c732cd5f",
+}
+
+
+def build(output, *, wrist=False):
     base = ASSETS / "g1-shot-20261230/shot/offline" / f"{BASE}.zip"
     evidence = ASSETS / "g1-styles-20261230/evidence.zip"
     if sha(base) != D21_SHA or sha(evidence) != EVIDENCE_SHA:
@@ -43,6 +49,16 @@ def build(output):
         "audit_g1_stance",
     ):
         additions[f"{script}.py"] = ROOT / f"benchmarks/{script}.py"
+    if wrist:
+        for script in (
+            "audit_g1_digits",
+            "audit_g1_palm_pad",
+            "fit_g1_digits",
+            "g1_wrist_feedback",
+            "pace_g1_wrist",
+            "fit_g1_wrist_feedback",
+        ):
+            additions[f"{script}.py"] = ROOT / f"benchmarks/{script}.py"
     checksums = {}
     with tempfile.TemporaryDirectory(dir=output) as folder:
         temp = Path(folder) / f"{NAME}.zip"
@@ -74,6 +90,13 @@ def build(output):
                     for suffix in ("", "-guard"):
                         path = f"models/{style}{suffix}.npz"
                         add(path, records.read(f"evidence/{path}"))
+            if wrist:
+                for name, expected in WRIST_MODELS.items():
+                    with ZipFile(ASSETS / f"g1-styles-20261230/{name}.zip") as source:
+                        data = source.read(f"{name}/{name}.npz")
+                    if hashlib.sha256(data).hexdigest() != expected:
+                        raise ValueError(f"Unexpected {name} model")
+                    add(f"models/{name}.npz", data)
             for path, src in sorted(additions.items()):
                 add(path, src.read_bytes())
             text = "".join(
@@ -88,4 +111,9 @@ def build(output):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("output", type=Path, help="Existing destination directory")
+    cli.add_argument(
+        "--wrist",
+        action="store_true",
+        help="Include experimental wrist and finger inference",
+    )
     build(**vars(cli.parse_args()))

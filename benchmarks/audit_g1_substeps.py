@@ -290,7 +290,13 @@ def shoot(
         from g1_fine_momentum import BallLoads
 
         impulses = BallLoads(m, n, pads, guards, rim)
+    # Optional simulated fingertip sensors. A control tick sees only contact
+    # impulses from completed physics intervals, in shooting-hand order.
+    observe = getattr(controller, "observe_tips", None)
     for k in range(STEPS):
+        if observe is not None and 0 < k <= grip.READOUT:
+            previous = distal_n[(k - 1) * substeps : k * substeps, shooting]
+            observe(k, previous[:, list(pair)].mean(axis=0))
         joints = states[k * substeps, 7:36].copy()
         if noise is not None and grip.FIRST <= k <= grip.READOUT:
             joints[grip.JOINTS] += noise[k - grip.FIRST]
