@@ -1550,3 +1550,62 @@ def test_palm_trim_fit_and_binding(audit, tmp_path):
     rows[1, 2, 3] = np.inf
     with pytest.raises(ValueError, match="finite"):
         export(rows, tmp_path, path)
+
+
+def test_finger_wave_is_independent_and_bounded(audit):
+    from audit_g1_digits import commands
+
+    weights = np.zeros((2, 14))
+    weights[:, 0] = [2, 1]
+    for distance, peak in [(2, 0.001), (3.2, 0.003)]:
+        targets = commands(weights, distance)
+        assert targets.shape == (audit.STEPS, 2)
+        assert targets[35, 0] == pytest.approx(peak)
+        assert not targets[:, 1].any()
+        assert not targets[69:].any()
+    for invalid in (np.full((2, 14), np.nan), np.ones((2, 14)) * 25, weights.T):
+        with pytest.raises(ValueError):
+            commands(invalid, 2.6)
+
+
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_finger_split_preserves_neutral_wrist(audit, side):
+    import xml.etree.ElementTree as ET
+
+    import mujoco as mj
+    from audit_g1_digits import articulate, contact_name
+
+    xml = ET.fromstring(f"""<mujoco><compiler angle="radian"/>
+    <worldbody><body name="{side}_wrist_yaw_link"><joint/>
+    <inertial mass=".254" pos=".07 0 0" quat="1 0 0 0" diaginertia=".00064 .00056 .00032"/>
+    </body></worldbody><actuator/></mujoco>""")
+    for digit, z in [("index", 0.03), ("middle", 0.007)]:
+        for suffix, x in [("_mid", 0.14), ("_end", 0.15), ("", 0.16)]:
+            ET.SubElement(
+                xml.find(".//body"),
+                "geom",
+                name=contact_name(side, digit + suffix),
+                type="capsule",
+                size=".003",
+                fromto=f"{x} 0 {z} {x} .01 {z}",
+            )
+
+    def neutral():
+        m = mj.MjModel.from_xml_string(ET.tostring(xml, encoding="unicode"))
+        d = mj.MjData(m)
+        mj.mj_forward(m, d)
+        mj.mj_crb(m, d)
+        return m, d
+
+    original, before = neutral()
+    articulate(xml, side)
+    m, d = neutral()
+    assert m.body_mass.sum() == pytest.approx(original.body_mass.sum())
+    np.testing.assert_allclose(d.subtree_com[1], before.subtree_com[1], atol=1e-10)
+    np.testing.assert_allclose(d.crb[1], before.crb[1], atol=1e-8)
+    np.testing.assert_allclose(d.geom_xpos, before.geom_xpos)
+    assert m.jnt_axis[1, 2] == (1 if side == "right" else -1)
+    d.ctrl[0] = 0.01
+    mj.mj_step(m, d)
+    np.testing.assert_allclose(d.actuator_force, [2, 0])
+    assert d.qpos[1] > 0

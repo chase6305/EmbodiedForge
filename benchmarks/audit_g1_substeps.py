@@ -169,6 +169,7 @@ def shoot(
     court="original",
     balance=False,
     perturb_plant=None,
+    fingers=None,
     court_events=False,
     readout_only=False,
 ):
@@ -211,11 +212,28 @@ def shoot(
         if check:
             raise ValueError("The rollout comparison requires an unmodified plant")
         m = perturb_plant(m)
+    # The policy, PD audit and recorded state keep their original G1 layout.
+    arm = m
+    qids = slice(None)
+    qcore, vcore = slice(NQ), slice(NV)
+    if fingers is not None:
+        if (
+            check
+            or balance
+            or readout_only
+            or continuation is not None
+            or perturb_plant is not None
+            or substeps == 1
+        ):
+            raise ValueError("Expected a complete fine-clock finger replay")
+        m = fingers.build(arm, cfg, court, STEPS * substeps)
+        qids = fingers.qids
+        qcore, vcore = qids[:NQ], fingers.vids[:NV]
     q[36:39] += cfg["offset"]
     controller = actor.controller(spot.target)
     m.opt.timestep = DT / substeps
     d = mj.MjData(m)
-    d.qpos[:] = place(q, spot)
+    d.qpos[qids] = place(q, spot)
     ball, floor, board = (m.geom(k).id for k in ("ball", "floor", "board"))
     rim = {m.geom(f"rim_{k}").id for k in range(RIM_SEGMENTS)}
     pads = {
@@ -244,13 +262,13 @@ def shoot(
     )
     delay = cfg["delay"]
     n = STEPS * substeps
-    issued = np.empty((STEPS, m.nu))
+    issued = np.empty((STEPS, arm.nu))
     # Keep the original G1 and ball ordering for all metrics and renderers.
     # The additional flex coordinates belong to the net, after the free ball.
     net = NetTrace(m, n, record) if m.nflex else None
     states = np.empty((n + 1, NQ + NV))
-    states[0] = np.r_[d.qpos[:NQ], d.qvel[:NV]]
-    efforts = np.empty((n, m.nu))
+    states[0] = np.r_[d.qpos[qcore], d.qvel[vcore]]
+    efforts = np.empty((n, arm.nu))
     ankles = [m.body(f"{s}_ankle_roll_link").id for s in SIDES]
     torso = m.body("torso_link").id
     track = np.empty((n, 2, 2))
@@ -273,21 +291,26 @@ def shoot(
 
         impulses = BallLoads(m, n, pads, guards, rim)
     for k in range(STEPS):
-        joints = d.qpos[7:36].copy()
+        joints = states[k * substeps, 7:36].copy()
         if noise is not None and grip.FIRST <= k <= grip.READOUT:
             joints[grip.JOINTS] += noise[k - grip.FIRST]
         issued[k] = controller.step(k, None, joints)
         if readout_only and k == grip.READOUT:
             return np.r_[controller.target, grip.means(controller.history)]
-        d.ctrl[:] = issued[max(0, k - delay)]
+        applied = max(0, k - delay)
+        d.ctrl[: arm.nu] = issued[applied]
+        if fingers is not None:
+            d.ctrl[arm.nu :] = fingers.targets[applied]
         for sub in range(substeps):
             i = k * substeps + sub
             mj.mj_step(m, d)
-            states[i + 1, :NQ] = d.qpos[:NQ]
-            states[i + 1, NQ:] = d.qvel[:NV]
+            if fingers is not None:
+                fingers.capture(d, i)
+            states[i + 1, :NQ] = d.qpos[qcore]
+            states[i + 1, NQ:] = d.qvel[vcore]
             if net is not None:
                 net.step(d, i)
-            efforts[i] = d.actuator_force
+            efforts[i] = d.actuator_force[: arm.nu]
             track[i] = d.xpos[ankles, :2]
             upright[i] = d.xmat[torso, 8]
             force = d.efc_force
@@ -362,13 +385,13 @@ def shoot(
     release = touches[-1] + 1
     path = states[release:, 36:39]
     commands = issued[np.maximum(np.arange(STEPS) - delay, 0)]
-    demand = actuator_demand(m, states, commands.repeat(substeps, axis=0))
-    lower, upper = m.actuator_forcerange.T
+    demand = actuator_demand(arm, states, commands.repeat(substeps, axis=0))
+    lower, upper = arm.actuator_forcerange.T
     np.testing.assert_allclose(
         np.clip(demand, lower, upper), efforts, rtol=0, atol=1e-9
     )
     angles = states[:, 7:36]
-    low, high = m.jnt_range[1:30].T
+    low, high = arm.jnt_range[1:30].T
     ratio = abs(demand) / upper
     tick, motor = np.unravel_index(ratio.argmax(), ratio.shape)
     saturated = ratio >= 1 - 1e-9
@@ -410,7 +433,12 @@ def shoot(
     if impulses is not None:
         result["momentum"] = impulses.check(states, substeps, regions, release)
     if net is not None:
-        result["net"] = net.finish(d, states)
+        if fingers is not None:
+            from types import SimpleNamespace
+
+            result["net"] = net.finish(SimpleNamespace(qpos=d.qpos[qids]), states)
+        else:
+            result["net"] = net.finish(d, states)
     if check:
         if substeps != 1:
             raise ValueError("Compare only matching integration clocks")
