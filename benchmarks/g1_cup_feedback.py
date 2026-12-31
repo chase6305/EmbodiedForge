@@ -142,6 +142,7 @@ def prepare(
     correction=None,
     *,
     shot_type=CupShot,
+    finger_type=CupFingers,
     packet=None,
     steady=False,
 ):
@@ -180,7 +181,7 @@ def prepare(
     targets += load_pulses(offsets[len(ARM) :])
     if abs(targets).max() > 0.02:
         raise ValueError("Finger target outside the contact calibration")
-    return actor, CupFingers(actor, targets + follow())
+    return actor, finger_type(actor, targets + follow())
 
 
 def readings(history):

@@ -85,6 +85,9 @@ def articulate(root, side, kp=600):
 
 
 class Fingers:
+    # Exclude passive hand coordinates from the original arm/ball/net layout.
+    passive = ()
+
     def __init__(self, actor, targets, kp=600):
         self.actor = actor
         self.targets = targets
@@ -127,8 +130,13 @@ class Fingers:
             mj.mj_setConst(m, mj.MjData(m))
         self.q = np.array([m.joint(f"{self.side}_{d}_flex").qposadr[0] for d in DIGITS])
         self.v = np.array([m.joint(f"{self.side}_{d}_flex").dofadr[0] for d in DIGITS])
-        self.qids = np.delete(np.arange(m.nq), self.q)
-        self.vids = np.delete(np.arange(m.nv), self.v)
+        joints = [m.joint(name) for name in self.passive]
+        self.qids = np.delete(
+            np.arange(m.nq), [*self.q, *(j.qposadr[0] for j in joints)]
+        )
+        self.vids = np.delete(
+            np.arange(m.nv), [*self.v, *(j.dofadr[0] for j in joints)]
+        )
         ball = m.joint("ball_free")
         if (
             self.qids[36] != ball.qposadr[0]

@@ -80,26 +80,31 @@ def perturb(history, index, mode, repair, stats):
     return packet
 
 
-def replay(exp, policy, repair, case, index, mode):
+def replay(exp, policy, repair, case, index, mode, *, passive=False):
     stats = {}
 
     def packet(history):
         return perturb(history, index, mode, repair, stats)
 
-    offsets = fit.wrist.inputs(case) @ policy.load
-    r, _, _ = fit.run(
-        exp,
-        policy.parent,
-        case,
-        offsets,
-        correction=policy.correct,
-        net=True,
-        packet=packet,
-    )
+    if passive:
+        from fit_g1_flex import evaluate
+
+        r, _, _ = evaluate(exp, policy, case, packet=packet)
+    else:
+        offsets = fit.wrist.inputs(case) @ policy.load
+        r, _, _ = fit.run(
+            exp,
+            policy.parent,
+            case,
+            offsets,
+            correction=policy.correct,
+            net=True,
+            packet=packet,
+        )
     return dict(**fit.record(case, index, r), sensor=stats)
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("bundle", "models", "queue", "wrist", "policy", "output"):
         parser.add_argument(name, type=Path)
@@ -110,19 +115,44 @@ if __name__ == "__main__":
         "--mode", choices=("clean", "noise", "hold", "repair"), default="repair"
     )
     parser.add_argument("--index", type=int, choices=range(384), metavar="0..383")
+    parser.add_argument(
+        "--flex", type=Path, help="Use slide-specific feedback and repair weights"
+    )
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Use a new output path")
     exp = fit.wrist.Experiment(args.bundle, args.models, args.queue)
     policy = fit.load_policy(exp, args.wrist, args.policy)
-    if args.fit:
+    if args.flex is not None:
+        import fit_g1_flex as flex
+
+        policy = flex.load(policy, args.policy, args.flex)
+        if args.fit:
+            data = flex.read(args.fit, args.policy)
+            flex.save(args.output, args.flex, **fit_repair(data["sensors"]))
+            return
+        repair = flex.read(args.evaluate, args.flex)
+    elif args.fit:
         model = fit_repair(fit.checked(args.fit, args.wrist)["sensors"])
         with args.output.open("xb") as file:
             np.savez_compressed(file, **model, wrist=fit.file_sha256(args.wrist))
     else:
         repair = fit.checked(args.evaluate, args.wrist)
+    if args.evaluate:
         with args.output.open("x") as file:
             for i, c in enumerate(fit.wrist.trials("sensors")):
                 if args.index is None or i == args.index:
-                    row = replay(exp, policy, repair, c, i, args.mode)
+                    row = replay(
+                        exp,
+                        policy,
+                        repair,
+                        c,
+                        i,
+                        args.mode,
+                        passive=args.flex is not None,
+                    )
                     print(json.dumps(row, allow_nan=False), file=file, flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -125,3 +125,42 @@ done
 ```bash
 .venv/bin/python pace_g1_cup.py deploy models models/queue.npz models/wrist.npz models/cup.npz overlap.jsonl --index 0 --overlap
 ```
+
+## 被动掌垫
+
+在仓库中用 `python benchmarks/package_g1_styles.py "$out" --flex` 打包。此选项包含 `--wrist` 和 `--cup` 的模型，基础包不变。解压后按照本文开头安装本地依赖。下列命令在同一工况下比较固定掌垫、只换机构和重训反馈，然后检查一次异步推理。输出文件须为新路径。
+
+```bash
+for mode in steady mechanical flex; do
+  .venv/bin/python fit_g1_flex.py deploy models models/queue.npz models/wrist.npz models/cup.npz \
+    "fresh-$mode.jsonl" --evaluate models/flex.npz --mode "$mode" --suite fresh --index 0
+done
+.venv/bin/python pace_g1_cup.py deploy models models/queue.npz models/wrist.npz models/cup.npz \
+  timed-flex.jsonl --flex models/flex.npz --overlap --index 0
+```
+
+查看 `result.pad_overlap_mm` 判断最大接触重叠，查看滑轨两组的 `result.compression_mm` 和 `result.extension_mm` 判断最大向内、向外位移。关节限位为软约束。触觉模型绑定固定掌垫模型的校验值和滑轨参数。即使仿真全部命中，指尖重叠、掌垫轻载、肩部限幅仍有可能发生。此包只支持离线仿真，没有真机驱动。
+
+要在每组前八投后启用低弧线校准，可在包内执行以下命令。球心测量由仿真生成，每轴噪声标准差为 5 mm。此实验独立于单次出手控制。
+
+```bash
+.venv/bin/python calibrate_g1_repeat.py deploy models models/queue.npz models/wrist.npz models/cup.npz \
+  track-flex.jsonl --flex models/flex.npz --tracking-mm 5 --suite repeat
+```
+
+触觉中断实验需要滑轨专用的 `flex-repair.npz`。以第 0 投为例，去掉 `--index 0` 后每种模式运行 384 投。缺失窗口由测试程序标记。
+
+```bash
+for mode in clean noise hold repair; do
+  .venv/bin/python audit_g1_cup_packets.py deploy models models/queue.npz models/wrist.npz \
+    models/cup.npz "sensor-flex-$mode.jsonl" --flex models/flex.npz \
+    --evaluate models/flex-repair.npz --mode "$mode" --index 0
+done
+```
+
+将同一个故障注入 500 Hz 异步推理时，`--flex-repair` 会把计时工况从远投组切到传感器组。计时包含构造模拟噪声和缺失数据的开销。默认运行前 16 投，也可用 `--index` 选择 0 至 383。
+
+```bash
+.venv/bin/python pace_g1_cup.py deploy models models/queue.npz models/wrist.npz models/cup.npz \
+  timed-repair.jsonl --flex models/flex.npz --flex-repair models/flex-repair.npz --overlap
+```

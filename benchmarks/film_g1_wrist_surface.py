@@ -101,7 +101,9 @@ def camera_pair(view, m, hand, *, show_pad=False):
             color = [0.27, 0.61, 1, 1]
         g.rgba[:] = color
 
-    def pair(pose, angles):
+    def pair(pose, angles, *, compression=None):
+        if compression is not None:
+            d.qpos[hand.slider] = compression
         d.qpos[hand.qids] = pose
         d.qpos[hand.q] = angles
         mj.mj_fwdPosition(m, d)

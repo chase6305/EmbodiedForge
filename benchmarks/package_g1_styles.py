@@ -30,11 +30,17 @@ WRIST_MODELS = {
 
 
 REPAIR_SHA = "9ecbe347260215acc0d8400874f74592bfb2568910d783a30dbf3e04e07d146b"
+FLEX_SHA = "8b40e5d605616c54428b1877feb384c480501ce6ece0be3679f99e43ee189aa7"
+FLEX_REPAIR_SHA = "217c00afded1bdca85b6483f0291b26cb01e417fb34da6cd02c98a13b592863c"
 CUP_SHA = "f542ec8d679f76475213188cffef4be94b5681c8c96479ec249235a2cda4fb14"
 
 
-def build(output, *, wrist=False, cup=False):
+def build(output, *, wrist=False, cup=False, flex=False):
     models = WRIST_MODELS.copy()
+    if flex:
+        cup = True
+        models["flex"] = FLEX_SHA
+        models["flex-repair"] = FLEX_REPAIR_SHA
     if cup:
         wrist = True
         models.update(cup=CUP_SHA, repair=REPAIR_SHA)
@@ -75,6 +81,9 @@ def build(output, *, wrist=False, cup=False):
             "audit_g1_cup_packets",
         ):
             additions[f"{script}.py"] = ROOT / f"benchmarks/{script}.py"
+    if flex:
+        for script in ("g1_flex_pad", "fit_g1_flex", "calibrate_g1_repeat"):
+            additions[f"{script}.py"] = ROOT / f"benchmarks/{script}.py"
     checksums = {}
     with tempfile.TemporaryDirectory(dir=output) as folder:
         temp = Path(folder) / f"{NAME}.zip"
@@ -108,7 +117,7 @@ def build(output, *, wrist=False, cup=False):
                         add(path, records.read(f"evidence/{path}"))
             if wrist:
                 for name, expected in models.items():
-                    folder = "cup" if name == "repair" else name
+                    folder = {"repair": "cup", "flex-repair": "flex"}.get(name, name)
                     with ZipFile(ASSETS / f"g1-styles-20261230/{folder}.zip") as source:
                         data = source.read(f"{folder}/{name}.npz")
                     if hashlib.sha256(data).hexdigest() != expected:
@@ -137,5 +146,10 @@ if __name__ == "__main__":
         "--cup",
         action="store_true",
         help="Include wrist inference and the experimental palm controller",
+    )
+    cli.add_argument(
+        "--flex",
+        action="store_true",
+        help="Include the passive palm slide and its fitted tactile predictor",
     )
     build(**vars(cli.parse_args()))

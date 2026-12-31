@@ -23,10 +23,26 @@ def response_cases():
 
 
 def run(
-    exp, parent, case, offsets, *, correction=None, net=False, packet=None, steady=False
+    exp,
+    parent,
+    case,
+    offsets,
+    *,
+    correction=None,
+    net=False,
+    packet=None,
+    steady=False,
+    finger_type=cup.CupFingers,
 ):
     actor, hand = cup.prepare(
-        exp, parent, case, offsets, correction, packet=packet, steady=steady
+        exp,
+        parent,
+        case,
+        offsets,
+        correction,
+        packet=packet,
+        steady=steady,
+        finger_type=finger_type,
     )
     _, _, t, f = case
     r, tr = wrist.court.shoot(
@@ -61,14 +77,16 @@ def describe(r, tr, hand, t, f):
     )
 
 
-def sample(exp, parent, case, offsets):
+def sample(exp, parent, case, offsets, *, finger_type=cup.CupFingers):
     packet = []
 
     def observe(settings, left, history, pose):
         packet.append((cup.readings(history), pose))
         return np.zeros(len(cup.PULSES) + len(cup.PROTECTION))
 
-    r, _, _ = run(exp, parent, case, offsets, correction=observe)
+    r, _, _ = run(
+        exp, parent, case, offsets, correction=observe, finger_type=finger_type
+    )
     ((sensors, poses),) = packet
     error = np.array(
         [r["free_forward_mm"], r["free_lateral_mm"] * (-1 if case[1] else 1)]

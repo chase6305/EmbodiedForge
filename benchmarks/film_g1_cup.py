@@ -117,7 +117,7 @@ def chart(draw, ms, loads, angles, release):
     text(draw, 1568, 857, f"离球   {release:.1f} ms", 25, WHITE, anchor="rm")
 
 
-def wide_shot(g1, case, hand, m, tr, angles, preview, pause):
+def wide_shot(g1, case, hand, m, tr, angles, preview, pause, *, travel=None):
     """One fixed full-court camera for the entire 1.9 second shot."""
     style, left, t, f = case
     d = mj.MjData(m)
@@ -130,6 +130,8 @@ def wide_shot(g1, case, hand, m, tr, angles, preview, pause):
             pose = tr.states[k, :43]
             d.qpos[hand.qids] = pose
             d.qpos[hand.q] = angles[k]
+            if travel is not None:
+                d.qpos[hand.slider] = travel[k]
             mj.mj_fwdPosition(m, d)
             tips.pose(d)
             view.data.qpos[:] = pose

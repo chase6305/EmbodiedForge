@@ -1,6 +1,7 @@
 """Replay the simulated palm controller on a 2 ms clock and check determinism."""
 
 import argparse
+import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
@@ -78,12 +79,23 @@ class TimedShot(cup.CupShot):
         return self.clock
 
 
-def profile(exp, policy, case, pool, *, overlap=False):
+def profile(exp, policy, case, pool, *, overlap=False, passive=False, packet=None):
     """Pace without the flexible net, then replay the same case in the arena."""
     _, _, t, f = case
     offsets = fit.wrist.inputs(case) @ policy.load
     parent = policy.parent
-    ref, _, hand = fit.run(exp, parent, case, offsets, correction=policy.correct)
+    hand_options = {}
+    if passive:
+        import fit_g1_flex as flex
+
+        hand_options = dict(
+            finger_type=partial(flex.PassiveFingers, insert=flex.INSERT), steady=True
+        )
+    if packet is not None:
+        hand_options["packet"] = packet
+    ref, _, hand = fit.run(
+        exp, parent, case, offsets, correction=policy.correct, **hand_options
+    )
     actor, actual = cup.prepare(
         exp,
         parent,
@@ -91,6 +103,7 @@ def profile(exp, policy, case, pool, *, overlap=False):
         offsets,
         policy.correct,
         shot_type=partial(TimedShot, pool=pool, overlap=overlap),
+        **hand_options,
     )
     r, tr = fit.wrist.court.shoot(
         actor, t, f, court="original", record=True, fingers=actual
@@ -100,10 +113,17 @@ def profile(exp, policy, case, pool, *, overlap=False):
             raise ArithmeticError(f"Timed replay mismatch on {key}")
     for key in ("targets", "angle", "torque"):
         np.testing.assert_array_equal(getattr(hand, key), getattr(actual, key))
+    if passive:
+        np.testing.assert_array_equal(hand.travel, actual.travel)
     begin = perf_counter_ns()
-    full = fit.evaluate(exp, parent, policy, case, "cup")
+    full = fit.run(
+        exp, parent, case, offsets, correction=policy.correct, net=True, **hand_options
+    )
     elapsed = perf_counter_ns() - begin
     arena = pace.check_deferred((r, tr, actual), full, f)
+    if passive:
+        np.testing.assert_allclose(actual.travel, full[2].travel, atol=1e-7, rtol=0)
+        arena["slider_sha256"] = hashlib.sha256(full[2].travel.tobytes()).hexdigest()
     clock = actor.clock
     diagnostics = dict(
         deferred_ns=elapsed,
@@ -130,12 +150,53 @@ if __name__ == "__main__":
         action="store_true",
         help="Finish tactile feedback on the inference worker before the first correction",
     )
+    parser.add_argument(
+        "--flex",
+        type=Path,
+        help="Passive slide predictor paired with the positional cup policy",
+    )
+    parser.add_argument(
+        "--flex-repair",
+        type=Path,
+        help="Time a simulated flagged outage on the sensor suite with --flex",
+    )
     args = parser.parse_args()
+    if args.flex_repair is not None and (
+        args.flex is None or (args.index is not None and args.index >= 384)
+    ):
+        parser.error("--flex-repair requires --flex and a sensor index in 0..383")
     exp = fit.wrist.Experiment(args.bundle, args.models, args.queue)
     policy = fit.load_policy(exp, args.wrist, args.policy)
-    cases = list(fit.trials("far"))
+    if args.flex is not None:
+        from fit_g1_flex import load
+
+        policy = load(policy, args.policy, args.flex)
+    if args.flex_repair is not None:
+        from audit_g1_cup_packets import perturb
+        from fit_g1_flex import read
+
+        repair = read(args.flex_repair, args.flex)
+        cases = list(fit.wrist.trials("sensors"))
+    else:
+        cases = list(fit.trials("far"))
     selection = range(16) if args.index is None else [args.index]
     with args.output.open("x") as file, ThreadPoolExecutor(max_workers=1) as pool:
         for i in selection:
-            row = profile(exp, policy, cases[i], pool, overlap=args.overlap)
+            sensor = {}
+            packet = None
+            if args.flex_repair is not None:
+                packet = partial(
+                    perturb, index=i, mode="repair", repair=repair, stats=sensor
+                )
+            row = profile(
+                exp,
+                policy,
+                cases[i],
+                pool,
+                overlap=args.overlap,
+                passive=args.flex is not None,
+                packet=packet,
+            )
+            if packet is not None:
+                row.update(suite="sensors", sensor=sensor)
             print(json.dumps(dict(index=i, **row)), file=file, flush=True)

@@ -79,15 +79,23 @@ def simulate(exp, policy, case, trim):
     return result, trace
 
 
-def block(exp, policy, cases, noise, tracking=None):
+def block(exp, policy, cases, noise, tracking=None, *, passive=False):
     """Each call starts a station from scratch, with no earlier shot history."""
+
+    def run(case, trim):
+        if passive:
+            from fit_g1_flex import evaluate
+
+            return evaluate(exp, policy, case, correction=correction(policy, trim))[:2]
+        return simulate(exp, policy, case, trim)
+
     readings = []
     trim = 0.0
     for j, case in enumerate(cases):
         if j == WARMUP:
             trim = range_trim(readings)
-        before, trace = simulate(exp, policy, case, 0.0)
-        after = simulate(exp, policy, case, trim)[0] if trim else before
+        before, trace = run(case, 0.0)
+        after = run(case, trim)[0] if trim else before
         if j < WARMUP:
             if tracking is None:
                 reading = before["free_forward_mm"]
@@ -121,6 +129,9 @@ def main():
     )
     p.add_argument("--shard", type=int, default=0)
     p.add_argument("--shards", type=int, default=1)
+    p.add_argument(
+        "--flex", type=Path, help="Passive slide weights matching the cup policy"
+    )
     args = p.parse_args()
     if not 0 <= args.shard < args.shards or not 0 <= args.noise_mm <= 100:
         p.error("Invalid shard or measurement noise")
@@ -128,6 +139,10 @@ def main():
         p.error("Invalid tracking noise")
     exp = fit.wrist.Experiment(args.bundle, args.models, args.queue)
     policy = fit.load_policy(exp, args.wrist, args.policy)
+    if args.flex is not None:
+        from fit_g1_flex import load
+
+        policy = load(policy, args.policy, args.flex)
     with args.output.open("x") as file:
         for i, cases in enumerate(blocks(args.suite)):
             if i % args.shards != args.shard:
@@ -138,7 +153,9 @@ def main():
                 tracking = np.random.default_rng(824700 + i).normal(
                     0, args.tracking_mm / 1000, (WARMUP, 21, 3)
                 )
-            for row in block(exp, policy, cases, noise, tracking):
+            for row in block(
+                exp, policy, cases, noise, tracking, passive=args.flex is not None
+            ):
                 print(json.dumps(dict(station=i, **row)), file=file, flush=True)
 
 
