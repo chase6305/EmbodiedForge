@@ -35,8 +35,16 @@ FLEX_REPAIR_SHA = "217c00afded1bdca85b6483f0291b26cb01e417fb34da6cd02c98a13b5928
 CUP_SHA = "f542ec8d679f76475213188cffef4be94b5681c8c96479ec249235a2cda4fb14"
 
 
-def build(output, *, wrist=False, cup=False, flex=False):
+def build(output, *, wrist=False, cup=False, flex=False, seat=False):
     models = WRIST_MODELS.copy()
+    if seat:
+        flex = True
+        models["seat-9"] = (
+            "9f99d9db06167c23babe95916d888009cda04732b484b8360c4b9a30d8a127c9"
+        )
+        models["seat-90"] = (
+            "20e2376ffee7df7cb4d3136511dd4623dddfdfc6ed6c410b367c3578b32b7ac4"
+        )
     if flex:
         cup = True
         models["flex"] = FLEX_SHA
@@ -84,6 +92,8 @@ def build(output, *, wrist=False, cup=False, flex=False):
     if flex:
         for script in ("g1_flex_pad", "fit_g1_flex", "calibrate_g1_repeat"):
             additions[f"{script}.py"] = ROOT / f"benchmarks/{script}.py"
+    if seat:
+        additions["fit_g1_seat.py"] = ROOT / "benchmarks/fit_g1_seat.py"
     checksums = {}
     with tempfile.TemporaryDirectory(dir=output) as folder:
         temp = Path(folder) / f"{NAME}.zip"
@@ -117,7 +127,12 @@ def build(output, *, wrist=False, cup=False, flex=False):
                         add(path, records.read(f"evidence/{path}"))
             if wrist:
                 for name, expected in models.items():
-                    folder = {"repair": "cup", "flex-repair": "flex"}.get(name, name)
+                    folder = {
+                        "repair": "cup",
+                        "flex-repair": "flex",
+                        "seat-9": "seat",
+                        "seat-90": "seat",
+                    }.get(name, name)
                     with ZipFile(ASSETS / f"g1-styles-20261230/{folder}.zip") as source:
                         data = source.read(f"{folder}/{name}.npz")
                     if hashlib.sha256(data).hexdigest() != expected:
@@ -151,5 +166,10 @@ if __name__ == "__main__":
         "--flex",
         action="store_true",
         help="Include the passive palm slide and its fitted tactile predictor",
+    )
+    cli.add_argument(
+        "--seat",
+        action="store_true",
+        help="Include both tilted palm mounts and their fitted feedback models",
     )
     build(**vars(cli.parse_args()))

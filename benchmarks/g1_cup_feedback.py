@@ -36,12 +36,12 @@ def follow():
     return 0.098 * (ease((t - 284) / 78) - ease((t - 397) / 104)) * [0.92, 1.0]
 
 
-def high_support(style, distance, left):
+def high_support(style, distance, left, *, center=296, width=18):
     """Opposite hip roll after a short, high release. Fade out by 2.6 m."""
     if style != "high" or distance >= 2.6:
         return None
     pulse = np.zeros((HORIZON, 29))
-    phase = (np.arange(HORIZON) - 296) / 18
+    phase = (np.arange(HORIZON) - center) / width
     amp = 0.012 * min(1.0, (2.6 - distance) / 0.6)
     pulse[:, 1] = amp * np.where(abs(phase) < 1, np.cos(0.5 * np.pi * phase) ** 2, 0)
     return mirror_joints(pulse) if left else pulse
@@ -145,6 +145,7 @@ def prepare(
     finger_type=CupFingers,
     packet=None,
     steady=False,
+    support_fn=high_support,
 ):
     """Use only the target range, style, side and fixed queue at reset."""
     style, left, t, _ = case
@@ -173,7 +174,7 @@ def prepare(
         left=left,
         policy=action,
         support=style == "direct",
-        stance=high_support(style, distance, left) if steady else None,
+        stance=support_fn(style, distance, left) if steady else None,
     )
     original = compensated(exp.original, exp.delay, distance, delay)
     targets = commands(original, distance)
@@ -240,6 +241,10 @@ def normalize(x, mu, sd):
 class CupPolicy:
     """Fixed load schedule plus bounded feedback from the first 400 ms."""
 
+    samples = 4096
+    forward_mm = 38
+    lateral_mm = 13
+
     def __init__(self, parent, params):
         self.parent = parent
         for name, shape in (
@@ -248,8 +253,8 @@ class CupPolicy:
             ("trend", (25, 180)),
             ("mu", (284,)),
             ("sd", (284,)),
-            ("features", (4096, 283)),
-            ("weights", (4096, 2)),
+            ("features", (self.samples, 283)),
+            ("weights", (self.samples, 2)),
         ):
             value = np.asarray(
                 params[name], dtype=np.float32 if name == "features" else float
@@ -284,7 +289,8 @@ class CupPolicy:
         inverse = self.parent.mapping[1] + abs(fraction) * (
             edge - self.parent.mapping[1]
         )
-        delta = -np.clip(error, [-38, -13], [38, 13]) @ inverse
+        limit = np.array([self.forward_mm, self.lateral_mm])
+        delta = -np.clip(error, -limit, limit) @ inverse
         return np.r_[
             delta / max(1.0, abs(delta).max() / 7.0), np.zeros(len(PROTECTION))
         ]

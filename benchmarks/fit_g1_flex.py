@@ -54,7 +54,16 @@ def load(base, base_path, path):
 
 
 def evaluate(
-    exp, policy, case, *, insert=INSERT, net=True, correction=None, packet=None
+    exp,
+    policy,
+    case,
+    *,
+    insert=INSERT,
+    net=True,
+    correction=None,
+    packet=None,
+    finger_type=None,
+    support_fn=fit.cup.high_support,
 ):
     r, tr, h = fit.run(
         exp,
@@ -65,7 +74,8 @@ def evaluate(
         net=net,
         packet=packet,
         steady=True,
-        finger_type=partial(PassiveFingers, insert=insert),
+        support_fn=support_fn,
+        finger_type=finger_type or partial(PassiveFingers, insert=insert),
     )
     if not np.isfinite(h.travel).all():
         raise ArithmeticError("Invalid pad state")

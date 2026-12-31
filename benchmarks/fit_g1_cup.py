@@ -32,6 +32,7 @@ def run(
     net=False,
     packet=None,
     steady=False,
+    support_fn=cup.high_support,
     finger_type=cup.CupFingers,
 ):
     actor, hand = cup.prepare(
@@ -42,6 +43,7 @@ def run(
         correction,
         packet=packet,
         steady=steady,
+        support_fn=support_fn,
         finger_type=finger_type,
     )
     _, _, t, f = case
@@ -135,29 +137,33 @@ def linearize(exp, parent, case):
     return center, np.stack(derivative)
 
 
-def train_kernel(sensors, errors, poses):
+def train_kernel(sensors, errors, poses, *, extra=False):
+    count = 8192 if extra else 4096
+    cases = calibration()
+    if extra:
+        cases = (*cases, *wrist.sequence(4926701, 2048))
     if (
-        sensors.shape != (4096, cup.READOUT, 3)
+        sensors.shape != (count, cup.READOUT, 3)
         or sensors.dtype != np.uint16
         or (sensors > [400, 400, 50]).any()
     ):
-        raise ValueError("Expected 4096 quantized pressure traces")
-    if errors.shape != (4096, 2) or not np.isfinite(errors).all():
+        raise ValueError(f"Expected {count} quantized pressure traces")
+    if errors.shape != (count, 2) or not np.isfinite(errors).all():
         raise ValueError("Expected paired signed release errors")
     observations = np.array(
         [
             cup.observation(wrist.inputs(c), c[1], x)
-            for c, x in zip(calibration(), sensors, strict=True)
+            for c, x in zip(cases, sensors, strict=True)
         ]
     )
     if (
-        poses.shape != (4096, 12, 15)
+        poses.shape != (count, 12, 15)
         or poses.dtype != np.int32
         or (np.abs(poses.astype(float)) > 1e7).any()
     ):
         raise ValueError("Expected quantized joint histories")
     trend = np.linalg.lstsq(
-        cup.pose_context(observations), poses.reshape(4096, 180) * 1e-6, rcond=1e-8
+        cup.pose_context(observations), poses.reshape(count, 180) * 1e-6, rcond=1e-8
     )[0]
     x = cup.regressors(observations, poses, sensors, trend)
     mu = x.mean(0)

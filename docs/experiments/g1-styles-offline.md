@@ -164,3 +164,24 @@ done
 .venv/bin/python pace_g1_cup.py deploy models models/queue.npz models/wrist.npz models/cup.npz \
   timed-repair.jsonl --flex models/flex.npz --flex-repair models/flex-repair.npz --overlap
 ```
+
+## 两种倾斜安装的被动掌垫
+
+在仓库里使用 `python benchmarks/package_g1_styles.py "$out" --seat` 打包，这会包含原滑轨和两种可选安装。按照本页开头的方法安装后，在解压目录运行以下命令。所有输出文件都需要新路径。
+
+```bash
+for mount in 0 9 90; do
+  policy="models/seat-$mount.npz"
+  if [ "$mount" = 0 ]; then policy=models/flex.npz; fi
+  .venv/bin/python fit_g1_seat.py deploy models models/queue.npz models/wrist.npz models/cup.npz \
+    "blind-$mount.jsonl" --evaluate "$policy" --mount "$mount" --index 954
+done
+.venv/bin/python fit_g1_seat.py deploy models models/queue.npz models/wrist.npz models/cup.npz \
+  stance-397.jsonl --evaluate models/seat-9.npz --mount 9 --index 397 --balance
+.venv/bin/python pace_g1_cup.py deploy models models/queue.npz models/wrist.npz models/cup.npz \
+  timed-seat.jsonl --flex models/seat-9.npz --mount 9 --overlap --balance
+```
+
+默认评估组 `blind` 有 1,024 投。去掉 `--index` 可运行整组。用 `--suite elevated` 或 `--suite low` 分别复核初始球心高度偏移 +2 或 −2 mm 的配对工况。`--suite near` 包含 512 投 2 米高弧线。9 号兼顾落点和掌垫承重，90 号提高承重但有较多触圈和限幅。两者的权重绑定安装几何，不能复用原滑轨的触觉中断修复模型。
+
+计时脚本使用 `--balance` 时切换到 `close` 组的近投，默认取前 16 投。去掉该参数使用远投计时组。支撑调整仅影响 9 号的近距离高弧线动作，时序建立在仿真离球时间上。本实验不连接真机。

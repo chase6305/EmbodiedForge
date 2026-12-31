@@ -55,12 +55,33 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("bundle", "models", "queue", "wrist", "cup", "policy", "g1", "output"):
         p.add_argument(name, type=Path)
+    p.add_argument(
+        "--mount",
+        type=int,
+        choices=(0, 9, 90),
+        help="Use the paired mount comparison suite",
+    )
+    p.add_argument("--balance", action="store_true")
     args = p.parse_args()
+    if args.balance and args.mount != 9:
+        p.error("--balance requires --mount 9")
     exp = flex.fit.wrist.Experiment(args.bundle, args.models, args.queue)
     base = flex.fit.load_policy(exp, args.wrist, args.cup)
-    model = flex.load(base, args.cup, args.policy)
+    if args.mount is not None:
+        import fit_g1_seat as seat
+
+        model = seat.load(base, args.cup, args.policy, args.mount)
+        cases = seat.trials("blind")
+    else:
+        model = flex.load(base, args.cup, args.policy)
+        cases = flex.trials("fresh")
     patches = cup.patches(args.g1)
     rows = []
-    for case in flex.trials("fresh"):
-        rows.append(measure(case, flex.evaluate(exp, model, case), patches))
+    for case in cases:
+        shot = (
+            flex.evaluate(exp, model, case)
+            if args.mount is None
+            else seat.evaluate(exp, model, case, args.mount, balance=args.balance)
+        )
+        rows.append(measure(case, shot, patches))
     write(args.output, rows)
