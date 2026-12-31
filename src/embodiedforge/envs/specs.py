@@ -70,3 +70,39 @@ def validate_environment_spec(spec: dict) -> None:
         raise ValueError(
             "Environment action_range must be ordered finite bounds or None"
         )
+
+
+def validate_policy_environment(trained: dict, model: dict, spec: dict) -> None:
+    """Share the same layout checks for training checkpoints and portable actors."""
+    if "schema_version" in trained:
+        validate_environment_spec(trained)
+    if "schema_version" in spec:
+        validate_environment_spec(spec)
+
+    def equivalent(key, left, right):
+        # SceneSpec.entity_ids is a tuple in a Python checkpoint and a list
+        # after a JSON round trip. Order and every other field remain strict.
+        if key == "scene" and isinstance(left, dict) and isinstance(right, dict):
+            left, right = left.copy(), right.copy()
+            for scene in (left, right):
+                if isinstance(scene.get("entity_ids"), list):
+                    scene["entity_ids"] = tuple(scene["entity_ids"])
+        return left == right
+
+    for key in (
+        "task",
+        "scene",
+        "control_dt",
+        "action_shape",
+        "action_range",
+        "action_units",
+        "proprio_shape",
+    ):
+        if key in trained and not equivalent(key, trained[key], spec[key]):
+            raise ValueError(f"Checkpoint/environment mismatch for {key}")
+    if spec["proprio_shape"] != [model["proprio_dim"]] or spec["action_shape"] != [
+        model["action_dim"]
+    ]:
+        raise ValueError("Checkpoint/environment dimension mismatch")
+    if spec["action_range"] != [model["action_low"], model["action_high"]]:
+        raise ValueError("Checkpoint/environment mismatch for policy action range")

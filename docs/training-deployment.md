@@ -8,7 +8,8 @@
 
 | 任务 | 训练 / 求解位置 | 当前运行或导出入口 |
 | --- | --- | --- |
-| `reach` / `hold` | 本仓库 VectorEnv + CPU PPO；NumPy / MuJoCo 等物理后端 | checkpoint 无窗口评估、数据记录 |
+| `reach` / `hold` | 本仓库 VectorEnv + CPU PPO / [APG / SHAC](differentiable.md)，可选七个物理后端 | checkpoint 无窗口评估、数据记录 |
+| [G1 原地投篮](basketball.md) | MuJoCo 或 mjbatch 推进接触，PyTorch + CasADi 反传 | `basketball export`、`evaluate`、`audit`、`render` 和 `report` |
 | Go1 | 本仓库 Go1 环境 + PPO；已安装依赖或固定 SDK 中的 CPU MuJoCo/mjbatch | 统一 Web 在线策略、运动回放 |
 | Microduck | 本仓库平地行走任务与资产，mjlab CUDA PPO | 原生 / Viser 策略运行、ONNX 导出与对照 |
 | H1 原生 | 项目内 MuJoCo/mjbatch CPU PPO，无 IsaacLab 依赖 | 固定指令评估、统一 Web 运动回放 |
@@ -20,6 +21,8 @@
 | Cartpole / 机械臂投掷 | 外部 mjbatch example，适配 CPU MPC / CEM | 求解指标与轨迹 |
 
 这里的部署指仿真策略运行、查看器服务和模型导出。当前没有统一实机部署命令，也没有 Go1/H1 的通用 ONNX 导出入口。
+
+G1 投篮的 `basketball evaluate` 使用 CPU ONNX Runtime 输出关节目标，MuJoCo 根据接触计算离手和进球。部署只需 `.[basketball-runtime]`、模型包和对应版本的代码。可用 [500 Hz 流式示例](../examples/g1_basketball.py) 接入带延迟的模拟球位测量。
 
 ONNX 评估的用途因入口而异：[Microduck 的 `evaluate --onnx`](microduck.md) 还需要 checkpoint，用实际观测对照动作，仿真由 PyTorch 驱动；[RLinf 的 `evaluate --onnx`](rlinf.md) 单独加载导出策略，用 CPU ONNX 动作直接驱动 PickCube；[SONIC 的 `evaluate`](humanoid-motion.md) 使用固定 bundle 的预训练 ONNX 和配套控制参数，直接驱动 X2 MuJoCo 仿真。
 

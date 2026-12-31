@@ -36,7 +36,7 @@ def test_local_documentation_targets_exist(document):
         if (
             (ROOT / "PKG-INFO").is_file()
             and resolved.is_relative_to(ROOT / "docs/experiments/assets")
-            and resolved.name.endswith(".tar.gz")
+            and resolved.name.endswith((".tar.gz", ".zip"))
         ):
             # Source releases omit historical evidence blobs; repository links
             # remain checked above this packaged-source-only boundary.

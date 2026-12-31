@@ -1,0 +1,2252 @@
+{
+  "pace": {
+    "bank-left": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "left",
+      "bank": true,
+      "grid": null,
+      "guard": null,
+      "period_ms": 2.0,
+      "substeps": 4,
+      "integration_ms": 0.5,
+      "compared_native_states_per_shot": 9200,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 12.059,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 0.9005084999999999,
+        "p95_ms": 3.9270464999999986,
+        "max_ms": 4.4293499999999995,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.0942465,
+        "p95_ms": 0.12080094999999998,
+        "max_ms": 0.12371199999999999,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.05300149999999999,
+        "p95_ms": 0.05665649999999999,
+        "max_ms": 16.859386,
+        "above_2ms": 25
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.015578999999999999,
+        "p95_ms": 0.02838199999999999,
+        "max_ms": 0.19866199999999998,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.06874849999999999,
+        "p95_ms": 0.09817959999999996,
+        "max_ms": 16.874693999999998,
+        "above_2ms": 25
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 1.0035055,
+        "p95_ms": 1.2774146999999998,
+        "max_ms": 18.858273999999998,
+        "above_2ms": 32
+      },
+      "trials": [
+        {
+          "spot": "R-Elbow",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.054731999999999996,
+              "compute_ms": 0.466132,
+              "remaining_ms": 15.380446999999998
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.036799,
+              "compute_ms": 0.644655,
+              "remaining_ms": 15.226389
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.056135,
+              "compute_ms": 0.826635,
+              "remaining_ms": 15.003203
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.0588,
+              "compute_ms": 3.7510619999999997,
+              "remaining_ms": 12.059
+            }
+          ],
+          "command_sha256": "769585ff88e8b3e29cba140c7a22cd07685f5dd8d23cdce47950515213eeb0be",
+          "state_sha256": "63805963c5638eee76d090ccf905ebe27cf260a6bf3fa3c19ad667499465aec2"
+        }
+      ]
+    },
+    "bank-right": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "right",
+      "bank": true,
+      "grid": null,
+      "guard": null,
+      "period_ms": 2.0,
+      "substeps": 4,
+      "integration_ms": 0.5,
+      "compared_native_states_per_shot": 9200,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 10.911733,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 1.1127345,
+        "p95_ms": 4.653822549999998,
+        "max_ms": 5.251105,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.1489085,
+        "p95_ms": 0.16443159999999998,
+        "max_ms": 0.164908,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.0542265,
+        "p95_ms": 0.5041042999999967,
+        "max_ms": 21.009964,
+        "above_2ms": 31
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.01874,
+        "p95_ms": 0.05440604999999999,
+        "max_ms": 0.296965,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.07557449999999999,
+        "p95_ms": 0.5206970499999971,
+        "max_ms": 21.022417,
+        "above_2ms": 31
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 1.0978539999999999,
+        "p95_ms": 1.7425246499999987,
+        "max_ms": 23.008581,
+        "above_2ms": 37
+      },
+      "trials": [
+        {
+          "spot": "L-Elbow",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.42019599999999996,
+              "compute_ms": 0.47650099999999995,
+              "remaining_ms": 14.945203
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.07195399999999999,
+              "compute_ms": 0.813751,
+              "remaining_ms": 14.975425
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.06787599999999999,
+              "compute_ms": 1.12326,
+              "remaining_ms": 14.66626
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.074179,
+              "compute_ms": 4.847309999999999,
+              "remaining_ms": 10.911733
+            }
+          ],
+          "command_sha256": "a0d9127c63e89ccc79309f8cc1c29032b457ae901dd3b9b9c61e3c5e61adb256",
+          "state_sha256": "624e3ee00961b491bf98e3cdd56e478dfcdf1fd31b86d192fea9400184910cad"
+        }
+      ]
+    },
+    "direct-left": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "left",
+      "bank": false,
+      "grid": "0e57320a95907bf4f82ca736491378ac529d47086fff9b529991554bcc8d2ba4",
+      "guard": "f5928b4b9a5690dfc552a27e8368c742de7af35bb89a4a63296d2884d1f208b7",
+      "period_ms": 2.0,
+      "substeps": 4,
+      "integration_ms": 0.5,
+      "compared_native_states_per_shot": 9200,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 10.974252,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 0.9674940000000001,
+        "p95_ms": 3.908416599999999,
+        "max_ms": 4.40236,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.12790449999999998,
+        "p95_ms": 0.3472340999999999,
+        "max_ms": 0.38148299999999996,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.057118999999999996,
+        "p95_ms": 0.06236309999999999,
+        "max_ms": 26.700125,
+        "above_2ms": 31
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.037218999999999995,
+        "p95_ms": 0.046858,
+        "max_ms": 0.38148299999999996,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.0947085,
+        "p95_ms": 0.13382799999999984,
+        "max_ms": 26.710113999999997,
+        "above_2ms": 31
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.9576479999999999,
+        "p95_ms": 1.7777820999999996,
+        "max_ms": 28.699434,
+        "above_2ms": 41
+      },
+      "trials": [
+        {
+          "spot": "Free-Throw",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.082864,
+              "compute_ms": 0.37688499999999997,
+              "remaining_ms": 15.39717
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.059581999999999996,
+              "compute_ms": 0.8689939999999999,
+              "remaining_ms": 14.957419999999999
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.048991,
+              "compute_ms": 1.0439019999999999,
+              "remaining_ms": 14.803852
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.11191899999999999,
+              "compute_ms": 4.802519,
+              "remaining_ms": 10.974252
+            }
+          ],
+          "command_sha256": "8228f29942d08bc68fe5a49a5fd4cda30bf54dbe1215b0358cae1fb514fbb727",
+          "state_sha256": "8d934e90453891b5197f703c8f361187363db2f25a335660ccd30d587c746ecc"
+        }
+      ]
+    },
+    "direct-right": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "right",
+      "bank": false,
+      "grid": "0e57320a95907bf4f82ca736491378ac529d47086fff9b529991554bcc8d2ba4",
+      "guard": "f5928b4b9a5690dfc552a27e8368c742de7af35bb89a4a63296d2884d1f208b7",
+      "period_ms": 2.0,
+      "substeps": 4,
+      "integration_ms": 0.5,
+      "compared_native_states_per_shot": 9200,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 5.009240999999999,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 1.111999,
+        "p95_ms": 4.377927899999998,
+        "max_ms": 4.9351259999999995,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.1424915,
+        "p95_ms": 0.4233395499999999,
+        "max_ms": 0.471682,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.055718500000000004,
+        "p95_ms": 4.257020349999983,
+        "max_ms": 34.266154,
+        "above_2ms": 88
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.0244355,
+        "p95_ms": 0.060252649999999935,
+        "max_ms": 0.471682,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.08445549999999999,
+        "p95_ms": 4.290646349999983,
+        "max_ms": 34.276984,
+        "above_2ms": 90
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 1.1241244999999997,
+        "p95_ms": 6.252440649999983,
+        "max_ms": 36.26386,
+        "above_2ms": 130
+      },
+      "trials": [
+        {
+          "spot": "Free-Throw",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.31091199999999997,
+              "compute_ms": 0.48191,
+              "remaining_ms": 15.076398999999999
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.07181499999999999,
+              "compute_ms": 0.766833,
+              "remaining_ms": 15.024177
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.07299599999999999,
+              "compute_ms": 1.232014,
+              "remaining_ms": 14.545931
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 1.5187599999999999,
+              "compute_ms": 9.283716,
+              "remaining_ms": 5.009240999999999
+            }
+          ],
+          "command_sha256": "d6daf1ac265ef50965355d7a376842e41d6c6bd800721cf14a7bbcefd2ed248f",
+          "state_sha256": "fbb252b78afd5550c5e6ab37521821551b553922c68b8546a72d18a0ef205df6"
+        }
+      ]
+    },
+    "high-left": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "left",
+      "bank": false,
+      "grid": "af89b70e5f1539426d09d13cdd6daa99ae3cd8d3181fb39a5ec4eb400fee0679",
+      "guard": "fdf028cf498890118c3d64894ed0dfb631cfdf65909d1c4a05281300947f70ce",
+      "period_ms": 2.0,
+      "substeps": 4,
+      "integration_ms": 0.5,
+      "compared_native_states_per_shot": 9200,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 9.391587999999999,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 1.1540979999999998,
+        "p95_ms": 5.379443999999998,
+        "max_ms": 6.095769,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.138489,
+        "p95_ms": 3.0596284499999986,
+        "max_ms": 3.574473,
+        "above_2ms": 1
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.05741449999999999,
+        "p95_ms": 15.562302099999963,
+        "max_ms": 53.441409,
+        "above_2ms": 80
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.037716,
+        "p95_ms": 0.05121549999999999,
+        "max_ms": 3.574473,
+        "above_2ms": 1
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.0960355,
+        "p95_ms": 15.606527649999963,
+        "max_ms": 53.482796,
+        "above_2ms": 81
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 1.1371495,
+        "p95_ms": 17.557770749999964,
+        "max_ms": 55.437191,
+        "above_2ms": 95
+      },
+      "trials": [
+        {
+          "spot": "Free-Throw",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 1.2185979999999998,
+              "compute_ms": 0.478255,
+              "remaining_ms": 14.178682
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 1.230592,
+              "compute_ms": 0.742127,
+              "remaining_ms": 13.904893999999999
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 1.261509,
+              "compute_ms": 1.1903059999999999,
+              "remaining_ms": 13.40719
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.069981,
+              "compute_ms": 6.398765,
+              "remaining_ms": 9.391587999999999
+            }
+          ],
+          "command_sha256": "fd05a9ff8ff63966fa6fc6185e674b8aaf574b7c8f8dcfd6aa1c8b44b7a325e9",
+          "state_sha256": "83c1cdd77d13980364268f148c14abc6573d6763d0cfbbeff533066604b45b94"
+        }
+      ]
+    },
+    "high-right": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "right",
+      "bank": false,
+      "grid": "af89b70e5f1539426d09d13cdd6daa99ae3cd8d3181fb39a5ec4eb400fee0679",
+      "guard": "fdf028cf498890118c3d64894ed0dfb631cfdf65909d1c4a05281300947f70ce",
+      "period_ms": 2.0,
+      "substeps": 4,
+      "integration_ms": 0.5,
+      "compared_native_states_per_shot": 9200,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 11.141547,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 1.0127534999999999,
+        "p95_ms": 4.699700149999998,
+        "max_ms": 5.315729,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.124177,
+        "p95_ms": 0.43885434999999984,
+        "max_ms": 0.49339299999999997,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.0543395,
+        "p95_ms": 15.00414174999994,
+        "max_ms": 54.171178999999995,
+        "above_2ms": 75
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.017988499999999998,
+        "p95_ms": 0.03909999999999998,
+        "max_ms": 0.49339299999999997,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.07313800000000001,
+        "p95_ms": 15.016983599999941,
+        "max_ms": 54.190615,
+        "above_2ms": 75
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 1.0834864999999998,
+        "p95_ms": 17.002711249999944,
+        "max_ms": 56.168563999999996,
+        "above_2ms": 91
+      },
+      "trials": [
+        {
+          "spot": "Free-Throw",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 1.111418,
+              "compute_ms": 0.396972,
+              "remaining_ms": 14.368056
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.060583,
+              "compute_ms": 0.577379,
+              "remaining_ms": 15.235536
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.059260999999999994,
+              "compute_ms": 1.0057909999999999,
+              "remaining_ms": 14.810008
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.052296999999999996,
+              "compute_ms": 4.6623079999999995,
+              "remaining_ms": 11.141547
+            }
+          ],
+          "command_sha256": "8dbbe39467a6a59a730f47524c8b195be8804c0048c45578dd3bde90d4c01838",
+          "state_sha256": "648dc250bbb08a45d7db59cf723f362486ed6f41a53ab176f89026c3c4b9092b"
+        }
+      ]
+    },
+    "spin-left": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "left",
+      "bank": false,
+      "grid": "64007fd88a4f98bf4110d525b6bc4b9baf85f3f4fbb4f9694a0823905c97b3e6",
+      "guard": "80b3a74a2ce74c3e13153eb42b21933e7e3bdfd185b55c988611cdc8a66f7fa0",
+      "period_ms": 2.0,
+      "substeps": 4,
+      "integration_ms": 0.5,
+      "compared_native_states_per_shot": 9200,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 10.71472,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 1.0441225,
+        "p95_ms": 4.3758297499999985,
+        "max_ms": 4.936952,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.196763,
+        "p95_ms": 0.4210132999999999,
+        "max_ms": 0.458468,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.055168499999999995,
+        "p95_ms": 24.702846899999944,
+        "max_ms": 61.81487,
+        "above_2ms": 94
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.0303465,
+        "p95_ms": 0.0579335,
+        "max_ms": 0.458468,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.0889925,
+        "p95_ms": 24.722667899999944,
+        "max_ms": 61.847500999999994,
+        "above_2ms": 94
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 1.1280055,
+        "p95_ms": 26.701244399999943,
+        "max_ms": 63.810713,
+        "above_2ms": 112
+      },
+      "trials": [
+        {
+          "spot": "Free-Throw",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 2.821106,
+              "compute_ms": 0.550469,
+              "remaining_ms": 12.466021999999999
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.061374,
+              "compute_ms": 0.819533,
+              "remaining_ms": 14.992903
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.041989,
+              "compute_ms": 1.071424,
+              "remaining_ms": 14.755738
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.05328,
+              "compute_ms": 5.102662,
+              "remaining_ms": 10.71472
+            }
+          ],
+          "command_sha256": "6da7a7a7ad43034bc61b5c966b5f35c4f5c138e699115b05d60b9780fa97be54",
+          "state_sha256": "2e765b951b1ddbf2786a9cd34e477b9689eed354ecdb54069c970a28cfdea13f"
+        }
+      ]
+    },
+    "spin-right": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "right",
+      "bank": false,
+      "grid": "64007fd88a4f98bf4110d525b6bc4b9baf85f3f4fbb4f9694a0823905c97b3e6",
+      "guard": "80b3a74a2ce74c3e13153eb42b21933e7e3bdfd185b55c988611cdc8a66f7fa0",
+      "period_ms": 2.0,
+      "substeps": 4,
+      "integration_ms": 0.5,
+      "compared_native_states_per_shot": 9200,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 12.185673999999999,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 0.7682214999999999,
+        "p95_ms": 3.6016372499999987,
+        "max_ms": 4.0737179999999995,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.110261,
+        "p95_ms": 0.4146357999999999,
+        "max_ms": 0.468196,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.0534795,
+        "p95_ms": 14.818280149999952,
+        "max_ms": 53.742162,
+        "above_2ms": 77
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.014652499999999999,
+        "p95_ms": 0.029985049999999996,
+        "max_ms": 0.468196,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.068823,
+        "p95_ms": 14.839261299999952,
+        "max_ms": 53.757701,
+        "above_2ms": 77
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 1.0237949999999998,
+        "p95_ms": 16.815648499999952,
+        "max_ms": 55.739656999999994,
+        "above_2ms": 86
+      },
+      "trials": [
+        {
+          "spot": "Free-Throw",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.080861,
+              "compute_ms": 0.40113,
+              "remaining_ms": 15.402873
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.06458,
+              "compute_ms": 0.688398,
+              "remaining_ms": 15.125864
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.057687999999999996,
+              "compute_ms": 0.862733,
+              "remaining_ms": 14.959010999999999
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.138048,
+              "compute_ms": 3.5497479999999997,
+              "remaining_ms": 12.185673999999999
+            }
+          ],
+          "command_sha256": "81d69fa259f895c7c5fd0cb2be7c6a56113c114dec7be2a21dd0ec7ad42bdace",
+          "state_sha256": "97c3b8ec048034bf6f3bf06ee809613f22c4a7fe4171dc88740d4a9e48a35e61"
+        }
+      ]
+    }
+  },
+  "pace2": {
+    "bank-left": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "left",
+      "bank": true,
+      "grid": null,
+      "guard": null,
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 8.596392,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 1.053617,
+        "p95_ms": 5.004671149999998,
+        "max_ms": 5.660174,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.13102999999999998,
+        "p95_ms": 0.14698999999999998,
+        "max_ms": 0.14933,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.054651,
+        "p95_ms": 0.07113639999999992,
+        "max_ms": 2.393286,
+        "above_2ms": 4
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.024034999999999997,
+        "p95_ms": 0.04538299999999998,
+        "max_ms": 0.16559,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.0787045,
+        "p95_ms": 0.13155654999999958,
+        "max_ms": 2.45416,
+        "above_2ms": 4
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.6125645,
+        "p95_ms": 0.8524079999999998,
+        "max_ms": 3.0406779999999998,
+        "above_2ms": 7
+      },
+      "trials": [
+        {
+          "spot": "R-Elbow",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.671627,
+              "compute_ms": 0.5142519999999999,
+              "remaining_ms": 14.674147
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.676125,
+              "compute_ms": 0.8170799999999999,
+              "remaining_ms": 14.378893999999999
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.670415,
+              "compute_ms": 1.172444,
+              "remaining_ms": 14.028388999999999
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.6524409999999999,
+              "compute_ms": 6.611243,
+              "remaining_ms": 8.596392
+            }
+          ],
+          "command_sha256": "a2f00dc7c1b37f58ed7ed4e03a7c9c08671d1092c9674b6683723282baf06ced",
+          "state_sha256": "fe869cb210b3eaac2470fce53bb8544b346bbcb65c8194ca776f7dcb72fddeec"
+        }
+      ]
+    },
+    "bank-right": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "right",
+      "bank": true,
+      "grid": null,
+      "guard": null,
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 9.203598999999999,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 1.2254985,
+        "p95_ms": 5.256260299999998,
+        "max_ms": 5.95259,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.124423,
+        "p95_ms": 0.13723809999999997,
+        "max_ms": 0.13942,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.054554,
+        "p95_ms": 0.06018419999999999,
+        "max_ms": 2.535169,
+        "above_2ms": 2
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.019556999999999998,
+        "p95_ms": 0.03865895,
+        "max_ms": 0.366566,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.0745075,
+        "p95_ms": 0.10920394999999995,
+        "max_ms": 2.571596,
+        "above_2ms": 2
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.6120865,
+        "p95_ms": 0.7943132999999998,
+        "max_ms": 3.227493,
+        "above_2ms": 3
+      },
+      "trials": [
+        {
+          "spot": "L-Elbow",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.07933899999999999,
+              "compute_ms": 0.526014,
+              "remaining_ms": 15.26098
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.677157,
+              "compute_ms": 0.758991,
+              "remaining_ms": 14.432981999999999
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.060403,
+              "compute_ms": 1.128201,
+              "remaining_ms": 14.677501999999999
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.6269939999999999,
+              "compute_ms": 6.038631,
+              "remaining_ms": 9.203598999999999
+            }
+          ],
+          "command_sha256": "baf45035c6c0728ac3e423b73e0005afe23f0ead55cd1f4e629fd8d3e7f12db5",
+          "state_sha256": "1e2bb4c04b6b7bd1852c375f4f1b474903f24917905b718e88b3896afa3dd626"
+        }
+      ]
+    },
+    "direct-left": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "left",
+      "bank": false,
+      "grid": "0e57320a95907bf4f82ca736491378ac529d47086fff9b529991554bcc8d2ba4",
+      "guard": "f5928b4b9a5690dfc552a27e8368c742de7af35bb89a4a63296d2884d1f208b7",
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 10.712662,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 1.147513,
+        "p95_ms": 4.6609178999999985,
+        "max_ms": 5.247051,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.1919795,
+        "p95_ms": 0.5160948499999999,
+        "max_ms": 0.572261,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.05606699999999999,
+        "p95_ms": 0.27847274999999777,
+        "max_ms": 15.566574,
+        "above_2ms": 23
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.049388,
+        "p95_ms": 0.08883204999999995,
+        "max_ms": 0.572261,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.10895049999999999,
+        "p95_ms": 0.3483585999999991,
+        "max_ms": 15.590008,
+        "above_2ms": 23
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.6544555,
+        "p95_ms": 1.4064714499999995,
+        "max_ms": 17.564560999999998,
+        "above_2ms": 31
+      },
+      "trials": [
+        {
+          "spot": "Free-Throw",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.099657,
+              "compute_ms": 0.516025,
+              "remaining_ms": 15.209067
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.751196,
+              "compute_ms": 0.8981509999999999,
+              "remaining_ms": 14.176299
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.08022,
+              "compute_ms": 1.217739,
+              "remaining_ms": 14.521293
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.061255,
+              "compute_ms": 5.045494,
+              "remaining_ms": 10.712662
+            }
+          ],
+          "command_sha256": "85bbdca6c02c3bfc9280d0129b1a84204c95e6e21debf3071c1d56dcf79df5bc",
+          "state_sha256": "5127b7821dd7bb72460f3b523512257fc6c4c1aaee1e86e32161140388fee55b"
+        }
+      ]
+    },
+    "direct-right": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "right",
+      "bank": false,
+      "grid": "0e57320a95907bf4f82ca736491378ac529d47086fff9b529991554bcc8d2ba4",
+      "guard": "f5928b4b9a5690dfc552a27e8368c742de7af35bb89a4a63296d2884d1f208b7",
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 7.9365749999999995,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 1.091929,
+        "p95_ms": 5.431404749999998,
+        "max_ms": 6.1563419999999995,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.13869949999999998,
+        "p95_ms": 0.40197709999999987,
+        "max_ms": 0.448109,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.055507,
+        "p95_ms": 0.28664404999999993,
+        "max_ms": 16.553048,
+        "above_2ms": 27
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.0291145,
+        "p95_ms": 0.06220504999999999,
+        "max_ms": 0.448109,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.08528749999999999,
+        "p95_ms": 0.33556499999999956,
+        "max_ms": 16.579287,
+        "above_2ms": 27
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.6340444999999999,
+        "p95_ms": 1.4557648499999996,
+        "max_ms": 18.54878,
+        "above_2ms": 36
+      },
+      "trials": [
+        {
+          "spot": "Free-Throw",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.078567,
+              "compute_ms": 0.49457599999999996,
+              "remaining_ms": 15.29332
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.689711,
+              "compute_ms": 0.7379709999999999,
+              "remaining_ms": 14.432737
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.6771269999999999,
+              "compute_ms": 1.0742399999999999,
+              "remaining_ms": 14.106845999999999
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.9991399999999999,
+              "compute_ms": 6.896468,
+              "remaining_ms": 7.9365749999999995
+            }
+          ],
+          "command_sha256": "4b085b59140da2c2c0b2ee2e1ca242ebff7f7707adc697c47d3ffc7c32dc6762",
+          "state_sha256": "ae78f477905d900bafd61ea93e3c6ac7cbb3b4e7f01bccd9c5fbb3dee89f8933"
+        }
+      ]
+    },
+    "high-left": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "left",
+      "bank": false,
+      "grid": "af89b70e5f1539426d09d13cdd6daa99ae3cd8d3181fb39a5ec4eb400fee0679",
+      "guard": "fdf028cf498890118c3d64894ed0dfb631cfdf65909d1c4a05281300947f70ce",
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 11.089518,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 1.126539,
+        "p95_ms": 4.796407399999998,
+        "max_ms": 5.402543,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.1524355,
+        "p95_ms": 0.45835034999999985,
+        "max_ms": 0.510516,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.055523499999999996,
+        "p95_ms": 0.2606395999999992,
+        "max_ms": 14.788072999999999,
+        "above_2ms": 22
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.030842999999999995,
+        "p95_ms": 0.0482565,
+        "max_ms": 0.510516,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.086315,
+        "p95_ms": 0.30351949999999955,
+        "max_ms": 14.81294,
+        "above_2ms": 22
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.625057,
+        "p95_ms": 1.4298016999999998,
+        "max_ms": 16.78622,
+        "above_2ms": 28
+      },
+      "trials": [
+        {
+          "spot": "Free-Throw",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 1.168146,
+              "compute_ms": 0.48145099999999996,
+              "remaining_ms": 14.205568999999999
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.07184499999999999,
+              "compute_ms": 0.755554,
+              "remaining_ms": 15.034251
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.070742,
+              "compute_ms": 0.984853,
+              "remaining_ms": 14.799667999999999
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.059591,
+              "compute_ms": 4.712692,
+              "remaining_ms": 11.089518
+            }
+          ],
+          "command_sha256": "9e8acba00910a7b726584ed8fa782d270acb1e9189af8163bd93c34fdb7da62b",
+          "state_sha256": "ac5fd1f4c73aaa0bc11e0005377cdb6f5882f2bf6c7dc22e0664956c9c1f5c3b"
+        }
+      ]
+    },
+    "high-right": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "right",
+      "bank": false,
+      "grid": "af89b70e5f1539426d09d13cdd6daa99ae3cd8d3181fb39a5ec4eb400fee0679",
+      "guard": "fdf028cf498890118c3d64894ed0dfb631cfdf65909d1c4a05281300947f70ce",
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 8.207352,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 1.0116985,
+        "p95_ms": 4.776182499999998,
+        "max_ms": 5.400348999999999,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.1294725,
+        "p95_ms": 0.38714864999999987,
+        "max_ms": 0.43194899999999997,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.05491549999999999,
+        "p95_ms": 0.2894007999999985,
+        "max_ms": 4.477952999999999,
+        "above_2ms": 11
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.021589999999999998,
+        "p95_ms": 0.04025544999999999,
+        "max_ms": 0.43194899999999997,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.076902,
+        "p95_ms": 0.34124089999999935,
+        "max_ms": 4.484265,
+        "above_2ms": 11
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.607137,
+        "p95_ms": 1.1395541499999993,
+        "max_ms": 6.477302,
+        "above_2ms": 18
+      },
+      "trials": [
+        {
+          "spot": "Free-Throw",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.681846,
+              "compute_ms": 0.48396599999999995,
+              "remaining_ms": 14.705069
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.679211,
+              "compute_ms": 0.775612,
+              "remaining_ms": 14.409538999999999
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.655678,
+              "compute_ms": 0.998629,
+              "remaining_ms": 14.217785999999998
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.9552579999999999,
+              "compute_ms": 6.684792,
+              "remaining_ms": 8.207352
+            }
+          ],
+          "command_sha256": "a33f832c4f4d12192c56e196a718e4ada7fe869f7c1ceb5bcb709dbe62c19795",
+          "state_sha256": "5229f2ec34effc486b48124cc898d79a6d944aa56e095c3a7143a1412a9e0c04"
+        }
+      ]
+    },
+    "spin-left": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "left",
+      "bank": false,
+      "grid": "64007fd88a4f98bf4110d525b6bc4b9baf85f3f4fbb4f9694a0823905c97b3e6",
+      "guard": "80b3a74a2ce74c3e13153eb42b21933e7e3bdfd185b55c988611cdc8a66f7fa0",
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 12.104023999999999,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 0.8718969999999999,
+        "p95_ms": 4.024044149999998,
+        "max_ms": 4.552010999999999,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.1850665,
+        "p95_ms": 0.4499267499999999,
+        "max_ms": 0.49117,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.055231999999999996,
+        "p95_ms": 0.4913892499999991,
+        "max_ms": 4.613964999999999,
+        "above_2ms": 12
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.03245049999999999,
+        "p95_ms": 0.057304049999999995,
+        "max_ms": 0.49117,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.08818499999999999,
+        "p95_ms": 0.5488536499999997,
+        "max_ms": 4.626593,
+        "above_2ms": 13
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.6186799999999999,
+        "p95_ms": 1.291670399999996,
+        "max_ms": 6.613194,
+        "above_2ms": 27
+      },
+      "trials": [
+        {
+          "spot": "Free-Throw",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.10672999999999999,
+              "compute_ms": 0.562893,
+              "remaining_ms": 13.590619
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.07714399999999999,
+              "compute_ms": 0.834873,
+              "remaining_ms": 14.93901
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.077725,
+              "compute_ms": 1.011113,
+              "remaining_ms": 14.762976
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.057146999999999996,
+              "compute_ms": 3.70187,
+              "remaining_ms": 12.104023999999999
+            }
+          ],
+          "command_sha256": "3b0fb3873b2e7b7bb28940bfdc23d79fe800cd2d57aa680a17db2fc5dbbf4b27",
+          "state_sha256": "b48b0d36116aff3b2b96d99abe9bf2ec5d38bd917dd51faf773566cffd6f3270"
+        }
+      ]
+    },
+    "spin-right": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "right",
+      "bank": false,
+      "grid": "64007fd88a4f98bf4110d525b6bc4b9baf85f3f4fbb4f9694a0823905c97b3e6",
+      "guard": "80b3a74a2ce74c3e13153eb42b21933e7e3bdfd185b55c988611cdc8a66f7fa0",
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 3,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 10.828372,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 0.994642,
+        "p95_ms": 4.453324349999998,
+        "max_ms": 5.031137999999999,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.14365849999999997,
+        "p95_ms": 0.45833424999999983,
+        "max_ms": 0.5131209999999999,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.0563025,
+        "p95_ms": 0.18286504999999956,
+        "max_ms": 14.616546,
+        "above_2ms": 22
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.0306825,
+        "p95_ms": 0.04495899999999999,
+        "max_ms": 0.5131209999999999,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.087582,
+        "p95_ms": 0.2616854999999991,
+        "max_ms": 14.646322,
+        "above_2ms": 22
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.6081325,
+        "p95_ms": 1.3186659499999978,
+        "max_ms": 16.612709,
+        "above_2ms": 29
+      },
+      "trials": [
+        {
+          "spot": "Free-Throw",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.080982,
+              "compute_ms": 0.48233299999999996,
+              "remaining_ms": 15.296626
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.05874,
+              "compute_ms": 0.724677,
+              "remaining_ms": 15.085208999999999
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.7140059999999999,
+              "compute_ms": 1.069582,
+              "remaining_ms": 14.068973
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.059491999999999996,
+              "compute_ms": 4.95226,
+              "remaining_ms": 10.828372
+            }
+          ],
+          "command_sha256": "1251540b257e4e58c94bc2acbd3892f787f780fe405bf1e1b5b7333a1e972da4",
+          "state_sha256": "baa73452ec561b929318ec42ad294f4f5759f0ce07a17abd19a570a8ce018ca4"
+        }
+      ]
+    }
+  },
+  "pace3": {
+    "direct-left": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "left",
+      "bank": false,
+      "grid": "0e57320a95907bf4f82ca736491378ac529d47086fff9b529991554bcc8d2ba4",
+      "guard": "f5928b4b9a5690dfc552a27e8368c742de7af35bb89a4a63296d2884d1f208b7",
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 10,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 8.210956,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 0.9741535,
+        "p95_ms": 4.403748999999999,
+        "max_ms": 4.970155,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.143889,
+        "p95_ms": 0.35633059999999994,
+        "max_ms": 0.391322,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.055147499999999995,
+        "p95_ms": 0.8757666499999984,
+        "max_ms": 14.524166,
+        "above_2ms": 30
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.031649,
+        "p95_ms": 0.04898004999999999,
+        "max_ms": 0.391322,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.087128,
+        "p95_ms": 0.9257808999999976,
+        "max_ms": 14.550155,
+        "above_2ms": 30
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.649095,
+        "p95_ms": 1.8897742999999991,
+        "max_ms": 16.520599999999998,
+        "above_2ms": 44
+      },
+      "trials": [
+        {
+          "spot": "Top-Key-L",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.716351,
+              "compute_ms": 0.495508,
+              "remaining_ms": 14.338032
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.709939,
+              "compute_ms": 0.753091,
+              "remaining_ms": 14.402509
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.6870259999999999,
+              "compute_ms": 1.0879569999999998,
+              "remaining_ms": 14.094090999999999
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.984493,
+              "compute_ms": 6.66046,
+              "remaining_ms": 8.210956
+            }
+          ],
+          "command_sha256": "3e0e2af0079714570dc69ac1a1e57639121906d637420f8d0d59dde45a260293",
+          "state_sha256": "95229dc4f16d2b0c5a6abb41571c90f6aa2c7ed574180daa6be0c32fe749988c"
+        }
+      ]
+    },
+    "direct-right": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "right",
+      "bank": false,
+      "grid": "0e57320a95907bf4f82ca736491378ac529d47086fff9b529991554bcc8d2ba4",
+      "guard": "f5928b4b9a5690dfc552a27e8368c742de7af35bb89a4a63296d2884d1f208b7",
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 10,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 7.510488,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 0.79572,
+        "p95_ms": 3.4682586499999988,
+        "max_ms": 3.905702,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.14468599999999998,
+        "p95_ms": 0.3795303999999999,
+        "max_ms": 0.41992599999999997,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.055529999999999996,
+        "p95_ms": 1.0800073999999997,
+        "max_ms": 18.394617,
+        "above_2ms": 28
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.024657,
+        "p95_ms": 0.040908999999999994,
+        "max_ms": 0.41992599999999997,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.08021299999999999,
+        "p95_ms": 1.1292376499999994,
+        "max_ms": 18.417911,
+        "above_2ms": 28
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.6257659999999999,
+        "p95_ms": 1.8848236999999985,
+        "max_ms": 20.39096,
+        "above_2ms": 44
+      },
+      "trials": [
+        {
+          "spot": "Top-Key-L",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.7004819999999999,
+              "compute_ms": 0.455563,
+              "remaining_ms": 14.699662
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 1.3082799999999999,
+              "compute_ms": 0.7057209999999999,
+              "remaining_ms": 12.474433999999999
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.71017,
+              "compute_ms": 1.1110499999999999,
+              "remaining_ms": 14.037018
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 1.029277,
+              "compute_ms": 7.315486,
+              "remaining_ms": 7.510488
+            }
+          ],
+          "command_sha256": "92017442dfa890caede14f629c000e2caad52566d3b1eb685d0b4c22c583ead9",
+          "state_sha256": "250be35afe7e44f3eed50209ac6e96321a2f227f8f0d2fa64a72111bf473e97c"
+        }
+      ]
+    },
+    "high-left": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "left",
+      "bank": false,
+      "grid": "af89b70e5f1539426d09d13cdd6daa99ae3cd8d3181fb39a5ec4eb400fee0679",
+      "guard": "fdf028cf498890118c3d64894ed0dfb631cfdf65909d1c4a05281300947f70ce",
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 10,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 12.616007999999999,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 0.784534,
+        "p95_ms": 3.6648183499999982,
+        "max_ms": 4.1432269999999995,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.119749,
+        "p95_ms": 0.3380293499999999,
+        "max_ms": 0.376515,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.0527015,
+        "p95_ms": 0.057381049999999996,
+        "max_ms": 4.42845,
+        "above_2ms": 8
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.014913,
+        "p95_ms": 0.03944299999999999,
+        "max_ms": 0.376515,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.06776850000000001,
+        "p95_ms": 0.09849329999999999,
+        "max_ms": 4.439901,
+        "above_2ms": 8
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.4252855,
+        "p95_ms": 0.7856717999999999,
+        "max_ms": 6.427467999999999,
+        "above_2ms": 12
+      },
+      "trials": [
+        {
+          "spot": "Top-Key-L",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.06951,
+              "compute_ms": 0.39514,
+              "remaining_ms": 15.416564
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.054211999999999996,
+              "compute_ms": 0.637734,
+              "remaining_ms": 15.200832
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.060482999999999995,
+              "compute_ms": 0.8486899999999999,
+              "remaining_ms": 14.964993
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.050004,
+              "compute_ms": 3.216412,
+              "remaining_ms": 12.616007999999999
+            }
+          ],
+          "command_sha256": "902ec787e88f7b05988f888cbbe7f3ff123857256588dac75dd1e5f18717fd24",
+          "state_sha256": "681676ea53486272ce4a3aad8bd8188299450debeab9022e9d279f983a37f30e"
+        }
+      ]
+    },
+    "high-right": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "right",
+      "bank": false,
+      "grid": "af89b70e5f1539426d09d13cdd6daa99ae3cd8d3181fb39a5ec4eb400fee0679",
+      "guard": "fdf028cf498890118c3d64894ed0dfb631cfdf65909d1c4a05281300947f70ce",
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 10,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 9.508071,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 0.7442035,
+        "p95_ms": 3.406036049999999,
+        "max_ms": 3.84531,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.1472955,
+        "p95_ms": 0.3547942999999999,
+        "max_ms": 0.38987,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.055305499999999994,
+        "p95_ms": 0.5160055999999988,
+        "max_ms": 16.551624,
+        "above_2ms": 25
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.02395,
+        "p95_ms": 0.042103999999999996,
+        "max_ms": 0.38987,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.079312,
+        "p95_ms": 0.5423912999999991,
+        "max_ms": 16.582272,
+        "above_2ms": 26
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.625038,
+        "p95_ms": 1.5530392999999998,
+        "max_ms": 18.548008,
+        "above_2ms": 40
+      },
+      "trials": [
+        {
+          "spot": "Top-Key-L",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.6904129999999999,
+              "compute_ms": 0.487602,
+              "remaining_ms": 14.684707999999999
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.6936479999999999,
+              "compute_ms": 0.782786,
+              "remaining_ms": 14.380301999999999
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.666458,
+              "compute_ms": 1.030039,
+              "remaining_ms": 14.173446
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.9767389999999999,
+              "compute_ms": 5.373470999999999,
+              "remaining_ms": 9.508071
+            }
+          ],
+          "command_sha256": "ae863e7819c3a291c08dd75f643fb3b403586705393409b5300f0bf269e1292a",
+          "state_sha256": "1c76ca2c35fc6a181ece5ae4769a012b45918b24e7e0387fcb96e84066b1cec8"
+        }
+      ]
+    },
+    "spin-left": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "left",
+      "bank": false,
+      "grid": "64007fd88a4f98bf4110d525b6bc4b9baf85f3f4fbb4f9694a0823905c97b3e6",
+      "guard": "80b3a74a2ce74c3e13153eb42b21933e7e3bdfd185b55c988611cdc8a66f7fa0",
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 10,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 8.162725,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 0.9039925,
+        "p95_ms": 4.0378710999999985,
+        "max_ms": 4.5573939999999995,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.13286399999999998,
+        "p95_ms": 0.36403294999999986,
+        "max_ms": 0.40302499999999997,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.05523549999999999,
+        "p95_ms": 0.5302258,
+        "max_ms": 15.716909,
+        "above_2ms": 25
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.029575499999999998,
+        "p95_ms": 0.0465745,
+        "max_ms": 0.40302499999999997,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.085363,
+        "p95_ms": 0.5664272499999999,
+        "max_ms": 15.740423,
+        "above_2ms": 25
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.616798,
+        "p95_ms": 1.6341158999999992,
+        "max_ms": 17.714655,
+        "above_2ms": 36
+      },
+      "trials": [
+        {
+          "spot": "Top-Key-L",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.7060919999999999,
+              "compute_ms": 0.44048499999999996,
+              "remaining_ms": 14.721454
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.7047399999999999,
+              "compute_ms": 0.7375809999999999,
+              "remaining_ms": 14.428564999999999
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.676547,
+              "compute_ms": 1.0309899999999999,
+              "remaining_ms": 14.163205
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.995664,
+              "compute_ms": 6.703372,
+              "remaining_ms": 8.162725
+            }
+          ],
+          "command_sha256": "0d42272987e5414bedc21dc6e9a470234571e449f33a5aee42940a07f0c9652a",
+          "state_sha256": "f357e5b29dcdbf7ebef29cfa26571f9f8f9742e71bd2dea2692420df644b0483"
+        }
+      ]
+    },
+    "spin-right": {
+      "simulation_only": true,
+      "court": "arena",
+      "manifest_sha256": "fe73c0765b07a9e3539813b67b37cf2e0ad179dde158dc561c6f186201f13d27",
+      "hand": "right",
+      "bank": false,
+      "grid": "64007fd88a4f98bf4110d525b6bc4b9baf85f3f4fbb4f9694a0823905c97b3e6",
+      "guard": "80b3a74a2ce74c3e13153eb42b21933e7e3bdfd185b55c988611cdc8a66f7fa0",
+      "period_ms": 2.0,
+      "substeps": 2,
+      "integration_ms": 1.0,
+      "compared_native_states_per_shot": 4600,
+      "lead_ticks": 8,
+      "delay_ticks": 10,
+      "shots": 1,
+      "steps_per_shot": 950,
+      "extra_unpaced_hold_ticks": 1350,
+      "same_commands_and_states": true,
+      "workers": 1,
+      "graph_count": 4,
+      "minimum_graph_margin_ms": 11.607859,
+      "graphs_late": 0,
+      "synchronous_decisions": {
+        "count": 4,
+        "p50_ms": 0.8818759999999999,
+        "p95_ms": 3.432859649999999,
+        "max_ms": 3.838968,
+        "above_2ms": 1
+      },
+      "queued_decisions": {
+        "count": 4,
+        "p50_ms": 0.145277,
+        "p95_ms": 0.46676644999999983,
+        "max_ms": 0.520214,
+        "above_2ms": 0
+      },
+      "wake": {
+        "count": 950,
+        "p50_ms": 0.058109499999999994,
+        "p95_ms": 0.67505165,
+        "max_ms": 14.56486,
+        "above_2ms": 26
+      },
+      "controller_and_write": {
+        "count": 950,
+        "p50_ms": 0.032765999999999997,
+        "p95_ms": 0.040267549999999985,
+        "max_ms": 0.520214,
+        "above_2ms": 0
+      },
+      "scheduled_to_write": {
+        "count": 950,
+        "p50_ms": 0.0909985,
+        "p95_ms": 0.7087368499999999,
+        "max_ms": 14.589585999999999,
+        "above_2ms": 26
+      },
+      "scheduled_to_physics_end": {
+        "count": 950,
+        "p50_ms": 0.6188704999999999,
+        "p95_ms": 1.596623499999997,
+        "max_ms": 16.562145,
+        "above_2ms": 37
+      },
+      "trials": [
+        {
+          "spot": "Top-Key-L",
+          "decisions": [
+            {
+              "readout": 36,
+              "first_command": 44,
+              "queue_ms": 0.061645,
+              "compute_ms": 0.467085,
+              "remaining_ms": 15.356055999999999
+            },
+            {
+              "readout": 52,
+              "first_command": 60,
+              "queue_ms": 0.68884,
+              "compute_ms": 0.8272889999999999,
+              "remaining_ms": 14.322852999999999
+            },
+            {
+              "readout": 132,
+              "first_command": 140,
+              "queue_ms": 0.067145,
+              "compute_ms": 1.3101639999999999,
+              "remaining_ms": 14.482717
+            },
+            {
+              "readout": 212,
+              "first_command": 220,
+              "queue_ms": 0.286165,
+              "compute_ms": 3.944607,
+              "remaining_ms": 11.607859
+            }
+          ],
+          "command_sha256": "600b769231d6a6467e29fc4f97b00de36243f818f243b1500e69e7e0368ef482",
+          "state_sha256": "8c128036a30dbd1032beb6775f29db869c03ceaa3102cdd152a2349682ba1da2"
+        }
+      ]
+    }
+  }
+}

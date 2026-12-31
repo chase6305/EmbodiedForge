@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file:; media-src 'self' file:">
+<title>G1 投篮手势 · 逐帧对照</title>
+<style>
+:root{color-scheme:dark;--bg:#08131f;--panel:#0e2030;--stroke:#253b4b;--mint:#63edcd;--gold:#ffc36c;--dim:#a7bed0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f1f7ff;font:15px/1.65 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{margin:0 auto 4em;width:min(1420px,94vw)}
+header,.row,nav,.actions,.timeline,footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}header{padding:14px 0;border-bottom:1px solid var(--stroke)}
+header strong{font-size:19px;letter-spacing:-.4px}header i{color:var(--mint);margin-right:9px}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,2.1vw,32px);line-height:1.2}
+h2{font-size:18px}p,small,footer{color:var(--dim)}
+.heading{margin:18px 0 15px}a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;padding:7px 12px;background:#142c40;color:#e9f6ff;border:1px solid var(--stroke);border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--mint)}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold)}
+button[aria-pressed=true],#play{background:var(--mint);color:#04231b;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,24%);gap:16px}
+.player,.panel{background:var(--panel);border:1px solid var(--stroke);border-radius:15px;overflow:hidden}
+video,img{display:block;width:100%;height:auto}video{aspect-ratio:16/9;background:#071523}
+.timeline{padding:12px 16px;border-top:1px solid var(--stroke)}
+input{flex:1;min-width:60px;accent-color:var(--mint);cursor:pointer}
+output{width:85px;text-align:right;font:600 17px monospace}
+aside{display:flex;flex-direction:column;gap:14px}
+.panel{padding:18px}
+.actions{margin:12px 0}.actions button{flex-grow:1}
+p{font-size:14px}
+.clock{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:6px 4px;align-items:baseline;margin:8px 0}
+.clock b,.clock span:not(:nth-child(3n+1)){text-align:right}.clock span{color:var(--dim);font-size:14px}
+.clock b{font:600 16px/2 ui-monospace,monospace}.mint{color:var(--mint)}.gold{color:var(--gold)}
+#phase{font-size:16px;color:var(--mint);line-height:1.6}footer{font-size:14px;margin-top:18px}
+#all{margin-top:16px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+.metrics div{display:flex;flex-direction:column;gap:3px}.metrics strong{font-size:clamp(18px,1.7vw,26px);color:var(--mint)}
+.metrics span{color:var(--dim);font-size:14px}summary{cursor:pointer}
+[hidden]{display:none!important}
+@media(max-width:1080px){.grid{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr}.panel{padding:14px}}
+@media(max-width:650px){nav{width:100%}nav button{flex:1;padding:7px 2px}button{font-size:14px}.heading{margin:12px 0}aside{display:flex;gap:10px}.grid{gap:10px}.timeline{padding:10px;gap:6px}.timeline button{padding:7px 11px}.timeline input{order:-1;flex-basis:100%}output{margin-left:auto}.metrics{grid-template-columns:repeat(2,1fr);gap:14px 6px}.panel{border-radius:12px}header strong{font-size:16px}p{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header><strong><i>///</i>EmbodiedForge</strong><small id="label"></small></header>
+<div class="row heading">
+  <h1>G1 投篮手势 · 逐帧对照</h1>
+  <nav id="views" aria-label="切换视角"></nav>
+</div>
+<div class="grid">
+  <section class="player">
+    <video id="clip" muted playsinline preload="auto" aria-label="旧版双手推送与新版右手投篮慢放对照"></video>
+    <img id="still" alt="当前角度静帧" hidden>
+    <div class="timeline">
+      <button id="play">播放</button>
+      <button id="back" aria-label="上一帧">−2 ms</button>
+      <button id="next" aria-label="下一帧">+2 ms</button>
+      <input id="seek" type="range" aria-label="相对离手时间">
+      <output id="time"></output>
+    </div>
+  </section>
+  <aside>
+    <section class="panel">
+      <h2>关键时刻</h2>
+      <div class="actions" id="marks"></div>
+      <p id="phase"></p>
+      <p>两次投篮按最后一只手离球的时刻对齐。每帧对应 2 毫秒仿真，连续播放为 0.1 倍速。切换视角保留时刻。</p>
+    </section>
+    <section class="panel">
+      <h2>手与球的法向接触力</h2>
+      <div class="clock" id="forces"></div>
+      <p id="guide"></p>
+      <p>透视图中，绿点是左手，橙点是右手。标记随受力出现。用左右方向键逐帧查看。</p>
+    </section>
+  </aside>
+</div>
+<section class="panel" id="all" hidden>
+  <div class="row"><h2>16 个站位的手部检查</h2><a href="../dashboard/index.html?spot=5&amp;tick=171">打开完整仿真评估 ↗</a></div>
+  <div class="metrics" id="stats"></div>
+  <p id="follow"></p>
+  <p>按单手、单个受力时刻计数。手掌朝向按腕部局部坐标计算。球面间隙由可见手部三角网格测量，正值表示分离，负值表示重叠。手为固定橡胶模型，各手指不能独立弯曲。</p>
+  <details><summary>查看持球、出手和随挥的静帧</summary><img id="poster" alt="上下两排为新旧三阶段对照"></details>
+</section>
+<footer><a id="raw">打开慢放 MP4</a><span>MuJoCo 独立仿真 · 无实体机器人</span><a id="dataFile">查看原始接触数据</a></footer>
+</main>
+<script type="application/json" id="data">__REVIEW__</script>
+<script>
+"use strict";
+const el=k=>document.getElementById(k);
+const {record:d,folder,checks}=JSON.parse(el("data").textContent);
+const v=el("clip"), slider=el("seek"), n=d.frames_per_view, fps=d.fps, period=Math.round(1000*d.sample_seconds);
+const shot=d.throws[1], h=shot.hands, lead=Math.round(h.guide_lead_ms);
+const min=d.first_tick*period, max=min+period*(n-1);
+let view=0, ms=-24, unavailable=false;
+function add(root,tag,text,cls=""){
+  const node=document.createElement(tag);node.textContent=text;node.className=cls;root.append(node);return node;
+}
+function button(root,name,action){
+  const b=add(el(root),"button",name);b.onclick=action;return b;
+}
+const views=d.views.map((name,i)=>button("views",name,()=>seek(ms,i)));
+for(const [t,name] of [[-196,"持球"],[-lead,"左手离球"],[-24,"单手托球"],[0,"出球"],[140,"随挥"]]){
+  button("marks",name,()=>seek(t));
+}
+el("label").textContent=d.spot+"  /  "+(1000/period)+" Hz";
+el("raw").href=folder+"hands.mp4";el("dataFile").href=folder+"contact.json";
+slider.min=min;slider.max=max;slider.step=period;
+for(const name of ["","左手 N","右手 N"])add(el("forces"),"span",name);
+const values=d.throws.map((s,i)=>{
+  add(el("forces"),"span",i?"新版":"旧版");
+  return [add(el("forces"),"b","","mint"),add(el("forces"),"b","","gold")];
+});
+el("guide").textContent="新版左手在 "+Math.round(h.left.last_load_s*1000)+" ms 卸力，右手在 "+Math.round(h.right.last_load_s*1000)+" ms 出球。";
+function show(frame){
+  view=Math.floor(frame/n);
+  const k=frame%n;
+  ms=min+period*k;slider.value=ms;
+  el("time").textContent=(ms>0?"+":"")+ms+" ms";
+  for(const [i,b] of views.entries())b.setAttribute("aria-pressed",i===view);
+  for(const [i,s] of d.throws.entries()){
+    for(let j=0;j<2;j++)values[i][j].textContent=s.normal_force_n[k][j].toFixed(1);
+  }
+  el("phase").textContent=ms< -lead?"新版 · 双手持球":ms<0?"新版 · 右手单独支撑":"新版 · 篮球已离手";
+}
+function seek(t,angle=view){
+  v.pause();
+  if(unavailable){
+    el("still").src=folder+"view-"+(angle+1)+".jpg";
+    t=[-26,136,-114][angle];
+  }
+  const frame=angle*n+Math.round((Math.min(max,Math.max(min,t))-min)/period);
+  show(frame);
+  if(!unavailable&&v.readyState>=1)v.currentTime=(frame+.25)/fps;
+}
+function playback(){
+  if(unavailable)return;
+  if(!v.paused){v.pause();return;}
+  if(ms===max)seek(min);
+  v.play().catch(e=>{if(e.name!=="AbortError")fallback();});
+}
+function sync(){
+  if(v.paused)return;
+  show(Math.min(n*views.length-1,Math.floor(v.currentTime*fps+1e-5)));
+  requestAnimationFrame(sync);
+}
+function fallback(){
+  if(unavailable)return;
+  unavailable=true;v.hidden=true;el("still").hidden=false;
+  for(const node of document.querySelectorAll(".timeline button,#marks button,#seek"))node.disabled=true;
+  seek(ms);
+  el("guide").textContent="浏览器暂时无法解码 MP4。当前显示静帧，可切换视角或打开下方视频。";
+}
+v.addEventListener("loadedmetadata",()=>seek(ms),{once:true});
+v.addEventListener("play",()=>{el("play").textContent="暂停";requestAnimationFrame(sync);});
+v.addEventListener("pause",()=>{el("play").textContent="播放";});
+v.addEventListener("ended",()=>show(n*views.length-1));
+v.addEventListener("error",fallback);
+v.addEventListener("click",playback);
+el("play").onclick=playback;el("back").onclick=()=>seek(ms-period);el("next").onclick=()=>seek(ms+period);
+slider.oninput=()=>seek(+slider.value);
+document.addEventListener("keydown",e=>{
+  if(e.target===slider||!["ArrowLeft","ArrowRight"].includes(e.key))return;
+  e.preventDefault();seek(ms+(e.key==="ArrowRight"?period:-period));
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)v.pause();});
+seek(ms);
+v.poster=folder+"view-1.jpg";v.src=folder+"hands.mp4";
+if(checks){
+  el("all").hidden=false;el("poster").src="compare.jpg";
+  const ratio=s=>(s.left.backside_steps+s.right.backside_steps)+" / "+(s.left.sample_count+s.right.sample_count);
+  const bend=s=>Math.max(s.left.max_bend_deg,s.right.max_bend_deg).toFixed(1)+"°";
+  const gap=s=>Math.max(s.left.signed_max_mm,s.right.signed_max_mm).toFixed(2)+" mm";
+  const delay=s=>s.lead_ms.map(v=>Math.round(v)).join(" 至 ")+" ms";
+  const now=checks[1],axis=now.right.median_finger_elevation_deg_by_ms;
+  if(axis){
+    const count=now.left.unloaded_samples+now.right.unloaded_samples;
+    const overlaps=now.left.unloaded_overlap_steps+now.right.unloaded_overlap_steps;
+    el("follow").textContent="右手指向的仰角中位数从出球时的 "+axis[0].toFixed(1)+"° 降至 200 ms 后的 "+axis[200].toFixed(1)+"°。各手卸力后至出球后 200 ms，共 "+count+" 个样本，其中 "+overlaps+" 个与球体重叠。";
+  }
+  for(const [name,format] of [["手背侧受力",ratio],["腕部最大弯曲",bend],["最大可见间隙",gap],["左手提前量",delay]]){
+    const item=add(el("stats"),"div","");
+    add(item,"span",name);add(item,"strong",format(checks[1]));add(item,"small","旧版　"+format(checks[0]));
+  }
+}
+</script>
+</body>
+</html>

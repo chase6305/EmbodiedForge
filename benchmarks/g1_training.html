@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' file:; img-src 'self' file: data:">
+<title>G1 投篮训练 · EmbodiedForge</title>
+<style>
+:root{--bg:#080f17;--base:#0f1c29;--line:#263949;--hint:#a3b9cb;--mint:#64e9cb;--gold:#ffbb76;--white:#edf6ff}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--white);scroll-behavior:smooth}
+body{margin:0;font:15px/1.6 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,header{width:min(1460px,94vw);margin:auto}
+button,a{font:inherit;color:inherit;background:none;text-decoration:none;border:0;cursor:pointer;padding:0}
+a:hover,button:hover{color:var(--mint)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button:disabled{color:var(--hint);opacity:.53;cursor:default}
+header,.row,nav,.brand,.actions,.tool,.watch{display:flex;align-items:center;gap:14px}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+.row,header,.tool{justify-content:space-between}
+.brand b{font-size:20px;letter-spacing:.2px}
+.brand svg{width:40px}
+.eyebrow,.brand small,.duration,.tag,code{font:12px/1.4 ui-monospace,monospace;letter-spacing:1.3px;color:var(--hint)}
+.brand small{border-left:1px solid var(--line);padding-left:18px}
+nav{font-size:14px;gap:24px}
+.cta,.button{display:inline-flex;justify-content:center;align-items:center;gap:10px;padding:8px 15px;border-radius:8px;font-size:14px;border:1px solid var(--line);font-weight:600}
+.cta{background:var(--mint);border-color:var(--mint);color:#082720}
+.cta:hover{color:#081d1a;background:#a2f7e2}
+.intro{margin:24px 0 19px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,2.9vw,43px);letter-spacing:1px;line-height:1.3}
+h2{font-size:24px;letter-spacing:.5px}
+.eyebrow{color:var(--mint);font-size:12px;margin-bottom:6px;font-weight:700}
+.hint,p{color:var(--hint)}
+.intro p{margin-top:8px}
+.watch{gap:10px;align-self:flex-end}
+.watch a{color:var(--mint)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 326px;gap:20px;align-items:start}
+.stage,aside,.block{border-radius:15px;overflow:hidden;border:1px solid var(--line);background:var(--base)}
+video{display:block;width:100%;aspect-ratio:16/9;background:#02070e;object-fit:contain}
+.tool{padding:10px 17px;font-size:13px;border-top:1px solid var(--line)}
+.tool b{font-size:16px}
+.tool a{color:var(--mint);white-space:nowrap}
+.actions{gap:6px}
+.actions button{border:1px solid var(--line);padding:4px 12px;border-radius:6px;font-size:13px}
+#clock{font-family:monospace;font-size:14px;min-width:65px;text-align:center}
+#marks,.switches,.links{display:flex;flex-wrap:wrap;gap:8px}
+#marks{padding:3px 17px 13px}
+#marks button,.switches button{border-radius:6px;background:#162939;padding:6px 10px;font-size:13px}
+#marks button span{font:12px monospace;color:var(--mint);margin-right:6px}
+#marks button:hover,#marks [aria-current=true],.switches [aria-pressed=true]{background:#18443f;color:var(--mint)}
+#note{padding:0 18px 16px;font-size:14px}
+aside{padding:15px 12px 11px}
+aside>.row{padding:0 5px 11px;font-size:16px}
+#playlist{display:grid;gap:5px;max-height:clamp(360px,34vw,590px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#365663 var(--base)}
+#playlist button{display:flex;gap:12px;align-items:center;padding:9px 8px;text-align:left;border:1px solid transparent;border-radius:9px}
+#playlist button:hover{background:#162738}
+#playlist [aria-pressed=true]{border-color:#2d7269;background:#113631;color:var(--mint)}
+#playlist img{width:38%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;min-width:0}
+.duration{display:block;font-size:12px;letter-spacing:.2px;margin-top:4px}
+.viewer{margin-top:13px;border-top:1px solid var(--line);padding:12px 5px 3px}
+.viewer a{display:flex;justify-content:space-between;padding:5px 0;font-size:14px}
+.viewer span{color:var(--mint)}
+.block{margin:26px 0;padding:24px}
+.block .row{flex-wrap:wrap}
+.block>p{font-size:14px;margin-top:6px}
+#bars{display:flex;gap:clamp(3px,.9vw,16px);height:140px;margin:20px 0 15px;overflow-x:auto}
+#bars button{position:relative;flex:1;min-width:38px;text-align:center;background:#132737;border-radius:5px;overflow:hidden}
+#bars .fill{position:absolute;left:0;right:0;bottom:28px;height:var(--h);background:#286b65;border-top:3px solid var(--mint)}
+#bars b,#bars i{position:absolute;left:0;right:0;font:14px ui-monospace,monospace}
+#bars i{bottom:6px;color:var(--hint);font-size:12px}
+#bars b{bottom:calc(var(--h) + 34px)}
+#bars button[data-loss] .fill{border-color:var(--gold);background:#734d30}
+#bars button:hover,#bars [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--mint);background:#1d3947}
+#detail{display:flex;gap:14px;justify-content:space-between;align-items:center;padding-top:13px;border-top:1px solid var(--line)}
+#detail p{margin-top:3px;font-size:14px}
+#jump{display:flex;gap:8px;flex-wrap:wrap}
+#jump .button{color:var(--mint);background:#172b35}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin:24px 0 18px}
+.stat{border-left:2px solid var(--line);padding-left:18px;font-size:14px;color:var(--hint)}
+.stat strong{display:block;color:var(--mint);font-size:clamp(20px,2vw,30px);font-weight:600;margin:4px 0}
+.stat em{color:var(--gold);font-style:normal}
+#bars [aria-pressed=true]::after{content:"";position:absolute;inset:0;border:2px solid var(--mint);border-radius:inherit}
+footer{border-top:1px solid var(--line);padding:21px 0 39px;color:var(--hint);font-size:13px}
+.links{margin:12px 0;gap:12px 22px;color:var(--mint)}
+[hidden]{display:none!important}
+@media(max-width:1180px){.grid{grid-template-columns:minmax(0,1fr) 264px;gap:12px}
+#playlist button{padding:6px 4px;gap:8px;font-size:14px}#playlist img{width:33%}.tool .actions{gap:3px}.tool{gap:6px;flex-wrap:wrap}
+.brand small{display:none}.stats{gap:10px}.stat{padding-left:12px}}
+@media(max-width:900px){.grid{display:block}aside{margin-top:14px}#playlist{max-height:368px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#playlist img{width:31%}.row{flex-wrap:wrap}#detail{align-items:start;flex-direction:column}
+.intro{margin:15px 0}.watch{display:none}.block{padding:16px;margin:16px 0}.stats{grid-template-columns:repeat(2,1fr);gap:20px}
+header{padding:13px 0}nav{gap:16px}nav a:first-child{display:none}.intro p{font-size:13px}h2{font-size:21px}#bars{padding:0 3px 4px}}
+@media(max-width:570px){.brand b{font-size:15px}.brand svg{width:27px}.brand{gap:5px}nav{gap:10px;font-size:12px}nav a:nth-child(2){display:none}.cta{padding:6px 10px;font-size:13px}
+#playlist button{font-size:13px;gap:6px}.duration{font-size:11px}#playlist img{width:34%}
+.tool{padding:9px 12px}.tool b{font-size:15px}.tool .actions{order:3;width:100%;justify-content:space-between}#marks{padding:5px 12px 11px;gap:6px}#note{padding:0 12px 11px;font-size:13px}
+#marks button,.switches button{font-size:12px;padding:5px 7px}.switches{gap:5px}.stat{font-size:13px;padding-left:8px}.button{font-size:13px;padding:7px 10px}
+#bars{gap:3px;padding:0 0 7px;scrollbar-color:#365663 var(--base);scrollbar-width:thin}#bars button{min-width:33px;border-radius:3px}#bars b,#bars i{font-size:11px}.block .row{gap:8px}.stats{gap:13px 6px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 44 44" fill="none" stroke="var(--mint)" stroke-width="1.9" aria-hidden="true">
+      <circle cx="22" cy="22" r="19"/>
+      <path d="M7 33Q15 15 38 13M13 39Q19 23 41 21M4 19Q18 20 25 4M24 41Q25 32 39 29"/>
+      <circle cx="30" cy="9" r="4" fill="var(--gold)" stroke="var(--bg)"/>
+    </svg>
+    <b>EmbodiedForge</b><small>G1 &nbsp; / &nbsp; MOTION LAB</small>
+  </div>
+  <nav><a href="#history">训练过程</a><a href="#results">随机测试</a><a href="grip/inspect/index.html" id="inspect" class="cta">三维手部对照 ↗</a></nav>
+</header>
+<main>
+  <div class="row intro">
+    <div>
+      <div class="eyebrow">APG &nbsp; / &nbsp; MUJOCO &nbsp; / &nbsp; ONNX</div>
+      <h1>G1 投篮训练</h1>
+      <p>逐帧看双手接球、双指推球和左手离球。点选训练快照，比较受力与落点。</p>
+    </div>
+    <div class="watch"><span class="hint">500 Hz 仿真</span> · <span class="hint">50 帧 / 秒</span> · <a href="#package">离线仿真包 ↓</a></div>
+  </div>
+  <div class="grid" id="watch">
+    <section class="stage">
+      <video controls playsinline preload="metadata" id="video" aria-label="G1 投篮仿真回放"></video>
+      <div class="tool">
+        <b id="title"></b>
+        <div class="actions">
+          <button id="back" title="上一视频帧">‹ 上一帧</button><output id="clock">0.00 s</output><button id="next" title="下一视频帧">下一帧 ›</button>
+          <button id="speed" title="视频播放倍率">1×</button>
+        </div>
+        <a id="mp4">打开 MP4 ↗</a>
+      </div>
+      <div id="marks" aria-label="关键画面"></div>
+      <p id="note"></p>
+    </section>
+    <aside>
+      <div class="row"><b>回放列表</b><span class="tag" id="filmcount"></span></div>
+      <div id="playlist"></div>
+      <div class="viewer">
+        <a id="plantview" hidden>支撑训练 3D 回放 <span>↗</span></a>
+        <a id="powerview" hidden>双臂版 3D 回放 <span>↗</span></a>
+        <a id="readyview" hidden>接球与托球对照 <span>↗</span></a>
+        <a id="steadyview" hidden>远投脚底受力对照 <span>↗</span></a>
+        <a id="surfaceview" hidden>指尖碰撞体与重训 <span>↗</span></a>
+        <a id="guideview" hidden>左手离球对照 <span>↗</span></a>
+        <a id="balanceview" hidden>第 119 号脚底受力 <span>↗</span></a>
+        <a id="releaseview" hidden>三版出手对照 <span>↗</span></a>
+        <a href="push/inspect/index.html">旋转查看训练快照 <span>↗</span></a>
+        <a href="grip/inspect/index.html">对比两版手指接触 <span>↗</span></a>
+        <a href="grip/support/index.html">对比双脚支撑 <span>↗</span></a>
+      </div>
+    </aside>
+  </div>
+  <section class="block" id="history">
+    <div class="row">
+      <div><div class="eyebrow">01 &nbsp; / &nbsp; TRAINING</div><h2 id="charttitle">双指训练的 19 份快照</h2></div>
+      <div id="stages" class="switches" aria-label="选择训练阶段"></div>
+      <a class="button" id="traininglog" href="push/progress/progress.json">查看全部记录 ↗</a>
+    </div>
+    <p id="chartnote"></p>
+    <div id="bars" aria-label="按保存顺序查看训练快照"></div>
+    <div id="detail">
+      <div aria-live="polite"><b id="phase"></b><p id="stats"></p></div>
+      <div id="jump"></div>
+    </div>
+  </section>
+  <section class="block" id="results">
+    <div class="row">
+      <div><div class="eyebrow">02 &nbsp; / &nbsp; PAIRED TRIALS</div><h2>随机投篮对照</h2></div>
+      <div id="cohorts" class="switches" aria-label="选择对照组"></div>
+      <div id="distances" class="switches" aria-label="选择距离范围"></div>
+    </div>
+    <p id="legend"></p>
+    <div class="stats" id="metrics" aria-live="polite"></div>
+    <p id="worst"></p>
+    <p id="contactstat"></p>
+    <p id="raystat" hidden></p>
+    <p id="openingstat" hidden></p>
+    <p id="phasestat" hidden></p>
+    <p>食指和中指各自承力达到 0.1 N 计为共同承力，观察窗口为实际离手前的 60 毫秒。每对样本共享球、摆放偏差、驱动参数、关节噪声和延迟。</p>
+    <div class="links">
+      <a id="summary" href="grip/holdout/summary.json">随机测试汇总 ↗</a><a id="cases" href="grip/holdout/pairs.jsonl" download>逐球数据 ↓</a>
+      <a id="gaps" href="grip/points/summary.json">接触间隙 ↗</a><a id="contacts" href="grip/points/points.csv" download>接触点明细 ↓</a>
+      <a id="openingfile" hidden href="settle/approach/summary.json">三种起步方式 ↗</a>
+      <a id="posefile" hidden href="settle/fit/run.json">接球初姿校准 ↗</a>
+      <a id="priorrays" hidden>旧版逐指测量 ↗</a>
+      <a id="phasefile" hidden>分阶段间隙 ↗</a><a id="fitfile" hidden>指尖几何校准 ↗</a>
+      <a id="latency" href="grip/latency.json">运行耗时 ↗</a><a id="loadsmt" hidden>同核并行耗时 ↗</a>
+      <a id="actor" download>本组 ONNX ↓</a><a id="actorinfo">策略接口 ↗</a>
+    </div>
+  </section>
+  <footer id="package">
+    <div class="row"><b>G1 离线仿真 · Linux x86_64 / Python 3.12</b><a id="download" class="cta" download>下载仿真包 ↓</a></div>
+    <div class="links"><a id="offline" href="grip/offline.md">运行说明</a><a id="digest">压缩包校验值</a>
+      <a id="weights" href="grip/deploy/policy.onnx" download>ONNX 权重 ↓</a><a id="contract" href="grip/deploy/manifest.json">接口说明 ↗</a>
+      <a href="notices/NOTICE.txt">模型来源 ↗</a></div>
+    <p>G1 使用固定橡胶手，手指没有独立驱动。接球版起步时球与双手分离，由重力带动落入手中。仿真的软接触允许毫米级重叠，尚未上真机。</p>
+  </footer>
+</main>
+<script>
+"use strict";
+const data=__G1_DATA__;
+const $=id=>document.getElementById(id);
+const video=$("video");
+const groups=[
+  ["push","双指训练","grip/holdout","从单指推球到双指共同承力。"],
+  ["release","减力与校准","release/blind","从双指推球到降低单指峰值，并校准过圈偏差。"],
+  ["guide","左手撤离","guide/blind","对照减力版和重新校准左手撤离的版本。"],
+  ["balance","近投支撑","balance/post","沿用左手撤离组的相同样本，仅调整球离手后的腿部支撑。"],
+  ["surface","指尖重训","surface/blind","双方使用内收后的指尖碰撞体。对照直接迁移的权重和重新训练的权重。"],
+  ["geometry","手球接触","steady/geometry","对照原碰撞体和内收后重训、再调整腿部的托球策略。"],
+  ["slow","慢响应","steady/slow","远投 3.02 至 3.20 米。对照腿部微调前后较慢的手臂驱动响应。"],
+  ["fast","快响应","steady/fast","远投 3.02 至 3.20 米。对照腿部微调前后较快的手臂驱动响应。"],
+  ["steady","托球复测","steady/holdout","从托球起步。两版有相同的指尖碰撞体和出手动作，复测腿部微调。"],
+  ["settle","接球重训","settle/matched","两版都从球与手分离开始。比较直接沿用托球权重和重新训练出手控制后的表现。"],
+  ["catch","接球与出手","catch/matched","在接球重训的基础上调整右手发力，再校准过圈偏差。"],
+  ["ready_slow","接球慢响应","ready/slow","接球后远投，手臂响应偏慢。只调整球离手后的腿部支撑。"],
+  ["ready_fast","接球快响应","ready/fast","接球后远投，手臂响应偏快。只调整球离手后的腿部支撑。"],
+  ["ready","接球复测","ready/holdout","比较调整腿部支撑前后的接球投篮。两版采用相同的接球和出手动作。"],
+  ["wrist","右腕出力","wrist/holdout","调整右腕出力前后采用相同的接球动作。这里汇总随机扰动试验，视频另用出力上限为 90% 的单球测试。"],
+  ["aimed","右腕瞄准","aimed/holdout","对照右腕调整后，加入瞄准校正前后的结果。"],
+  ["power_fast","限力快响应","power/reduced-fast","远投。手臂力矩上限为 90%，驱动响应偏快。两版均经过瞄准校正。"],
+  ["power_slow","限力慢响应","power/reduced-slow","远投。手臂力矩上限为 90%，驱动响应偏慢。两版均经过瞄准校正。"],
+  ["power_reduced","限力随机","power/reduced","手臂力矩上限为 90%，随机驱动参数下比较右腕版与双臂版。"],
+  ["power_blind","独立复测","power/blind","更换随机种子，比较右腕版与双臂版。两版均经过瞄准校正。"],
+  ["power_patches","逐指接触","power/patches","旧版从托球起步，双臂版调整了碰撞体和接球姿态并重新训练。"],
+  ["power","双臂训练","power/holdout","比较右腕版与双臂版。两版都用同一组训练条件校正瞄准。"],
+  ["plant_recheck","支撑复测","plant/recheck","重放先前的一组随机投篮，检查近投支撑训练前后脚底载荷。"],
+  ["plant_fast","最终快响应","plant/fast","手臂力矩上限为 90%，快响应远投，比较近投支撑调整前后的表现。"],
+  ["plant_slow","最终慢响应","plant/slow","手臂力矩上限为 90%，慢响应远投，比较近投支撑调整前后的表现。"],
+  ["plant_reduced","最终限力","plant/reduced","随机驱动条件，手臂力矩上限降至 90%。近投支撑修正仅在球离手后生效。"],
+  ["plant","支撑训练","plant/holdout","独立抽样。比较近投支撑调整前后的同一组动作，右侧为最终导出策略。"]
+].filter(([key])=>key==="push"||data[key]);
+const charts=groups.filter(([key])=>key==="push"||data[key].history);
+let active,rate=1,selected=0,stage,cohort=groups.length-1,distance=0;
+function button(label,parent,handler) {
+  const el=document.createElement("button");
+  el.textContent=label;
+  el.addEventListener("click",handler);
+  parent.append(el);
+  return el;
+}
+function flags(parent,idx) {
+  Array.from(parent.children).forEach((c,i)=>c.setAttribute("aria-pressed",String(i===idx)));
+}
+function frame() {
+  return Math.max(0,Math.min(active.frames-1,Math.floor(video.currentTime*active.fps+.001)));
+}
+function follow() {
+  const now=frame();
+  $("clock").value=(now/active.fps).toFixed(2)+" s";
+  Array.from($("marks").children).forEach((el,i)=>{
+    const last=active.marks[i+1]?.[0]??active.frames;
+    el.setAttribute("aria-current",String(now>=active.marks[i][0]&&now<last));
+  });
+  const [track,type]=active.path.split("/");
+  if (active.path==="power/effort" && ["power_fast","power_slow"].includes(groups[cohort][0])) {
+    const id=now>=active.marks[3][0]?"power_slow":"power_fast";
+    const next=groups.findIndex(([k])=>k===id);
+    if(next!==cohort){cohort=next;results(0);}
+  }
+  if (track===stage && (type==="film"||type==="progress"||type==="feet")) {
+    const item=series().filter(t=>t.links[type]<=now).at(-1);
+    if(item&&selected!==item.index) point(item.index);
+    if(!item&&type==="feet"&&selected) point(0);
+  }
+}
+function seek(n) {
+  video.pause();
+  n=Math.min(active.frames-1,Math.max(0,n));
+  // Land just inside a frame rather than on a floating-point boundary.
+  video.currentTime=(n+.15)/active.fps;
+  follow();
+}
+function select(idx,n=null) {
+  video.pause();
+  active=data.films[idx];
+  const folder=active.path.split("/")[0];
+  if (charts.some(([id])=>id===folder)&&stage!==folder) drawChart(folder);
+  const subject=({"surface/section":"geometry","surface/shapes":"geometry","steady/feet":"slow","power/effort":"power_fast","power/section":"power_patches","plant/feet":"plant_recheck"})[active.path]??(folder==="grip"?"push":folder);
+  const group=groups.findIndex(([id])=>id===subject);
+  if(group>=0 && group!==cohort){cohort=group;results(distance);}
+  flags($("playlist"),idx);
+  const chosen=$("playlist").children[idx];
+  const list=$("playlist"),pos=chosen.getBoundingClientRect(),box=list.getBoundingClientRect();
+  if(pos.top<box.top||pos.bottom>box.bottom) list.scrollTop+=pos.top-box.top-(box.height-pos.height)/2;
+  $("title").textContent=active.title;
+  $("note").textContent=active.note;
+  video.poster=active.path+"/poster.jpg";
+  video.src=active.path+"/replay.mp4";
+  video.setAttribute("aria-label",active.title);
+  $("mp4").href=video.src;
+  $("marks").replaceChildren();
+  active.marks.forEach(([k,label])=>{
+    const el=button(label,$("marks"),()=>seek(k));
+    const s=document.createElement("span");
+    s.textContent=(k/active.fps).toFixed(2);
+    el.prepend(s);
+  });
+  video.onloadedmetadata=()=>{
+    video.playbackRate=rate;
+    if(n!==null)seek(n);
+    else if(video.paused && video.currentTime===0)seek(0);
+    else follow();
+  };
+  video.load();
+  $("clock").value="0.00 s";
+  history.replaceState(null,"","#"+active.path.replace("/","-"));
+}
+$("back").onclick=()=>seek(frame()-1);
+$("next").onclick=()=>seek(frame()+1);
+$("speed").onclick=()=>{
+  rate=rate===1 ? 0.5 : rate===0.5 ? 0.25 : 1;
+  video.playbackRate=rate;
+  $("speed").textContent=rate+"×";
+};
+["timeupdate","seeked","pause"].forEach(event=>video.addEventListener(event,follow));
+video.addEventListener("error",()=>{$("note").textContent="无法解码视频。请打开 MP4，或检查视频与本页的相对路径。"});
+data.films.forEach((f,i)=>{
+  const entry=button("",$("playlist"),()=>{
+    select(i);
+    if(window.innerWidth<=900) $("watch").scrollIntoView({block:"start"});
+  });
+  const image=document.createElement("img");
+  image.src=f.path+"/poster.jpg";image.alt="";
+  const label=document.createElement("div"),d=document.createElement("span");
+  d.className="duration";
+  d.textContent=(f.frames/f.fps).toFixed(2)+" s";
+  label.textContent=f.title;
+  label.append(d);entry.append(image,label);
+});
+$("filmcount").textContent=data.films.length+" FILMS";
+
+function series(){return stage==="push"?data.history:data[stage].history;}
+function point(index) {
+  const row=series()[index];
+  selected=index;
+  flags($("bars"),index);
+  const bars=$("bars"),bar=bars.children[index],p=bar.getBoundingClientRect(),q=bars.getBoundingClientRect();
+  if (p.left<q.left||p.right>q.right) bars.scrollLeft+=p.left-q.left-(q.width-p.width)/2;
+  $("phase").textContent="快照 "+String(index).padStart(2,"0")+"   ·   "+row.label+(row.step?"   /   阶段内第 "+row.step+" 步":"");
+  $("stats").textContent="合格空心 "+row.valid+"/16　单指峰值最高 "+row.peak.toFixed(1)+" N　末段共同承力最短 "+row.both+" ms　平均偏差 "+(row.radial*10).toFixed(2)+" mm";
+  if(row.focus) $("stats").textContent+="　左手与球间隙 "+row.focus.gap_mm.toFixed(3)+" mm（"+2*row.focus.tick+" ms）";
+  if(row.wrist) $("stats").textContent+="　另测第 "+row.wrist.sample+" 号远投　右腕需求峰值 "+row.wrist.peak.toFixed(3)+" N·m　限幅 "+row.wrist.clipped+" ms";
+  if(row.feet) $("stats").textContent+="　另测第 "+row.feet.sample+" 号投篮，最低单脚受力 "+row.feet.minimum.toFixed(2)+" N，"+(row.feet.tick*2)+" ms 时右脚 "+row.feet.right.toFixed(2)+" N";
+  $("jump").replaceChildren();
+  for (const [mode,label] of [["film","手部慢放"],["progress","16 点同屏"],["feet","查看脚底受力"]]) {
+    if (row.links[mode]===undefined) continue;
+    const i=data.films.findIndex(f=>f.path===stage+"/"+mode);
+    const target=row.links[mode]+(mode==="film"?(row.wrist?.offset??(row.focus?58:53)):(["surface","catch","aimed","power"].includes(stage)?60:0));
+    button((row.wrist?"查看腕部峰值":label)+" ↑",$("jump"),()=>{
+      select(i,target);
+      $("watch").scrollIntoView({block:"start"});
+    }).className="button";
+  }
+  if(!Object.keys(row.links).length) {
+    const a=document.createElement("a");
+    a.href=row.file;
+    a.className="button";a.textContent="未剪入视频 · 查看权重 ↗";
+    $("jump").append(a);
+  }
+}
+function drawChart(name){
+  stage=name;
+  const release=stage!=="push";
+  const index=charts.findIndex(([id])=>id===name);
+  flags($("stages"),index);
+  $("charttitle").textContent=charts[index][1]+"的 "+series().length+" 份快照";
+  $("chartnote").textContent=stage==="wrist"?"每列为同一组 16 球的平均过圈偏差，单位为毫米。点选快照可查看第 22 号远投的右腕峰值和限幅时长。":(release?"每列为 16 球的平均过圈偏差，单位为毫米。越低表示越接近篮圈中心。":"每列为同一组 16 个投篮点中，空心入篮并通过动作检查的球数。")+"按保存顺序排列，点击可查看受力或对应视频。";
+  const feet=stage==="plant";
+  if(feet)$("chartnote").textContent="每列为第 "+series()[0].feet.sample+" 号投篮全程最低单脚受力，单位为牛顿。高度为零表示至少有一脚短暂失载。点选快照可核对具体数值。";
+  $("traininglog").href=feet?"plant/feet/run.json":stage+"/progress/progress.json";
+  $("bars").replaceChildren();
+  const valueOf=t=>feet?t.feet.minimum:t.radial;
+  const scale=76/Math.max(.01,...series().map(valueOf));
+  series().forEach(t=>{
+  const bar=button("",$("bars"),()=>{video.pause();point(t.index);});
+  bar.title="快照 "+t.index+" · "+t.label+" · "+t.valid+"/16 · "+(10*t.radial).toFixed(2)+" mm";
+  if(feet)bar.title="快照 "+t.index+" · 最低单脚受力 "+t.feet.minimum.toFixed(2)+" N";
+  bar.setAttribute("aria-label",bar.title);
+  bar.style.setProperty("--h",(release?scale*valueOf(t):t.valid*4.4)+"px");
+  if(t.valid<16||(feet&&t.feet.minimum===0))bar.setAttribute("data-loss","");
+  const fill=document.createElement("div"),value=document.createElement("b"),i=document.createElement("i");
+  value.textContent=feet?t.feet.minimum.toFixed(1):release?(10*t.radial).toFixed(1):t.valid;i.textContent=String(t.index).padStart(2,"0");
+  fill.className="fill";bar.append(fill,value,i);
+  });
+  point(0);
+}
+const bins=[["全部",0,Infinity],["2.0–2.4 m",2,2.4],["2.4–2.8 m",2.4,2.8],["2.8–3.2 m",2.8,3.20001]];
+function results(index) {
+  const [key,,trials,description]=groups[cohort];
+  const far=["slow","fast","ready_slow","ready_fast","power_fast","power_slow","plant_fast","plant_slow"].includes(key);
+  const reduced=["power_reduced","power_fast","power_slow"].includes(key);
+  $("distances").hidden=far;
+  if(far)index=0;
+  distance=index;
+  flags($("cohorts"),cohort);
+  flags($("distances"),index);
+  const [,lo,hi]=bins[index];
+  const set=cohort?data[key]:data;
+  const rows=set.pairs.filter(r=>r[0]>=lo&&r[0]<hi);
+  const root=key.startsWith("plant_")?"plant":key.startsWith("power_")?"power":key.startsWith("ready_")?"ready":far||key==="geometry"?"steady":(cohort?key:"grip");
+  const free=["settle","catch","ready","wrist","aimed","power","plant"].includes(root);
+  const mesh=key==="balance"?"guide":root;
+  $("summary").href=trials+"/summary.json";$("cases").href=trials+"/pairs.jsonl";
+  $("contacts").href=mesh+"/points/points.csv";$("gaps").href=mesh+"/points/summary.json";
+  $("latency").hidden=!!cohort&&!data[root]?.latency;
+  const fitted=free||root==="steady"||root==="surface";
+  $("openingfile").hidden=$("posefile").hidden=!free;
+  $("openingstat").hidden=!(index===0&&set.start);
+  if(!$("openingstat").hidden){
+    const s=set.start;
+    $("openingstat").textContent="起步时 "+s.shots_clear_at_reset+" / "+rows.length+" 球与双手分离，双手均不承力。最小手球间隙 "+s.initial_min_gap_mm.toFixed(2)+" 毫米。双手各自在 "+s.first_hand_ms+" 至 "+s.last_hand_ms+" 毫秒间开始承力。接球时发生承力中断的有 "+s.shots_with_breaks+" 球。";
+  }
+  $("raystat").hidden=!(index===0&&set.rays);
+  $("priorrays").hidden=!(index===0&&set.priorRays);
+  if(!$("raystat").hidden) {
+    const part=s=>s.positive.toLocaleString("zh-CN")+" / "+s.samples.toLocaleString("zh-CN");
+    const prior=set.priorRays?"旧版 "+part(set.priorRays)+"，":"";
+    $("raystat").textContent="承力时沿接触法向仍有空隙的采样数，"+prior+"新版 "+part(set.rays)+"。每个碰撞体单独计数，同一只手可同时有多个受力点。";
+    if(set.priorRays)$("priorrays").href=set.priorRayFile;
+  }
+  $("fitfile").hidden=!fitted;
+  if(fitted)$("fitfile").href="surface/fit/run.json";
+  $("phasestat").hidden=$("phasefile").hidden=!(index===0&&set.phases);
+  if(!$("phasefile").hidden){
+    const depth=k=>Math.abs(set.phases[k].minimum.mm).toFixed(2);
+    const initial=set.phases.initial?"初始摆球 "+depth("initial")+" 毫米，静止托球 ":"接球 ";
+    $("phasestat").textContent="新版承力时的最大重叠量，"+initial+depth("settle")+" 毫米，抬球 "+depth("lift")+" 毫米，出手 "+depth("throw")+" 毫米。按实际电机延迟划分阶段。";
+    $("phasefile").href=set.phaseFile;
+  }
+  $("latency").href=root+"/latency.json";
+  $("loadsmt").hidden=root!=="steady";
+  if(root==="steady")$("loadsmt").href="steady/latency-smt.json";
+  $("actor").href=root+"/deploy/policy.onnx";$("actorinfo").href=root+"/deploy/manifest.json";
+  $("legend").textContent=rows.length+" 组配对仿真。"+description+"橙色为调整前，绿色为调整后。";
+  if(set.stance && index===0) $("legend").textContent+="已逐步核对 "+set.stance.verified+" 组受力与轨迹，手部受力一致。";
+  const sum=j=>rows.reduce((s,r)=>s+r[j],0);
+  const avg=j=>sum(j)/rows.length;
+  const top=j=>Math.max(...rows.map(r=>r[j]));
+  $("metrics").replaceChildren();
+  const min=j=>Math.min(...rows.map(r=>r[j]));
+  for (const [label,column,display,step=4] of [
+    ["空心且动作合格",1,j=>sum(j)+" / "+rows.length],
+    reduced?["触发限幅的球数",11,j=>sum(j)+" / "+rows.length,1]:
+    ["wrist","aimed","power"].includes(key)?["各关节最高力矩需求",15,j=>(100*top(j)).toFixed(2)+"%",1]:
+    (key==="balance"||far||key==="steady"||key==="ready"||root==="plant")?["两脚最低受力",9,j=>min(j).toFixed(2)+" N",1]:["右手单指峰值均值",2,j=>avg(j).toFixed(2)+" N"],
+    ["双指共同承力均值",3,j=>avg(j).toFixed(1)+" ms"],
+    ["球心过圈平均偏差",4,j=>avg(j).toFixed(3)+" cm"]]) {
+    const cell=document.createElement("div"),a=document.createElement("strong"),b=document.createElement("em");
+    cell.className="stat";cell.textContent=label;a.textContent=display(column+step);b.textContent="原先 "+display(column);
+    cell.append(a,b);$("metrics").append(cell);
+  }
+  $("contactstat").textContent=rows[0]?.length>=15?
+    "手部承力时，手模与球仍分离的采样数由 "+sum(11)+" / "+sum(12)+" 变为 "+sum(13)+" / "+sum(14)+"。两只手分别按 2 毫秒采样。":
+    "整组投篮中，双脚最低受力从 "+min(9).toFixed(2)+" N 变为 "+min(10).toFixed(2)+" N。";
+  $("worst").textContent="最大过圈偏差从 "+top(4).toFixed(2)+" cm 变为 "+top(8).toFixed(2)+" cm。新版右手单指峰值最高 "+top(6).toFixed(2)+" N，双指共同承力最短 "+Math.min(...rows.map(r=>r[7]))+" ms。";
+}
+bins.forEach(([label],i)=>button(label,$("distances"),()=>results(i)));
+if(data.release){
+  for(const [key,label] of charts){
+    button(label,$("stages"),()=>{video.pause();drawChart(key);});
+  }
+  groups.forEach(([key,label],i)=>{
+    button(label,$("cohorts"),()=>{cohort=i;results(distance);});
+    const link=$(key+"view");
+    if(!i||!link)return;
+    link.hidden=false;
+    const legs=key==="balance"||key==="steady"||key==="plant";
+    link.href=key+(legs?"/support":"/inspect")+"/index.html";
+    if(!legs)$("inspect").href=link.href;
+  });
+}
+const latest=groups.map(([key])=>key).reverse().find(k=>data[k]?.package);
+const bundle=latest?data[latest].package:data.package;
+if(latest==="steady")$("download").textContent="下载托球仿真包 ↓";
+if(["ready","wrist","aimed","power","plant"].includes(latest))$("download").textContent="下载接球仿真包 ↓";
+if(latest==="plant")$("download").textContent="下载最终仿真包 ↓";
+$("download").href=bundle;
+$("digest").href=bundle+".sha256";
+if(latest){
+  $("offline").href=latest+"/offline.md";
+  $("weights").href=latest+"/deploy/policy.onnx";
+  $("contract").href=latest+"/deploy/manifest.json";
+} else if(data.release) {
+  $("download").textContent="下载双指版仿真包 ↓";
+  $("weights").textContent="双指版 ONNX 权重 ↓";
+}
+drawChart(charts.at(-1)[0]);results(0);
+const first=data.films.findIndex(f=>"#"+f.path.replace("/","-")===location.hash);
+select(first>=0?first:0);
+</script>
+</body>
+</html>

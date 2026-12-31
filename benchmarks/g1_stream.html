@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>逐球检查 · G1 投篮</title>
+<style>
+*{box-sizing:border-box}body{background:#081222;color:#ecf5ff;max-width:1120px;margin:0 auto;padding:38px 26px;font:16px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+h1{margin:8px 0;font-size:clamp(25px,4vw,36px)}h2{font-size:20px;margin:0 0 6px}p{margin:5px 0 16px;color:#b7c7da;font-size:14px}small{font:13px ui-monospace,monospace;color:#76ead2;letter-spacing:.05em}
+form,.score,main,.grid{display:grid;gap:12px}form{grid-template-columns:2fr 1fr 1fr;margin:20px 0}label{font-size:14px;color:#b7c7da;min-width:0}
+select,button{font:inherit;background:#11233a;border:1px solid #2b425d;color:#f3faff;border-radius:7px;padding:10px;cursor:pointer}select{width:100%;margin-top:4px;min-height:44px}button:hover{background:#1e3857}button:focus-visible,select:focus-visible{outline:2px solid #ffd292;outline-offset:2px}
+.score{grid-template-columns:repeat(5,1fr);margin-bottom:24px}.score div,article{padding:15px 18px;background:#102139;border-radius:12px}b{font-size:22px;color:#76ead2;display:block}span{font-size:13px;color:#b6cadd}.score .warn b,.alert{color:#ffc18a}
+main{grid-template-columns:1.5fr 1fr;gap:22px}#rows{max-height:432px;overflow:auto;display:flex;flex-direction:column;gap:5px;padding:4px}#rows button{text-align:left;display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr;align-items:center;font-size:14px}
+#rows button[aria-pressed=true]{border-color:#79e8d2;background:#14404c}#rows em{font-style:normal;color:#ffbf8d}#rows strong{color:#79ead4;font-weight:500}article{overflow-wrap:anywhere;align-self:start}article p{margin-bottom:7px}.grid{grid-template-columns:1fr 1fr;margin:18px 0 6px}.grid div{font-size:15px;border-bottom:1px solid #28415a;padding-bottom:8px}.grid span{display:block;margin-bottom:4px}
+.peer{display:block;width:100%;text-align:left;margin-top:8px;color:#7ce9d1;background:transparent;font-size:14px}footer{border-top:1px solid #20344e;margin-top:28px;padding-top:15px}
+.lookup{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;font-size:14px}
+#number{background:#102139;color:#fff;border:1px solid #426182;border-radius:7px;padding:9px 10px;font:inherit;width:7em}
+#number:focus-visible{outline:2px solid #ffd292}#notice{color:#ffc18a;font-size:14px}
+.pose{border-collapse:collapse;font-size:14px;width:100%;text-align:right;margin:12px 0}.pose th{font-weight:500;color:#b6cadd}.pose th,.pose td{padding:5px 0;border-bottom:1px solid #28415a}.pose th:first-child{text-align:left}
+@media(max-width:810px){body{padding:20px 15px}form{grid-template-columns:1fr 1fr}form label:first-child{grid-column:1/-1}main{grid-template-columns:1fr;gap:14px}#rows{max-height:221px}.score{gap:6px}.score div{padding:10px}b{font-size:18px}.score span{font-size:12px}}
+@media(max-width:530px){.score{grid-template-columns:repeat(3,1fr)}.score div:first-child{grid-column:span 2}#rows button{font-size:12px;padding:10px 6px}#rows span{font-size:12px}article{padding:14px}#rows{max-height:162px}select{padding-inline:5px}}
+</style></head>
+<body>
+<small>EMBODIEDFORGE　/　G1　·　SIMULATION</small>
+<h1>逐球检查</h1>
+<p>每球跟踪 4.6 秒。选择一条记录，查看双手卸力、腕部角度和电机负荷。同一工况下，相同编号的各组反馈共用起点和关节测量噪声。</p>
+<form>
+<label>工况<select id="group"></select></label>
+<label>反馈方式<select id="mode"></select></label>
+<label>筛选记录<select id="filter">
+ <option value="issue">投失或异常</option><option value="miss">投失</option>
+ <option value="sat">力矩饱和</option><option value="speed">关节超速</option>
+ <option value="foot">脚底失去支撑</option><option value="impact">回弹碰到机体</option>
+ <option value="hands">持球时双手短暂卸力</option><option value="slip">脚底滑移超限</option>
+ <option value="rim">触框</option><option value="fallback">掉帧后改用关节</option>
+ <option value="rejected">持球期停用相机</option><option value="tracking">启用四次跟踪</option>
+ <option value="bearing">启用朝向修正</option><option value="plan">预测力矩触发调整</option>
+ <option value="range">远投补偿</option><option value="roll">单独限制腕部滚转</option>
+ <option value="spin">启用后旋控制</option><option value="jitter">高噪声修正</option>
+ <option value="near">中近投偏轴修正</option>
+ <option value="reach">负向偏轴远投修正</option>
+ <option value="other">命中但非有效空心</option><option value="all">全部</option>
+</select></label>
+</form>
+<div class="score" id="summary" aria-live="polite"></div>
+<main><section><h2 id="count"></h2><p id="note"></p>
+<form class="lookup" id="lookup"><label for="number">按球号跳转</label>
+<input id="number" inputmode="numeric" placeholder="如 0207" pattern="[0-9]+" maxlength="10" required>
+<button type="submit">查看</button><span id="notice" role="status"></span></form>
+<div id="rows"></div></section><article id="detail" aria-live="polite"></article></main>
+<footer><p>上方总数按工况和反馈方式统计。列表筛选不改变总数，一球可包含多种异常。有效空心要求命中、未触框或触板、过框净距下界为正，且动作检查通过。回弹碰到机体会令回稳检查失败，已发生的命中仍计入。饱和单独记录。负荷是限幅前的最大力矩需求占上限的比例。</p><p>联合反馈使用带延迟的相机包和关节角，纯关节反馈无需球位。测量噪声分别用关节角和球位的标准差表示。不同工况可能复用相同种子的初态。球网接触时间仅在启用物理球网时可用。仅限仿真。</p></footer>
+<script>
+const runs=__STREAM_RECORDS__;
+const get=id=>document.getElementById(id), group=get('group'), mode=get('mode'), filter=get('filter');
+function add(parent,tag,text,cls=''){const node=document.createElement(tag);node.textContent=text;node.className=cls;parent.append(node);return node;}
+const court=r=>({original:'原场地',bounce:'弹性地面',arena:'弹性地面＋球网',net:'原地面＋球网',tight:'弹性地面＋窄网','tight-net':'原地面＋窄网'})[r.court]||r.court;
+const loss=r=>(r.loss?' · 随机丢包 '+(r.loss*100).toFixed(1)+'%':'')+(r.cut!==null?' · '+2*r.cut+' ms 断流':'');
+const yaw=r=>{
+ const distance=r.distance[0]===2&&r.distance[1]===3.2?'':' · '+r.distance.join('–')+' m';
+ const sign={both:'',positive:'正向',negative:'负向'}[r.direction];
+ if(!sign&&r.yaw[0]===0&&r.yaw[1]===1.35)return distance;
+ return distance+' · '+sign+'偏转 '+(r.yaw[0]===r.yaw[1]?r.yaw[0]:r.yaw.join('–'))+'°';
+};
+const plant=r=>({nominal:'标称',midpoint:'中间参数',ball:'球参数扰动',drives:'驱动扰动',derated:'降额'})[r.plant]||r.plant;
+const scenario=r=>plant(r)+(r.placement!==1?' · 放球误差 ×'+r.placement:'')+' · '+court(r)+yaw(r);
+runs.forEach((r,i)=>group.add(new Option(scenario(r)+loss(r)+' · 电机 '+r.delay+' ms · '+r.encoder+' mrad / '+r.camera+' mm · '+r.seed,i)));
+const valid=(s,key)=>({
+ issue:!s.made||s.saturation||!s.stable||!s.valid,miss:!s.made,sat:s.saturation,
+ impact:s.hit,rim:s.rim,fallback:s.fallback!==null,tracking:s.tracking,
+ speed:s.violations.includes('speed_limit'),foot:s.minFoot<=0,
+ hands:s.unloaded>0,slip:s.violations.includes('foot_slip'),
+ rejected:s.rejected,bearing:s.active,plan:s.planPeak>0,other:s.made&&!s.clean,
+ range:s.rangePeak>0,roll:s.roll,spin:s.spin,jitter:s.jitter,near:s.near>0,reach:s.reach,all:true
+})[key];
+const sensor=m=>m==='joints'?'仅关节':m.slice(0,-2)+' Hz',method=s=>sensor(s.mode),result=s=>!s.made?'投失':s.clean?'有效空心':'命中';
+function modes(){
+ const previous=mode.value, options=runs[group.value].modes;
+ mode.replaceChildren(new Option('全部反馈',''));
+ for(const m of options)mode.add(new Option(sensor(m)+(m==='joints'?'':' 联合'),m));
+ mode.value=options.includes(previous)?previous:'';
+}
+function part(k){
+ if(k==='pelvis')return '骨盆';
+ const sides={left:'左',right:'右'},types={ankle_roll_link:'踝',hip_yaw_link:'髋部',hip_pitch_link:'髋部',hip_roll_link:'髋部',knee_link:'膝',wrist_pitch:'腕俯仰',wrist_yaw:'腕偏航',wrist_roll:'腕滚转',elbow:'肘',shoulder_pitch:'肩俯仰',shoulder_roll:'肩滚转',shoulder_yaw:'肩偏航'};
+ const [side,...keys]=k.split('_'),joint=keys.join('_'),name=types[joint]||types[joint.replace(/_link$/,'')];return sides[side]&&name?sides[side]+name:k;
+}
+function describe(s){
+ const panel=get('detail');panel.replaceChildren();
+ if(!s){add(panel,'h2','该筛选条件下没有记录');add(panel,'p','可切换工况或选择全部记录。');return;}
+ add(panel,'small',s.id+'　/　'+method(s));add(panel,'h2',result(s)+' · '+(s.stable?'回稳通过':'回稳未通过'));
+ if(s.hit)add(panel,'p',s.hit[0].toFixed(3)+' 秒回弹碰到'+part(s.hit[1]),'alert');
+ if(s.saturation)add(panel,'p',part(s.motor)+'最长连续饱和 '+s.saturation+' ms','alert');
+ if(!s.valid)add(panel,'p','动作检查未通过 · '+s.violations.join(' / '),'alert');
+ if(s.phase!==null)add(panel,'p',s.received+' 个相机包 · 相位 '+2*s.phase+' ms');
+ if(s.fallback!==null)add(panel,'p','丢失 '+s.lost+' 帧 · 从 '+(2*s.fallback)+' ms 起改用关节反馈');
+ if(s.tracking!==null){
+ const info=[s.tracking?'启用四次跟踪':'常规反馈','持球期关节抖动 '+s.jointRms.toFixed(3)+' mrad'];
+ if(s.packets)info.push('评估 '+s.packets+' 个相机包');
+ if(s.scatter!==null)info.push('球位残差 '+s.scatter.toFixed(2)+' mm');
+ if(s.rejected)info.push('持球期停用相机');
+ add(panel,'p',info.join(' · '));
+ }
+ if(s.active)add(panel,'p','朝向修正 · 最大关节调整 '+(s.bearingPeak*180/Math.PI).toFixed(2)+'° · 应用 '+(s.bearingScale*100).toFixed(1)+'%'+(s.limited?' · 超出训练角度':''));
+ if(s.planPeak>0)add(panel,'p','已根据预测力矩调整关节 · 最大调整 '+(s.planPeak*180/Math.PI).toFixed(2)+'°');
+ if(s.trim)add(panel,'p','离手前瞄准修正 · 前向 '+(100*s.trim[0]).toFixed(2)+' cm · 侧向 '+(100*s.trim[1]).toFixed(2)+' cm');
+ if(s.roll)add(panel,'p','最后修正时单独限制右腕滚转'+(s.holdOffset?' · 持球估计偏移 '+(1000*s.holdOffset).toFixed(3)+' mm':''));
+ if(s.rangePeak>0)add(panel,'p','启动远投补偿 · 最大关节调整 '+(s.rangePeak*180/Math.PI).toFixed(2)+'°');
+ if(s.backspin!==null){
+ const reason={forecast:'预计负荷',tracking:'跟踪模式',dynamics:'动力学偏差',range:'距离',grip:'持球偏差',phase:'动作相位',yaw:'朝向偏差'};
+ const gate=s.spin?'启用后旋控制':s.gate?'沿用基础出手 · '+(reason[s.gate]||s.gate):'基础出手';
+ add(panel,'p',gate+' · 实测后旋 '+s.backspin.toFixed(2)+' rad/s');
+ }
+ if(s.jitter&&s.estimate)add(panel,'p','高噪声修正 · 估计相位 '+s.phaseEstimate+' 步 · 预测偏差 '+s.estimate.map(v=>(100*v).toFixed(2)).join(' / ')+' cm'+(s.near?' · 中近投权重 '+(100*s.near).toFixed(1)+'%':''));
+ if(s.forecast&&s.request!==null)add(panel,'p','负向偏轴远投 · 预测偏差 '+s.forecast.map(v=>(100*v).toFixed(2)).join(' / ')+' cm · 请求补偿 '+(100*s.request).toFixed(1)+'%');
+ const touches=[s.rim?'触框':'',s.board?'触板':''].filter(Boolean);
+ if(s.net)touches.push(s.net[0]===null?'未触网':s.net[0]+'–'+s.net[1]+' ms 触网',s.net[2]?'已离开网底':'未穿过网底');
+ if(touches.length)add(panel,'p',touches.join(' · '));
+ const grid=add(panel,'div','','grid');
+ const loaded=t=>t===null?'未承力':t+' ms';
+ const fields=[['投篮距离',s.range.toFixed(3)+' m'],['站位角',s.angle.toFixed(2)+'°'],['左手卸力',loaded(s.hands[0])],['右手卸力',loaded(s.hands[1])],['护手提前',s.hands.includes(null)?'—':s.hands[1]-s.hands[0]+' ms'],['最大腕部偏角',s.bend.toFixed(2)+'°'],['峰值负荷',s.demand.toFixed(2)+'%'],['峰值时刻',s.peak.toFixed(3)+' s'],['负荷最高关节',part(s.joint)],['末段基座速度',s.rest.toFixed(2)+' mm/s']];
+ if(s.gap)fields.push(['臂与躯干最小间距',s.gap[0].toFixed(2)+' mm'],['间距最小时刻',s.gap[1]+' ms']);
+ fields.push(['朝向偏差',s.yaw.toFixed(2)+'°'],['篮筐测角误差',s.bearingError.toFixed(2)+'°']);
+ fields.push(['电机延迟',s.delay+' ms']);
+ fields.push(['球心最高点',s.arc.toFixed(3)+' m'],['速度占上限',s.speed.toFixed(2)+'%'],['速度占比最高',part(s.fastJoint)],['单脚最小支撑力',s.minFoot.toFixed(1)+' N'],['脚底最大滑移',s.slip.toFixed(2)+' mm'],['持球时双手同时卸力累计',s.unloaded*2+' ms']);
+ if(s.support>0)fields.push(['腿部最大追加调整',(s.support*180/Math.PI).toFixed(2)+'°']);
+ if(s.radius!==null)fields.push(['自由飞行时偏离筐心',s.radius.toFixed(2)+' cm']);
+ if(s.turn)fields.push(['右手接触中心低于腕部',s.turn.below_wrist_ms===null?'250 ms 内未发生':'离手后 '+s.turn.below_wrist_ms+' ms'],['右手接触中心最大下转速度',Math.round(s.turn.peak_downward_deg_s)+'°/s']);
+ for(const [label,value] of fields){const item=add(grid,'div','');add(item,'span',label);item.append(value);}
+ if(Object.keys(s.follow).length){
+ const table=add(panel,'table','','pose'),head=table.insertRow();
+ for(const title of ['离手后','左接触点','右腕','右侧仰角'])add(head,'th',title).scope='col';
+ for(const [ms,[left,right,angle]] of Object.entries(s.follow)){
+ const row=table.insertRow();add(row,'th',ms+' ms').scope='row';
+ for(const value of [left.toFixed(1)+' cm',right.toFixed(1)+' cm',angle.toFixed(1)+'°'])add(row,'td',value);
+ }
+ add(panel,'p','高度从地面量起。两手接触位置取碰撞球中心。右腕到该中心的连线向下时仰角为负。刚性手指轴线与此有偏差。');
+ }
+ const peers=runs[group.value].shots.filter(x=>x.id===s.id&&x.mode!==s.mode);
+ peers.forEach((peer,i)=>{
+ const link=add(panel,'button','同一起点 · '+method(peer)+' · '+result(peer)+' →','peer');if(!i)link.id='peer';
+ link.onclick=()=>{mode.value=peer.mode;filter.value='all';refresh(peer);};
+ });
+}
+function bookmark(shot){
+ const q=new URLSearchParams({group:group.value,mode:mode.value,filter:filter.value});
+ if(shot){q.set('shot',shot.id);if(!mode.value)q.set('feedback',shot.mode);}
+ try{history.replaceState(null,'','#'+q);}catch{}
+}
+function refresh(selected){
+ get('notice').textContent='';
+ const r=runs[group.value],base=r.shots.filter(s=>!mode.value||s.mode===mode.value);
+ const summary=get('summary'),list=get('rows');summary.replaceChildren();list.replaceChildren();
+ for(const [label,key] of [['命中 / 试投','made'],['有效空心','clean'],['通过回稳','stable'],['发生饱和','saturation'],['回弹碰撞','hit']]){
+ const count=base.filter(s=>s[key]).length,cell=add(summary,'div','',count&&['saturation','hit'].includes(key)?'warn':'');
+ add(cell,'span',label);add(cell,'b',count+(key==='made'?' / '+base.length:''));}
+ const shots=base.filter(s=>valid(s,filter.value));
+ get('count').textContent=filter.selectedOptions[0].text+' · '+shots.length+' 球';
+ get('note').textContent=scenario(r)+' · 种子 '+r.seed+' · 电机延迟 '+r.delay+' ms'+(mode.value==='joints'?'':' · 相机延迟 '+r.latency+' ms'+loss(r));
+ let active;
+ function select(b,s){if(active)active.setAttribute('aria-pressed','false');b.setAttribute('aria-pressed','true');active=b;describe(s);bookmark(s);}
+ for(const shot of shots){
+ const b=add(list,'button','');add(b,'span','#'+shot.id.slice(7));add(b,'span',method(shot));add(b,'span',shot.range.toFixed(2)+' m');
+ add(b,shot.hit||shot.saturation||!shot.made?'em':'strong',[result(shot),shot.hit?'碰撞':'',shot.saturation?'饱和':'',shot.rim?'触框':''].filter(Boolean).join(' · '));
+ b.onclick=()=>select(b,shot);if(shot===(selected||shots[0]))select(b,shot);}
+ if(active)list.scrollTop=active.offsetTop-list.firstElementChild.offsetTop;else{describe(null);bookmark(null);}
+}
+group.onchange=()=>{modes();refresh();};mode.onchange=filter.onchange=()=>refresh();
+function locate(id,feedback){
+ const found=runs[group.value].shots.find(s=>s.id===id&&(!feedback||s.mode===feedback));
+ if(found&&!valid(found,filter.value))filter.value='all';
+ return found;
+}
+get('lookup').onsubmit=e=>{
+ e.preventDefault();
+ const entry=locate('stream-'+String(Number(get('number').value)).padStart(4,'0'),mode.value);
+ if(!entry){get('notice').textContent='本工况没有这个球号';return;}
+ refresh(entry);
+};
+function restore(){
+ const params=new URLSearchParams(location.hash.slice(1));
+ function choose(element,name,fallback){
+  const value=params.get(name);
+  element.value=Array.from(element.options).some(o=>o.value===value)?value:fallback;
+ }
+ choose(group,'group','0');modes();choose(mode,'mode','');
+ const issues=runs[group.value].shots.some(s=>(!mode.value||s.mode===mode.value)&&valid(s,'issue'));
+ choose(filter,'filter',issues?'issue':'all');
+ refresh(locate(params.get('shot'),mode.value||params.get('feedback')));
+}
+addEventListener('hashchange',restore);
+restore();
+</script>
+</body></html>

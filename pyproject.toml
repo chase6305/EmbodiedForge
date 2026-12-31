@@ -13,8 +13,18 @@ dependencies = ["numpy>=1.24,<3"]
 [project.optional-dependencies]
 mujoco = ["mujoco>=3.2,<4"]
 mjbatch = ["mjbatch==0.1.0", "mujoco==3.11.0"]
+mjx = ["mujoco==3.11.0", "mujoco-mjx==3.11.0", "jax>=0.6,<0.8"]
+genesis = ["genesis-world==1.7.0", "torch>=2.9,<3"]
 newton = ["newton @ https://github.com/newton-physics/newton/archive/refs/tags/v1.6.0rc1.zip"]
 train = ["torch>=2.2,<3"]
+export = ["torch>=2.7,<3", "onnx>=1.17,<2", "onnxscript>=0.5,<1", "onnxruntime>=1.20,<2"]
+onnx-runtime = ["onnxruntime>=1.20,<2"]
+basketball-runtime = ["mujoco==3.11.0", "onnxruntime>=1.20,<2"]
+basketball = [
+    "mujoco==3.11.0", "torch>=2.7,<3", "casadi>=3.7.2,<4", "scipy>=1.11,<2",
+    "onnx>=1.17,<2", "onnxscript>=0.5,<1", "onnxruntime>=1.20,<2", "pillow>=10",
+    "trimesh>=4,<5",
+]
 light-loco = ["light-loco-parkour @ git+https://github.com/lucidrains/light-loco-parkour.git@963a6ec3b8b42eb29dd6b9dfed34ededd3c64c7b"]
 h1-native = ["mujoco==3.11.0", "mjbatch==0.1.0", "torch>=2.2,<3"]
 go1-native = ["mujoco==3.11.0", "mjbatch==0.1.0", "torch==2.9.0", "mujoco-menagerie==2026.9.0"]
@@ -40,6 +50,7 @@ embodiedforge = "embodiedforge.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
+"embodiedforge.basketball" = ["throw.json", "overhead.json", "cupped.json", "adaptive.json", "relaxed_lift.json", "cradle_lift.json", "inspection.html"]
 "embodiedforge.workflows" = ["LICENSE.*"]
 "embodiedforge.locomotion.microduck" = ["LICENSE", "NOTICE", "UPSTREAM.json", "requirements.txt", "robot/microduck/*.xml", "robot/microduck/assets/*.stl"]
 "embodiedforge.locomotion" = ["*.xml", "LICENSE.*"]
@@ -47,7 +58,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "benchmarks"]
 
 [tool.ruff]
 target-version = "py310"

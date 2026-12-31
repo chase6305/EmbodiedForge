@@ -38,6 +38,23 @@ def _float32_proprio(parts: tuple[Array, ...]) -> Array:
     return np.concatenate(parts, axis=1).astype(np.float32)
 
 
+def planar_reward(position, velocity, previous, target, actions, norm):
+    """Shared NumPy and tensor reward. Event predicates are discrete."""
+    distance = norm(target - position, axis=1)
+    speed = norm(velocity, axis=1)
+    success = (distance < 0.08) & (speed < 0.15)
+    escaped = norm(position, axis=1) > 3
+    progress = norm(target - previous, axis=1) - distance
+    reward = (
+        10 * progress
+        - 0.02 * distance
+        - 0.001 * (actions**2).sum(axis=1)
+        + 2 * success
+        - 1 * escaped
+    )
+    return reward, success, escaped
+
+
 class ReachTask:
     """Planar force-controlled reach task; each environment owns one target XY."""
 
@@ -79,17 +96,13 @@ class ReachTask:
         self, state: StateSnapshot, actions: Array, previous: StateSnapshot
     ) -> tuple[Array, Array, Array]:
         """Reward progress; terminate at a settled target or outside the workspace."""
-        distance = np.linalg.norm(self.target - state.position, axis=1)
-        speed = np.linalg.norm(state.velocity, axis=1)
-        success = (distance < 0.08) & (speed < 0.15)
-        escaped = np.linalg.norm(state.position, axis=1) > 3
-        progress = np.linalg.norm(self.target - previous.position, axis=1) - distance
-        reward = (
-            10 * progress
-            - 0.02 * distance
-            - 0.001 * (actions**2).sum(axis=1)
-            + 2 * success
-            - escaped
+        reward, success, escaped = planar_reward(
+            state.position,
+            state.velocity,
+            previous.position,
+            self.target,
+            actions,
+            np.linalg.norm,
         )
         return reward.astype(np.float32), success | escaped, success
 

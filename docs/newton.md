@@ -12,6 +12,7 @@
 | 适配器 | [NewtonPhysics](../src/embodiedforge/backends/newton.py) |
 | 场景 | 当前 `point_reach`；支持 reach 和 hold 两个任务 |
 | 求解器 | Newton `SolverSemiImplicit`，实际动力学由 Newton/Warp 执行 |
+| 梯度 | [DifferentiableEnv](differentiable.md) 用 Warp Tape 记录每个求解子步，反传位置、速度和施力 |
 | 并行实例表示 | 一个 Newton model，每个环境一个独立 world，每个 world 一个粒子 |
 | 控制 | XY 力，零重力、Z 方向无力且初始位置/速度为零 |
 | 状态交换 | CPU、显式 host snapshot、float32 物理状态 |
@@ -23,7 +24,7 @@
 
 ## 版本特定的处理
 
-适配器通过该标签的 `ModelBuilder.begin_world/add_particle/end_world/finalize` 创建模型，使用两份 `State` 交替积分。
+适配器通过该标签的 `ModelBuilder.begin_world/add_particle/end_world/finalize` 创建模型。普通前向使用两份 `State` 交替积分。启用梯度时，每个控制周期保留一份 [Warp Tape](https://nvidia.github.io/warp/modules/differentiability.html)、独立的活动掩码和逐子步状态，重复使用的临时数组不会覆盖旧梯度。反向计算累加同一动作在各子步产生的梯度。冻结行只传递状态的恒等梯度。
 
 当前任务没有接触，关闭 `particle_grid`，避免重叠环境实例产生粒子相互作用。每个控制周期将活动掩码映射到 `ParticleFlags.ACTIVE`。该标签的 inactive 粒子积分只写出位置，因此每个子步先将输入速度复制到输出缓冲区，保证冻结行不会读到旧速度。[该标签的积分实现](https://github.com/newton-physics/newton/blob/v1.6.0rc1/newton/_src/solvers/solver.py)
 
@@ -42,6 +43,12 @@ embodiedforge plan --physics newton --task hold --render raster
 embodiedforge rollout --physics newton --task hold --render raster --num-envs 4 --steps 110 --output runs/newton
 embodiedforge inspect --dataset runs/newton
 python -m pytest -q tests/test_newton.py
+
+# 训练和反向传播需要 PyTorch
+python -m pip install -e '.[train]'
+python -m pytest -q tests/test_apg.py -k newton
+embodiedforge train --algorithm apg --physics newton --task hold \
+  --num-envs 32 --horizon 100 --updates 80 --output runs/hold-warp
 ```
 
 版本测试、两个任务 × 两种渲染的动力学对照，以及非零速度下的 done 冻结/局部 reset 均使用真实 SDK。`tests/test_newton.py` 缺少 SDK 时显式跳过，安装其他 Newton 版本时失败；只有安装正确版本并运行测试才算完成该版本的兼容验证。

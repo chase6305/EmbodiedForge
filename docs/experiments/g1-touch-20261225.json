@@ -1,0 +1,4412 @@
+{
+  "experiment": "g1-touch-20261225",
+  "simulation_only": true,
+  "control_period_s": 0.002,
+  "score_steps": 950,
+  "settle_steps": 1350,
+  "manifest_sha256": "551f59d528c7e1da91fdb466d9068e5df23aa39876f5ed6bdab1f671e92cc6cd",
+  "court_sha256": "f4f13a1af44cf3b6ddbb55f854f97326770ce662de5f555083d9e7b4b4a26827",
+  "variants": {
+    "soft": "6007e058d405db69f4bd21f06b29e10f5ae06b0405378490c34a58c4f46686de",
+    "hold": "d01167185523a3637e99a5a64ce3d103f08db2e84ebce9493dcbe47e6867aab1",
+    "single": "850a1970e701d335c9811a54a32deb8296a22fce30eef7e1a626e78c5ba47af4",
+    "near": "a8676d172a30ec71f16b87e1915cc701b20e96984ff38f0223ef953d3ac3f67b",
+    "combined": "11642fa33d2216c49accb2e9f63b5525a07e21da52f214e775f733e0a8831082"
+  },
+  "training": {
+    "hold": {
+      "artifact": "wrist.npz",
+      "runs": [
+        {
+          "run": "hold",
+          "run_sha256": "14eec414032696e207d22aed91782c7f113e0e0bae5a733a29e02f0098922add",
+          "metrics_sha256": "cfc6fe0cce679019e19480889fb62fe5957e4aa444c5f6a8b3f6c6f314420c9e",
+          "output_sha256": "f1d0125cc39c87e961d1671b99e8bea61638eba4a3ff74411417ee82bfe8c8e2",
+          "algorithm": "apg",
+          "updates": 240,
+          "physics": "mjbatch",
+          "threads": 2,
+          "seconds": 135.35636137000984
+        },
+        {
+          "run": "hold-mujoco",
+          "run_sha256": "2fb0ffd8ac09b47cd706c28ee851e45c25fda354569a843c88532d6fee487c0e",
+          "metrics_sha256": "cfc6fe0cce679019e19480889fb62fe5957e4aa444c5f6a8b3f6c6f314420c9e",
+          "output_sha256": "f1d0125cc39c87e961d1671b99e8bea61638eba4a3ff74411417ee82bfe8c8e2",
+          "algorithm": "apg",
+          "updates": 240,
+          "physics": "mujoco",
+          "threads": 2,
+          "seconds": 136.86399027897278
+        }
+      ],
+      "identical": true
+    },
+    "reserve": {
+      "artifact": "spin.npz",
+      "runs": [
+        {
+          "run": "reserve",
+          "run_sha256": "c98e5675b3222f0179ba8e834cffd5c6d29afa7193b33c39d8fbc62a40c54305",
+          "metrics_sha256": "f2221445d826f9136fd3b76ea6e9272a31c63ee84fa8e6907a136d45f3d8d583",
+          "output_sha256": "5b3d0141a206a260c5be9b15f026e6619abbcfb2f049d0c8230dc7acefd75dc7",
+          "algorithm": "apg",
+          "seed": 3035346,
+          "samples": 16384,
+          "updates": 182,
+          "physics": "mjbatch",
+          "threads": 2,
+          "seconds": 1188.9013923640014
+        },
+        {
+          "run": "reserve-mujoco",
+          "run_sha256": "a8c13ab784ba340646c2518398ee65390ca6f970f44681f2004c326dba01d6dd",
+          "metrics_sha256": "f2221445d826f9136fd3b76ea6e9272a31c63ee84fa8e6907a136d45f3d8d583",
+          "output_sha256": "5b3d0141a206a260c5be9b15f026e6619abbcfb2f049d0c8230dc7acefd75dc7",
+          "algorithm": "apg",
+          "seed": 3035346,
+          "samples": 16384,
+          "updates": 182,
+          "physics": "mujoco",
+          "threads": 1,
+          "seconds": 1390.4711864819983
+        }
+      ],
+      "identical": true
+    },
+    "jitter": {
+      "artifact": "jitter.npz",
+      "runs": [
+        {
+          "run": "jitter",
+          "run_sha256": "315de5ee0077b1f0380b6a81dd883c63b3fd28ac5d6402f8c36bdd0a2a13576a",
+          "metrics_sha256": "b038e66e4fa4a6f3c21fcd130a30316f42b9f0e8918d38acb985711b8b81f496",
+          "output_sha256": "382bfb0781c209ecc414e88e482ec9dcf1d85d8b0114065cc171c27d76313c20",
+          "algorithm": "apg",
+          "seed": 90415831,
+          "samples": 65536,
+          "physics": "mjbatch",
+          "threads": 2,
+          "seconds": 822.215104913048
+        },
+        {
+          "run": "jitter-mujoco",
+          "run_sha256": "52a5578f55aa4e8102889c9f751ed799d2267783e87501613276422a59c20ef1",
+          "metrics_sha256": "b038e66e4fa4a6f3c21fcd130a30316f42b9f0e8918d38acb985711b8b81f496",
+          "output_sha256": "382bfb0781c209ecc414e88e482ec9dcf1d85d8b0114065cc171c27d76313c20",
+          "algorithm": "apg",
+          "seed": 90415831,
+          "samples": 65536,
+          "physics": "mujoco",
+          "threads": 1,
+          "seconds": 855.804121455003
+        }
+      ],
+      "identical": true
+    },
+    "near": {
+      "artifact": "jitter.npz",
+      "runs": [
+        {
+          "run": "near",
+          "run_sha256": "351edec25d530e1272aae5985759653eb1bc70065531a279271d8e52725424f0",
+          "metrics_sha256": "4c63008da8710c866ff4d25c05223a48cb6bf7cd95030e7d743ce394a1aa02b2",
+          "output_sha256": "f155e67d56bf6ff40997e70d34ece26e831abf555a7c364e4ac327f6ff3c372c",
+          "algorithm": "apg",
+          "seed": 82405323,
+          "samples": 49152,
+          "physics": "mjbatch",
+          "threads": 2,
+          "seconds": 735.988381215022
+        },
+        {
+          "run": "near-mujoco",
+          "run_sha256": "1cf2d82694298bb09ccc00c218b3cb65a8b0accc166dd98bf4d8bdd865fdd60e",
+          "metrics_sha256": "4c63008da8710c866ff4d25c05223a48cb6bf7cd95030e7d743ce394a1aa02b2",
+          "output_sha256": "f155e67d56bf6ff40997e70d34ece26e831abf555a7c364e4ac327f6ff3c372c",
+          "algorithm": "apg",
+          "seed": 82405323,
+          "samples": 49152,
+          "physics": "mujoco",
+          "threads": 1,
+          "seconds": 818.8637666180148
+        }
+      ],
+      "identical": true
+    }
+  },
+  "forecast": {
+    "status": "complete",
+    "simulation_only": true,
+    "algorithm": "weighted-ridge",
+    "physics": "mujoco",
+    "seed": 458068127,
+    "samples": 32768,
+    "retained": 12825,
+    "triggered": 1524,
+    "ridge": 0.001,
+    "scale_floor": 0.012,
+    "manifest_sha256": "a8676d172a30ec71f16b87e1915cc701b20e96984ff38f0223ef953d3ac3f67b",
+    "extends_sha256": "f155e67d56bf6ff40997e70d34ece26e831abf555a7c364e4ac327f6ff3c372c",
+    "jitter_sha256": "3e4324f26003b726529d639851871e9fab4bd61aafedb772e83fc01f11f908b3"
+  },
+  "hold_gradient": {
+    "analytic": 83.20296569442442,
+    "central": 83.20296593211651,
+    "step": 1e-06,
+    "relative_error": 2.856774264282114e-09
+  },
+  "fixed": {
+    "guarded-eval": {
+      "shots": 16,
+      "both_hands_loaded": 16,
+      "net_contacts": 16,
+      "made": 16,
+      "swishes": 16,
+      "valid_swishes": 16,
+      "valid_swishes_without_saturation": 16,
+      "motion_valid": 16,
+      "mean_radial_cm": 0.12546848567941452,
+      "max_radial_cm": 0.30082925975051195,
+      "max_demand_fraction": 0.8418290266248312,
+      "max_speed_fraction": 0.8942187815752565,
+      "max_foot_slip_mm": 1.3967501685732968,
+      "min_arm_torso_gap_mm": 20.788231398895352,
+      "min_guide_lead_ms": 50.0,
+      "max_guide_lead_ms": 50.0,
+      "mean_backspin_rad_s": 21.408572637638578,
+      "min_palm_cos": 0.1508396209072674,
+      "max_wrist_bend_deg": 72.28228073117779,
+      "backside_steps": 0,
+      "max_hand_contact_breaks": 0,
+      "replay_sha256": "d1d768a9dbdfc7135e3c2647c0314220349cfe889633ef2102eb32c24db1767e",
+      "reference_sha256": "15a5133a244557cf9d6814b82194942bd79918bae292ef4327438b6aafb13462",
+      "audit": {
+        "mujoco": {
+          "passed": true,
+          "physics": "mujoco",
+          "version": "3.11.0",
+          "mujoco": "3.11.0",
+          "max_control_rad": 1.897926260596705e-13,
+          "max_qpos_delta": 2.050214165105757e-12,
+          "max_qvel_delta": 1.1474021732738038e-10,
+          "max_ball_position_delta_m": 2.6185051252624618e-12,
+          "max_net_coordinate_delta_m": 1.192090888224584e-07
+        },
+        "mujoco310": {
+          "passed": true,
+          "physics": "mujoco",
+          "version": "3.10.0",
+          "mujoco": "3.10.0",
+          "max_control_rad": 3.142027499292155e-09,
+          "max_qpos_delta": 3.608816109834656e-08,
+          "max_qvel_delta": 6.524865488799492e-06,
+          "max_ball_position_delta_m": 2.6684939468596127e-08,
+          "max_net_coordinate_delta_m": 1.1716391662142112e-06
+        },
+        "mjbatch": {
+          "passed": true,
+          "physics": "mjbatch",
+          "version": "0.1.0",
+          "mujoco": "3.11.0",
+          "max_control_rad": 1.897926260596705e-13,
+          "max_qpos_delta": 2.050214165105757e-12,
+          "max_qvel_delta": 1.1474021732738038e-10,
+          "max_ball_position_delta_m": 2.6185051252624618e-12,
+          "max_net_coordinate_delta_m": 1.192090888224584e-07
+        }
+      },
+      "separation": {
+        "checked": 928176,
+        "inconclusive": 0,
+        "bound_mm": 25.0195596794279,
+        "return_bound_mm": 25.050645260779213
+      },
+      "spin_active": 16,
+      "min_hold_ms": 296,
+      "max_spin_rate_disagreement_rad_s": 5.3290705182007514e-14
+    },
+    "guarded-joints": {
+      "shots": 16,
+      "both_hands_loaded": 16,
+      "net_contacts": 16,
+      "made": 16,
+      "swishes": 16,
+      "valid_swishes": 16,
+      "valid_swishes_without_saturation": 16,
+      "motion_valid": 16,
+      "mean_radial_cm": 0.2199398625641935,
+      "max_radial_cm": 0.44603779448427716,
+      "max_demand_fraction": 0.8433374725139768,
+      "max_speed_fraction": 0.8932095724730974,
+      "max_foot_slip_mm": 1.3713883827465352,
+      "min_arm_torso_gap_mm": 20.788231398895352,
+      "min_guide_lead_ms": 50.0,
+      "max_guide_lead_ms": 50.0,
+      "mean_backspin_rad_s": 21.36828410764229,
+      "min_palm_cos": 0.15410403131649741,
+      "max_wrist_bend_deg": 72.2824681881763,
+      "backside_steps": 0,
+      "max_hand_contact_breaks": 0,
+      "replay_sha256": "6b7a8e0c78e94453c4bf87b22b9947948c21aa32ca4c00133ccb1f8a5ce6f97e",
+      "reference_sha256": "15a5133a244557cf9d6814b82194942bd79918bae292ef4327438b6aafb13462",
+      "audit": {
+        "mujoco": {
+          "passed": true,
+          "physics": "mujoco",
+          "version": "3.11.0",
+          "mujoco": "3.11.0",
+          "max_control_rad": 0.0,
+          "max_qpos_delta": 0.0,
+          "max_qvel_delta": 0.0,
+          "max_ball_position_delta_m": 0.0,
+          "max_net_coordinate_delta_m": 1.192091474422341e-07
+        },
+        "mujoco310": {
+          "passed": true,
+          "physics": "mujoco",
+          "version": "3.10.0",
+          "mujoco": "3.10.0",
+          "max_control_rad": 3.7179619383209683e-09,
+          "max_qpos_delta": 4.302240755316156e-08,
+          "max_qvel_delta": 7.961444865145495e-06,
+          "max_ball_position_delta_m": 4.164358425402953e-08,
+          "max_net_coordinate_delta_m": 5.839136052558647e-07
+        },
+        "mjbatch": {
+          "passed": true,
+          "physics": "mjbatch",
+          "version": "0.1.0",
+          "mujoco": "3.11.0",
+          "max_control_rad": 0.0,
+          "max_qpos_delta": 0.0,
+          "max_qvel_delta": 0.0,
+          "max_ball_position_delta_m": 0.0,
+          "max_net_coordinate_delta_m": 1.192091474422341e-07
+        }
+      },
+      "separation": {
+        "checked": 928176,
+        "inconclusive": 0,
+        "bound_mm": 25.027247896073355,
+        "return_bound_mm": 25.05103696127464
+      },
+      "spin_active": 16,
+      "min_hold_ms": 296,
+      "max_spin_rate_disagreement_rad_s": 4.973799150320701e-14
+    },
+    "hold-eval": {
+      "shots": 16,
+      "both_hands_loaded": 16,
+      "net_contacts": 16,
+      "made": 16,
+      "swishes": 16,
+      "valid_swishes": 16,
+      "valid_swishes_without_saturation": 16,
+      "motion_valid": 16,
+      "mean_radial_cm": 0.34654101014898614,
+      "max_radial_cm": 0.8006217828966069,
+      "max_demand_fraction": 0.8516006912496493,
+      "max_speed_fraction": 0.8969377973047419,
+      "max_foot_slip_mm": 2.73478672857342,
+      "min_arm_torso_gap_mm": 20.788231398895352,
+      "min_guide_lead_ms": 50.0,
+      "max_guide_lead_ms": 52.00000000000001,
+      "mean_backspin_rad_s": 11.81101764777373,
+      "min_palm_cos": 0.3056684995127377,
+      "max_wrist_bend_deg": 72.21306065307766,
+      "backside_steps": 0,
+      "max_hand_contact_breaks": 0,
+      "replay_sha256": "5b944e76f163a51f420ce8737b5b24a939f8d6d7521316e87502927bba65e76a",
+      "reference_sha256": "15a5133a244557cf9d6814b82194942bd79918bae292ef4327438b6aafb13462",
+      "audit": {
+        "mujoco": {
+          "passed": true,
+          "physics": "mujoco",
+          "version": "3.11.0",
+          "mujoco": "3.11.0",
+          "max_control_rad": 1.148942052608959e-13,
+          "max_qpos_delta": 1.2652656700140597e-12,
+          "max_qvel_delta": 2.552678068923342e-10,
+          "max_ball_position_delta_m": 1.567455471368477e-12,
+          "max_net_coordinate_delta_m": 1.1920852127644821e-07
+        },
+        "mujoco310": {
+          "passed": true,
+          "physics": "mujoco",
+          "version": "3.10.0",
+          "mujoco": "3.10.0",
+          "max_control_rad": 3.360521971806918e-09,
+          "max_qpos_delta": 7.645651761700734e-08,
+          "max_qvel_delta": 1.786553598037699e-05,
+          "max_ball_position_delta_m": 5.182523585979632e-08,
+          "max_net_coordinate_delta_m": 3.0786160245682703e-06
+        },
+        "mjbatch": {
+          "passed": true,
+          "physics": "mjbatch",
+          "version": "0.1.0",
+          "mujoco": "3.11.0",
+          "max_control_rad": 1.148942052608959e-13,
+          "max_qpos_delta": 1.2652656700140597e-12,
+          "max_qvel_delta": 2.552678068923342e-10,
+          "max_ball_position_delta_m": 1.567455471368477e-12,
+          "max_net_coordinate_delta_m": 1.1920852127644821e-07
+        }
+      },
+      "separation": {
+        "checked": 928176,
+        "inconclusive": 0,
+        "bound_mm": 25.002799607897337,
+        "return_bound_mm": 25.002799607897337
+      }
+    },
+    "hold-joints": {
+      "shots": 16,
+      "both_hands_loaded": 16,
+      "net_contacts": 16,
+      "made": 16,
+      "swishes": 16,
+      "valid_swishes": 16,
+      "valid_swishes_without_saturation": 16,
+      "motion_valid": 16,
+      "mean_radial_cm": 0.30248783990228634,
+      "max_radial_cm": 0.7380424055033377,
+      "max_demand_fraction": 0.8530710878467016,
+      "max_speed_fraction": 0.8969105404754153,
+      "max_foot_slip_mm": 2.6764254446192357,
+      "min_arm_torso_gap_mm": 20.788231398895352,
+      "min_guide_lead_ms": 50.0,
+      "max_guide_lead_ms": 52.00000000000001,
+      "mean_backspin_rad_s": 11.770187853470386,
+      "min_palm_cos": 0.3047019836949085,
+      "max_wrist_bend_deg": 72.21305786521498,
+      "backside_steps": 0,
+      "max_hand_contact_breaks": 0,
+      "replay_sha256": "5f0a375073b8441c6ec20620f612a398178378969aa198b81fd90d70bbbd3229",
+      "reference_sha256": "15a5133a244557cf9d6814b82194942bd79918bae292ef4327438b6aafb13462",
+      "audit": {
+        "mujoco": {
+          "passed": true,
+          "physics": "mujoco",
+          "version": "3.11.0",
+          "mujoco": "3.11.0",
+          "max_control_rad": 0.0,
+          "max_qpos_delta": 0.0,
+          "max_qvel_delta": 0.0,
+          "max_ball_position_delta_m": 0.0,
+          "max_net_coordinate_delta_m": 1.1920873665971499e-07
+        },
+        "mujoco310": {
+          "passed": true,
+          "physics": "mujoco",
+          "version": "3.10.0",
+          "mujoco": "3.10.0",
+          "max_control_rad": 3.1154930302257355e-09,
+          "max_qpos_delta": 8.413957414132867e-08,
+          "max_qvel_delta": 1.7782954075507007e-05,
+          "max_ball_position_delta_m": 7.1333407232679e-08,
+          "max_net_coordinate_delta_m": 6.166056301631917e-06
+        },
+        "mjbatch": {
+          "passed": true,
+          "physics": "mjbatch",
+          "version": "0.1.0",
+          "mujoco": "3.11.0",
+          "max_control_rad": 0.0,
+          "max_qpos_delta": 0.0,
+          "max_qvel_delta": 0.0,
+          "max_ball_position_delta_m": 0.0,
+          "max_net_coordinate_delta_m": 1.1920873665971499e-07
+        }
+      },
+      "separation": {
+        "checked": 928176,
+        "inconclusive": 0,
+        "bound_mm": 25.0014295982931,
+        "return_bound_mm": 25.0014295982931
+      }
+    },
+    "soft-eval": {
+      "shots": 16,
+      "both_hands_loaded": 16,
+      "net_contacts": 16,
+      "made": 16,
+      "swishes": 16,
+      "valid_swishes": 16,
+      "valid_swishes_without_saturation": 16,
+      "motion_valid": 16,
+      "mean_radial_cm": 0.34654101014898614,
+      "max_radial_cm": 0.8006217828966069,
+      "max_demand_fraction": 0.8516006912496493,
+      "max_speed_fraction": 0.8969377973047419,
+      "max_foot_slip_mm": 3.7192811700339323,
+      "min_arm_torso_gap_mm": 20.788231398895352,
+      "min_guide_lead_ms": 50.0,
+      "max_guide_lead_ms": 52.00000000000001,
+      "mean_backspin_rad_s": 11.81101764777373,
+      "min_palm_cos": 0.3056684995127377,
+      "max_wrist_bend_deg": 62.16639590511482,
+      "backside_steps": 0,
+      "max_hand_contact_breaks": 0,
+      "replay_sha256": "787bdacd6310e66150bcdf004c888959a32c296de307e032e3217c96b8b949ca",
+      "reference_sha256": "15a5133a244557cf9d6814b82194942bd79918bae292ef4327438b6aafb13462",
+      "audit": {
+        "mujoco": {
+          "passed": true,
+          "physics": "mujoco",
+          "version": "3.11.0",
+          "mujoco": "3.11.0",
+          "max_control_rad": 1.148942052608959e-13,
+          "max_qpos_delta": 1.2652656700140597e-12,
+          "max_qvel_delta": 2.552678068923342e-10,
+          "max_ball_position_delta_m": 1.567455471368477e-12,
+          "max_net_coordinate_delta_m": 1.1920835918388661e-07
+        },
+        "mujoco310": {
+          "passed": true,
+          "physics": "mujoco",
+          "version": "3.10.0",
+          "mujoco": "3.10.0",
+          "max_control_rad": 3.360521971806918e-09,
+          "max_qpos_delta": 7.645665850430916e-08,
+          "max_qvel_delta": 1.7906206076112596e-05,
+          "max_ball_position_delta_m": 5.182523585979632e-08,
+          "max_net_coordinate_delta_m": 3.0786160245682703e-06
+        },
+        "mjbatch": {
+          "passed": true,
+          "physics": "mjbatch",
+          "version": "0.1.0",
+          "mujoco": "3.11.0",
+          "max_control_rad": 1.148942052608959e-13,
+          "max_qpos_delta": 1.2652656700140597e-12,
+          "max_qvel_delta": 2.552678068923342e-10,
+          "max_ball_position_delta_m": 1.567455471368477e-12,
+          "max_net_coordinate_delta_m": 1.1920835918388661e-07
+        }
+      },
+      "separation": {
+        "checked": 928176,
+        "inconclusive": 0,
+        "bound_mm": 25.0022912002702,
+        "return_bound_mm": 25.0022912002702
+      }
+    },
+    "soft-joints": {
+      "shots": 16,
+      "both_hands_loaded": 16,
+      "net_contacts": 16,
+      "made": 16,
+      "swishes": 16,
+      "valid_swishes": 16,
+      "valid_swishes_without_saturation": 16,
+      "motion_valid": 16,
+      "mean_radial_cm": 0.30248783990228634,
+      "max_radial_cm": 0.7380424055033377,
+      "max_demand_fraction": 0.8530710878467016,
+      "max_speed_fraction": 0.8969105404754153,
+      "max_foot_slip_mm": 3.6874025550256353,
+      "min_arm_torso_gap_mm": 20.788231398895352,
+      "min_guide_lead_ms": 50.0,
+      "max_guide_lead_ms": 52.00000000000001,
+      "mean_backspin_rad_s": 11.770187853470386,
+      "min_palm_cos": 0.3047019836949085,
+      "max_wrist_bend_deg": 62.18679602294458,
+      "backside_steps": 0,
+      "max_hand_contact_breaks": 0,
+      "replay_sha256": "9da5e5e11cac1efc7a8cfe7cac282030ce3119f82fbdb0e1af61312f11f750e3",
+      "reference_sha256": "15a5133a244557cf9d6814b82194942bd79918bae292ef4327438b6aafb13462",
+      "audit": {
+        "mujoco": {
+          "passed": true,
+          "physics": "mujoco",
+          "version": "3.11.0",
+          "mujoco": "3.11.0",
+          "max_control_rad": 0.0,
+          "max_qpos_delta": 0.0,
+          "max_qvel_delta": 0.0,
+          "max_ball_position_delta_m": 0.0,
+          "max_net_coordinate_delta_m": 1.1920873665971499e-07
+        },
+        "mujoco310": {
+          "passed": true,
+          "physics": "mujoco",
+          "version": "3.10.0",
+          "mujoco": "3.10.0",
+          "max_control_rad": 3.1154930302257355e-09,
+          "max_qpos_delta": 8.413957414132867e-08,
+          "max_qvel_delta": 1.7782954075507007e-05,
+          "max_ball_position_delta_m": 7.1333407232679e-08,
+          "max_net_coordinate_delta_m": 6.1660562935550445e-06
+        },
+        "mjbatch": {
+          "passed": true,
+          "physics": "mjbatch",
+          "version": "0.1.0",
+          "mujoco": "3.11.0",
+          "max_control_rad": 0.0,
+          "max_qpos_delta": 0.0,
+          "max_qvel_delta": 0.0,
+          "max_ball_position_delta_m": 0.0,
+          "max_net_coordinate_delta_m": 1.1920873665971499e-07
+        }
+      },
+      "separation": {
+        "checked": 928176,
+        "inconclusive": 0,
+        "bound_mm": 25.001010522168908,
+        "return_bound_mm": 25.001010522168908
+      }
+    }
+  },
+  "right_elbow": {
+    "soft": {
+      "release_tick": 183,
+      "foot_slip_mm": 3.407387708725395,
+      "foot_min_n": 43.75239689572908,
+      "samples": {
+        "120": {
+          "left_wrist_m": 1.3503186656209485,
+          "right_wrist_m": 1.43410507017709,
+          "head_top_m": 1.323780222435546,
+          "left_axis_deg": 77.13001886765096,
+          "right_axis_deg": 10.459766772488141,
+          "right_forearm_deg": 61.71310212750081
+        },
+        "160": {
+          "left_wrist_m": 1.2590810513819553,
+          "right_wrist_m": 1.4039180493089658,
+          "head_top_m": 1.321457025106289,
+          "left_axis_deg": 80.90106424515464,
+          "right_axis_deg": -0.5214653599837243,
+          "right_forearm_deg": 52.517664360051505
+        },
+        "200": {
+          "left_wrist_m": 1.1664397714702086,
+          "right_wrist_m": 1.390619980607624,
+          "head_top_m": 1.3169782627658453,
+          "left_axis_deg": 74.69906455229969,
+          "right_axis_deg": -2.4627848073001526,
+          "right_forearm_deg": 50.077829985023406
+        },
+        "250": {
+          "left_wrist_m": 1.0746380026838378,
+          "right_wrist_m": 1.3887624913531744,
+          "head_top_m": 1.3163755198473668,
+          "left_axis_deg": 58.994976416903754,
+          "right_axis_deg": -3.0016339839591812,
+          "right_forearm_deg": 50.02876278101054
+        },
+        "300": {
+          "left_wrist_m": 1.0182148867173657,
+          "right_wrist_m": 1.3888284056533995,
+          "head_top_m": 1.316155744054014,
+          "left_axis_deg": 43.204293813085826,
+          "right_axis_deg": -2.8573763301793975,
+          "right_forearm_deg": 50.2654521592989
+        },
+        "400": {
+          "left_wrist_m": 0.951176580844207,
+          "right_wrist_m": 1.389758728692568,
+          "head_top_m": 1.3163638618794928,
+          "left_axis_deg": 9.939024152739087,
+          "right_axis_deg": -2.7626250413975693,
+          "right_forearm_deg": 50.35673322949778
+        },
+        "500": {
+          "left_wrist_m": 0.8613366917756307,
+          "right_wrist_m": 1.3921977858998136,
+          "head_top_m": 1.3167132000412067,
+          "left_axis_deg": -18.681578555914545,
+          "right_axis_deg": -2.446948161698465,
+          "right_forearm_deg": 50.74841872621112
+        },
+        "600": {
+          "left_wrist_m": 0.7884527019113937,
+          "right_wrist_m": 1.367124027405456,
+          "head_top_m": 1.3174194182499195,
+          "left_axis_deg": -37.719538178771536,
+          "right_axis_deg": -4.923150286774405,
+          "right_forearm_deg": 46.47205546935532
+        }
+      },
+      "guide": {
+        "start_ms": 56,
+        "end_ms": 132,
+        "span_ms": 76
+      },
+      "hook": {
+        "start_ms": null,
+        "end_ms": null,
+        "span_ms": 0
+      },
+      "together": {
+        "start_ms": null,
+        "end_ms": null,
+        "span_ms": 0
+      },
+      "heel": [
+        {
+          "tick": 274,
+          "peak_clearance_mm": 5.751966520351532,
+          "ms": 182,
+          "descent_m_s": 0.15272559295372717,
+          "crossings": 1
+        },
+        {
+          "tick": 273,
+          "peak_clearance_mm": 5.716057805173229,
+          "ms": 180,
+          "descent_m_s": 0.16369764614146756,
+          "crossings": 1
+        }
+      ],
+      "peak_hand_turn_20ms_deg": [
+        17.103385347987224,
+        21.204627678541573
+      ],
+      "peak_return_turn_20ms_deg": [
+        7.495978504234164,
+        5.749641761845122
+      ]
+    },
+    "hold": {
+      "release_tick": 183,
+      "backspin_rad_s": 11.695283500560581,
+      "forward_rate_rad_s": -1.7264943911940596,
+      "vertical_rate_rad_s": 1.6258676686473892,
+      "spin_axis_error_deg": 11.462893447568819,
+      "rate_disagreement_rad_s": 7.105427357601002e-15,
+      "projected_revolutions_500ms": 0.93068108998765,
+      "max_free_flight_drift_rad_s": 1.794120407794253e-13,
+      "apex_m": 3.3814164606628343,
+      "radial_cm": 0.7918189582207577,
+      "spin_gate": null,
+      "foot_slip_mm": 2.032112387851079,
+      "foot_min_n": 48.546407799152306,
+      "samples": {
+        "120": {
+          "left_wrist_m": 1.3951224944936167,
+          "right_wrist_m": 1.4311172385259092,
+          "head_top_m": 1.322091714244153,
+          "left_axis_deg": 84.70028206602817,
+          "right_axis_deg": 12.080873927051567,
+          "right_forearm_deg": 59.9375488190307
+        },
+        "160": {
+          "left_wrist_m": 1.3916391325759474,
+          "right_wrist_m": 1.3989764215870921,
+          "head_top_m": 1.3194496943052252,
+          "left_axis_deg": 85.01143268293136,
+          "right_axis_deg": -8.966066793883805,
+          "right_forearm_deg": 50.92468576755674
+        },
+        "200": {
+          "left_wrist_m": 1.389434070002427,
+          "right_wrist_m": 1.3920867776780428,
+          "head_top_m": 1.3166233339321214,
+          "left_axis_deg": 84.49218779119748,
+          "right_axis_deg": -16.42862475565128,
+          "right_forearm_deg": 50.819856015283214
+        },
+        "250": {
+          "left_wrist_m": 1.3905880835428333,
+          "right_wrist_m": 1.3933864942184109,
+          "head_top_m": 1.3164502681564572,
+          "left_axis_deg": 84.28516946768738,
+          "right_axis_deg": -17.90682601141962,
+          "right_forearm_deg": 51.19731660819277
+        },
+        "300": {
+          "left_wrist_m": 1.3921063832472447,
+          "right_wrist_m": 1.391645068996918,
+          "head_top_m": 1.316454772216528,
+          "left_axis_deg": 84.05939571366639,
+          "right_axis_deg": -18.255198151995945,
+          "right_forearm_deg": 50.491144217885775
+        },
+        "400": {
+          "left_wrist_m": 1.3853867847602006,
+          "right_wrist_m": 1.3879406809833876,
+          "head_top_m": 1.3167648658876896,
+          "left_axis_deg": 82.36662660578466,
+          "right_axis_deg": -18.84651783449998,
+          "right_forearm_deg": 49.349324220654076
+        },
+        "500": {
+          "left_wrist_m": 1.2665009787530748,
+          "right_wrist_m": 1.3842478317157565,
+          "head_top_m": 1.317365742719674,
+          "left_axis_deg": 79.81749680673688,
+          "right_axis_deg": -18.75066741840722,
+          "right_forearm_deg": 48.2413369451205
+        },
+        "600": {
+          "left_wrist_m": 1.0964088562388208,
+          "right_wrist_m": 1.3653058713174295,
+          "head_top_m": 1.3177549032005866,
+          "left_axis_deg": 62.23469563181586,
+          "right_axis_deg": -16.71198032147484,
+          "right_forearm_deg": 45.454024288374825
+        }
+      },
+      "guide": {
+        "start_ms": 56,
+        "end_ms": 468,
+        "span_ms": 412
+      },
+      "hook": {
+        "start_ms": 164,
+        "end_ms": 608,
+        "span_ms": 444
+      },
+      "together": {
+        "start_ms": 164,
+        "end_ms": 468,
+        "span_ms": 304
+      },
+      "heel": [
+        {
+          "tick": 275,
+          "peak_clearance_mm": 5.0585064415909295,
+          "ms": 184,
+          "descent_m_s": 0.08700838461762374,
+          "crossings": 1
+        },
+        {
+          "tick": 274,
+          "peak_clearance_mm": 5.045483408999037,
+          "ms": 182,
+          "descent_m_s": 0.0835645568052594,
+          "crossings": 1
+        }
+      ],
+      "peak_hand_turn_20ms_deg": [
+        17.103385347987224,
+        21.204627678541573
+      ],
+      "peak_return_turn_20ms_deg": [
+        6.935438028733048,
+        5.855543664526999
+      ]
+    },
+    "guarded": {
+      "release_tick": 183,
+      "backspin_rad_s": 21.52662522653473,
+      "forward_rate_rad_s": -0.1732024510139605,
+      "vertical_rate_rad_s": 0.12293049364742614,
+      "spin_axis_error_deg": 0.5652932439136681,
+      "rate_disagreement_rad_s": 1.0658141036401503e-14,
+      "projected_revolutions_500ms": 1.713034406444848,
+      "max_free_flight_drift_rad_s": 1.5987211554602254e-13,
+      "apex_m": 3.3797285846914322,
+      "radial_cm": 0.04050538369720215,
+      "spin_gate": "active",
+      "foot_slip_mm": 1.0630078595309558,
+      "foot_min_n": 53.59010834217349,
+      "samples": {
+        "120": {
+          "left_wrist_m": 1.3980156363179472,
+          "right_wrist_m": 1.4367537415307767,
+          "head_top_m": 1.322112287663677,
+          "left_axis_deg": 83.79066559159249,
+          "right_axis_deg": 14.952836146160614,
+          "right_forearm_deg": 62.561975754410156
+        },
+        "160": {
+          "left_wrist_m": 1.3954256147340003,
+          "right_wrist_m": 1.4058321373445481,
+          "head_top_m": 1.3193434166507745,
+          "left_axis_deg": 86.18021636021354,
+          "right_axis_deg": -5.650489786534473,
+          "right_forearm_deg": 53.88601871730151
+        },
+        "200": {
+          "left_wrist_m": 1.394280037412264,
+          "right_wrist_m": 1.3931105770373753,
+          "head_top_m": 1.317275470570511,
+          "left_axis_deg": 85.04514546262878,
+          "right_axis_deg": -15.003570570321276,
+          "right_forearm_deg": 52.0312776902918
+        },
+        "250": {
+          "left_wrist_m": 1.3952458861657677,
+          "right_wrist_m": 1.3882816876194148,
+          "head_top_m": 1.3168503330986647,
+          "left_axis_deg": 84.5244933329388,
+          "right_axis_deg": -18.162281927147372,
+          "right_forearm_deg": 50.839886434485514
+        },
+        "300": {
+          "left_wrist_m": 1.396500053344822,
+          "right_wrist_m": 1.3849532011727304,
+          "head_top_m": 1.3167960879933645,
+          "left_axis_deg": 84.41705934716266,
+          "right_axis_deg": -18.783471778953334,
+          "right_forearm_deg": 49.81269869584445
+        },
+        "400": {
+          "left_wrist_m": 1.3896316654240586,
+          "right_wrist_m": 1.381611465395328,
+          "head_top_m": 1.3171750144289922,
+          "left_axis_deg": 82.31600441943567,
+          "right_axis_deg": -18.941952162679808,
+          "right_forearm_deg": 48.98259788011055
+        },
+        "500": {
+          "left_wrist_m": 1.2730143492885821,
+          "right_wrist_m": 1.377718608552793,
+          "head_top_m": 1.3179939172799275,
+          "left_axis_deg": 78.88679737934109,
+          "right_axis_deg": -18.765481901696663,
+          "right_forearm_deg": 47.91768024155684
+        },
+        "600": {
+          "left_wrist_m": 1.1024880887427801,
+          "right_wrist_m": 1.3609692233850168,
+          "head_top_m": 1.3180363968630635,
+          "left_axis_deg": 61.65343913485142,
+          "right_axis_deg": -16.551465661615854,
+          "right_forearm_deg": 45.38613442983479
+        }
+      },
+      "guide": {
+        "start_ms": 16,
+        "end_ms": 472,
+        "span_ms": 456
+      },
+      "hook": {
+        "start_ms": 174,
+        "end_ms": 608,
+        "span_ms": 434
+      },
+      "together": {
+        "start_ms": 174,
+        "end_ms": 472,
+        "span_ms": 298
+      },
+      "heel": [
+        {
+          "tick": 270,
+          "peak_clearance_mm": 4.28156800015173,
+          "ms": 174,
+          "descent_m_s": 0.060223452915977166,
+          "crossings": 1
+        },
+        {
+          "tick": 270,
+          "peak_clearance_mm": 4.277476661477252,
+          "ms": 174,
+          "descent_m_s": 0.06332553790513486,
+          "crossings": 1
+        }
+      ],
+      "peak_hand_turn_20ms_deg": [
+        15.50511035631953,
+        19.253183340711335
+      ],
+      "peak_return_turn_20ms_deg": [
+        7.038079273039021,
+        5.746328795478793
+      ]
+    }
+  },
+  "streams": {
+    "previous_sha256": "d01167185523a3637e99a5a64ce3d103f08db2e84ebce9493dcbe47e6867aab1",
+    "current_sha256": "551f59d528c7e1da91fdb466d9068e5df23aa39876f5ed6bdab1f671e92cc6cd",
+    "starts": 4163,
+    "trials_by_mode": {
+      "100hz": 440,
+      "30hz": 1771,
+      "60hz": 3921,
+      "joints": 4163
+    },
+    "results": {
+      "previous": {
+        "trials": 10295,
+        "made": 10288,
+        "clean": 10067,
+        "valid": 10289,
+        "stable": 10289,
+        "saturated": 0,
+        "impact": 6,
+        "spin": 0,
+        "jitter": 0,
+        "near": 0,
+        "opposite": 0,
+        "rim": 226,
+        "board": 1,
+        "crossing_count": 10295,
+        "p95_cm": 5.180997090866804,
+        "max_cm": 24.829851147400454,
+        "max_demand": 0.9586677526395434,
+        "max_speed": 0.9859365552795886,
+        "max_slip_mm": 4.8018535415613695
+      },
+      "current": {
+        "trials": 10295,
+        "made": 10295,
+        "clean": 10129,
+        "valid": 10295,
+        "stable": 10295,
+        "saturated": 0,
+        "impact": 0,
+        "spin": 2370,
+        "jitter": 3892,
+        "near": 1399,
+        "opposite": 1,
+        "rim": 166,
+        "board": 0,
+        "crossing_count": 10295,
+        "p95_cm": 4.7487489562910765,
+        "max_cm": 14.959416918410028,
+        "max_demand": 0.9799787819885856,
+        "max_speed": 0.9859365552795886,
+        "max_slip_mm": 4.686167007654322
+      },
+      "changes": {
+        "made": {
+          "gained": 7,
+          "lost": 0
+        },
+        "clean": {
+          "gained": 78,
+          "lost": 16
+        },
+        "valid": {
+          "gained": 6,
+          "lost": 0
+        },
+        "stable": {
+          "gained": 6,
+          "lost": 0
+        },
+        "impact": {
+          "gained": 0,
+          "lost": 6
+        },
+        "saturated": {
+          "gained": 0,
+          "lost": 0
+        }
+      },
+      "spin_active_medians_rad_s": [
+        12.061629620878112,
+        21.443998009735374
+      ]
+    },
+    "groups": [
+      {
+        "name": "小幅放球误差",
+        "current_run": "guarded-new-grip",
+        "previous_run": "hold-new-grip",
+        "previous_shots_sha256": "7a689c7da883bad0c34c10b4264589962027a12b59e38c2cdd1d62f43bafaee0",
+        "current_shots_sha256": "b00050fccd919046785bbca18d82ef0375109750ce4a33bbe46545bf2a2eceec",
+        "settings": {
+          "plant": "nominal",
+          "placement_scale": 0.25,
+          "seed": 516904277,
+          "trials": 264,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            2.0,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            0.0,
+            1.35
+          ],
+          "court": "arena",
+          "world_sha256": "2c047c6d0669acc8818b6fa539c9c7f5858a7998598535f7c05fd11c7800745f",
+          "settle": true,
+          "encoder_sigma_mrad": 0.1,
+          "encoder_bias_std_mrad": 0.025,
+          "camera_sigma_mm": 0.2,
+          "camera_rates_hz": [
+            60,
+            100
+          ],
+          "camera_latency_ticks": 6,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 792,
+            "made": 792,
+            "clean": 791,
+            "valid": 792,
+            "stable": 792,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 1,
+            "board": 0,
+            "crossing_count": 792,
+            "p95_cm": 3.6590581827015174,
+            "max_cm": 5.567471791166805,
+            "max_demand": 0.8643263087749051,
+            "max_speed": 0.9108097851673796,
+            "max_slip_mm": 2.8676773438450205
+          },
+          "current": {
+            "trials": 792,
+            "made": 792,
+            "clean": 792,
+            "valid": 792,
+            "stable": 792,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 703,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 0,
+            "board": 0,
+            "crossing_count": 792,
+            "p95_cm": 2.760475204765557,
+            "max_cm": 4.065647559565118,
+            "max_demand": 0.9605745142243933,
+            "max_speed": 0.9303285652289237,
+            "max_slip_mm": 2.8676773438450205
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 1,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": [
+            12.118897980479586,
+            21.51967166876598
+          ]
+        }
+      },
+      {
+        "name": "长距离偏轴断流",
+        "current_run": "guarded-new-off",
+        "previous_run": "hold-new-off",
+        "previous_shots_sha256": "e33925df9218269111c9b562bde6304b2fff4216e80bc06d7463d74fe80f9259",
+        "current_shots_sha256": "36d8204d42c0bde7adcea62467a27dbcee47540b91aac1f7c1c4a243204a6682",
+        "settings": {
+          "plant": "derated",
+          "placement_scale": 1.0,
+          "seed": 329637127,
+          "trials": 198,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            3.1,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            4.0,
+            5.0
+          ],
+          "court": "arena",
+          "world_sha256": "b3d8d3c996dc41054c80fd6735d5b65b1b2c6ad817f627dd0520227054e785f9",
+          "settle": true,
+          "encoder_sigma_mrad": 0.8,
+          "encoder_bias_std_mrad": 0.2,
+          "camera_sigma_mm": 2.0,
+          "camera_rates_hz": [
+            30,
+            60
+          ],
+          "camera_latency_ticks": 20,
+          "camera_loss_probability": 0.35,
+          "camera_cut_tick": 99,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 594,
+            "made": 591,
+            "clean": 544,
+            "valid": 594,
+            "stable": 594,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 50,
+            "board": 0,
+            "crossing_count": 594,
+            "p95_cm": 7.282922843326486,
+            "max_cm": 12.414262799260767,
+            "max_demand": 0.9383507596443385,
+            "max_speed": 0.9528947404909633,
+            "max_slip_mm": 4.355916381796616
+          },
+          "current": {
+            "trials": 594,
+            "made": 594,
+            "clean": 559,
+            "valid": 594,
+            "stable": 594,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 378,
+            "near": 0,
+            "opposite": 0,
+            "rim": 35,
+            "board": 0,
+            "crossing_count": 594,
+            "p95_cm": 6.557268784451615,
+            "max_cm": 12.414262799260767,
+            "max_demand": 0.9512186383572935,
+            "max_speed": 0.9533284307007656,
+            "max_slip_mm": 4.317484811783983
+          },
+          "changes": {
+            "made": {
+              "gained": 3,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 18,
+              "lost": 3
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      },
+      {
+        "name": "混合角度掉帧",
+        "current_run": "guarded-new-mixed",
+        "previous_run": "hold-new-mixed",
+        "previous_shots_sha256": "80c313b24d3dc09a02149d6d4186efe7f9fb0a18d4efec8b7435ced2fca087b9",
+        "current_shots_sha256": "044b87a18df415a06d4306ac83fc028288734e969c3c219af3a2666548d94976",
+        "settings": {
+          "plant": "derated",
+          "placement_scale": 1.0,
+          "seed": 735116183,
+          "trials": 330,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            2.0,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            0.0,
+            4.8
+          ],
+          "court": "arena",
+          "world_sha256": "b3d8d3c996dc41054c80fd6735d5b65b1b2c6ad817f627dd0520227054e785f9",
+          "settle": true,
+          "encoder_sigma_mrad": 0.8,
+          "encoder_bias_std_mrad": 0.2,
+          "camera_sigma_mm": 2.0,
+          "camera_rates_hz": [
+            30,
+            60
+          ],
+          "camera_latency_ticks": 20,
+          "camera_loss_probability": 0.25,
+          "camera_cut_tick": 107,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 990,
+            "made": 990,
+            "clean": 957,
+            "valid": 986,
+            "stable": 986,
+            "saturated": 0,
+            "impact": 4,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 32,
+            "board": 0,
+            "crossing_count": 990,
+            "p95_cm": 5.8309256938849305,
+            "max_cm": 15.640613457931494,
+            "max_demand": 0.9401482267033276,
+            "max_speed": 0.9576543011926028,
+            "max_slip_mm": 4.8018535415613695
+          },
+          "current": {
+            "trials": 990,
+            "made": 990,
+            "clean": 967,
+            "valid": 990,
+            "stable": 990,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 630,
+            "near": 387,
+            "opposite": 0,
+            "rim": 23,
+            "board": 0,
+            "crossing_count": 990,
+            "p95_cm": 5.146673060981277,
+            "max_cm": 14.959416918410028,
+            "max_demand": 0.9580159451950186,
+            "max_speed": 0.9716457673712782,
+            "max_slip_mm": 4.680354978532008
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 10,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 4,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 4,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 4
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      },
+      {
+        "name": "远投小误差",
+        "current_run": "guarded-blind-longgrip",
+        "previous_run": "hold-blind-longgrip",
+        "previous_shots_sha256": "dc09236afb2dfeb944efe463487b496921856e55d63ea26c54d7662c887a8363",
+        "current_shots_sha256": "fa1807ffa793681e54c89192b5786a9fcc5386f2b4dd7f4e4a03bf3b7bc04a33",
+        "settings": {
+          "plant": "nominal",
+          "placement_scale": 0.3,
+          "seed": 607520631,
+          "trials": 264,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            2.95,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            0.0,
+            1.35
+          ],
+          "court": "arena",
+          "world_sha256": "2c047c6d0669acc8818b6fa539c9c7f5858a7998598535f7c05fd11c7800745f",
+          "settle": true,
+          "encoder_sigma_mrad": 0.1,
+          "encoder_bias_std_mrad": 0.025,
+          "camera_sigma_mm": 0.2,
+          "camera_rates_hz": [
+            60
+          ],
+          "camera_latency_ticks": 6,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 528,
+            "made": 528,
+            "clean": 526,
+            "valid": 528,
+            "stable": 528,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 2,
+            "board": 0,
+            "crossing_count": 528,
+            "p95_cm": 3.9276051990153777,
+            "max_cm": 5.278099162729212,
+            "max_demand": 0.8712781558297527,
+            "max_speed": 0.9057672970470922,
+            "max_slip_mm": 2.9321612687986565
+          },
+          "current": {
+            "trials": 528,
+            "made": 528,
+            "clean": 527,
+            "valid": 528,
+            "stable": 528,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 403,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 1,
+            "board": 0,
+            "crossing_count": 528,
+            "p95_cm": 3.1990312166735704,
+            "max_cm": 4.913291581293111,
+            "max_demand": 0.9694257288495678,
+            "max_speed": 0.9439783082224721,
+            "max_slip_mm": 2.9321612687986565
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 2,
+              "lost": 1
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": [
+            11.93706680513907,
+            21.218872642735796
+          ]
+        }
+      },
+      {
+        "name": "连续放球偏差",
+        "current_run": "guarded-blind-varygrip",
+        "previous_run": "hold-blind-varygrip",
+        "previous_shots_sha256": "9fa9c85a437ffc200afa65ad70278ff8f4fd9a57814e4fa0864472170a7841dd",
+        "current_shots_sha256": "e70be1e7fba56e2e9b79508d2c3a30a87ccdd1a33bfd5dbb6a1a36408a5d8357",
+        "settings": {
+          "plant": "nominal",
+          "placement_scale": 1.0,
+          "seed": 173142901,
+          "trials": 242,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            2.85,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            0.0,
+            1.35
+          ],
+          "court": "arena",
+          "world_sha256": "2c047c6d0669acc8818b6fa539c9c7f5858a7998598535f7c05fd11c7800745f",
+          "settle": true,
+          "encoder_sigma_mrad": 0.1,
+          "encoder_bias_std_mrad": 0.025,
+          "camera_sigma_mm": 0.2,
+          "camera_rates_hz": [
+            30
+          ],
+          "camera_latency_ticks": 12,
+          "camera_loss_probability": 0.21,
+          "camera_cut_tick": 104,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 484,
+            "made": 484,
+            "clean": 482,
+            "valid": 484,
+            "stable": 484,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 2,
+            "board": 0,
+            "crossing_count": 484,
+            "p95_cm": 4.041008264279666,
+            "max_cm": 5.672875090917008,
+            "max_demand": 0.884575991748951,
+            "max_speed": 0.9064086239661296,
+            "max_slip_mm": 3.3057184922149023
+          },
+          "current": {
+            "trials": 484,
+            "made": 484,
+            "clean": 482,
+            "valid": 484,
+            "stable": 484,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 75,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 2,
+            "board": 0,
+            "crossing_count": 484,
+            "p95_cm": 4.030957772403382,
+            "max_cm": 5.672875090917008,
+            "max_demand": 0.9799787819885856,
+            "max_speed": 0.9378465641512048,
+            "max_slip_mm": 3.3057184922149023
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 0,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": [
+            12.227444544598153,
+            21.449996898870296
+          ]
+        }
+      },
+      {
+        "name": "近投高噪声",
+        "current_run": "guarded-blind-closer",
+        "previous_run": "hold-blind-closer",
+        "previous_shots_sha256": "7714aea21738f54aeb38972cb2ebb8c30445720d650c391ae8ddc74f07e19732",
+        "current_shots_sha256": "1cb3bfed2c240b960a2ed270f640170d765f4a9bba1fb0df73c46f36b4845d96",
+        "settings": {
+          "plant": "derated",
+          "placement_scale": 1.0,
+          "seed": 89467129,
+          "trials": 264,
+          "delay_ticks": 10,
+          "sweep_delay": false,
+          "distance_band_m": [
+            2.0,
+            3.06
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            1.6,
+            4.8
+          ],
+          "court": "arena",
+          "world_sha256": "b3d8d3c996dc41054c80fd6735d5b65b1b2c6ad817f627dd0520227054e785f9",
+          "settle": true,
+          "encoder_sigma_mrad": 0.8,
+          "encoder_bias_std_mrad": 0.2,
+          "camera_sigma_mm": 2.0,
+          "camera_rates_hz": [
+            30,
+            60
+          ],
+          "camera_latency_ticks": 20,
+          "camera_loss_probability": 0.3,
+          "camera_cut_tick": 99,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 792,
+            "made": 792,
+            "clean": 776,
+            "valid": 792,
+            "stable": 792,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 16,
+            "board": 0,
+            "crossing_count": 792,
+            "p95_cm": 6.015250357845179,
+            "max_cm": 10.052024300335157,
+            "max_demand": 0.9388155842683691,
+            "max_speed": 0.9379605963227815,
+            "max_slip_mm": 4.104392523090985
+          },
+          "current": {
+            "trials": 792,
+            "made": 792,
+            "clean": 772,
+            "valid": 792,
+            "stable": 792,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 792,
+            "near": 756,
+            "opposite": 0,
+            "rim": 20,
+            "board": 0,
+            "crossing_count": 792,
+            "p95_cm": 5.858520461953226,
+            "max_cm": 8.593505034545537,
+            "max_demand": 0.9403443131603423,
+            "max_speed": 0.9247889115379782,
+            "max_slip_mm": 4.061640118107457
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 2,
+              "lost": 6
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      },
+      {
+        "name": "中间负载",
+        "current_run": "guarded-blind-midload",
+        "previous_run": "hold-blind-midload",
+        "previous_shots_sha256": "4843b95fbaa53664567383bf6a537a7347d748d31562b7c45cfe2a8f27c0cdf8",
+        "current_shots_sha256": "d9c10591e85988e130035b3bcedf33898709b705f05b744822e6a7a6c4e2a298",
+        "settings": {
+          "plant": "midpoint",
+          "placement_scale": 1.0,
+          "seed": 452901167,
+          "trials": 198,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            2.1,
+            3.18
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            1.6,
+            4.8
+          ],
+          "court": "arena",
+          "world_sha256": "935c3c08f31c06d3f28d0e8f5ee648951aac1ba3378be32fd5aa5f2a6a80beb0",
+          "settle": true,
+          "encoder_sigma_mrad": 0.8,
+          "encoder_bias_std_mrad": 0.2,
+          "camera_sigma_mm": 2.0,
+          "camera_rates_hz": [
+            60
+          ],
+          "camera_latency_ticks": 20,
+          "camera_loss_probability": 0.25,
+          "camera_cut_tick": 107,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 396,
+            "made": 396,
+            "clean": 386,
+            "valid": 396,
+            "stable": 396,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 10,
+            "board": 0,
+            "crossing_count": 396,
+            "p95_cm": 5.307479066573044,
+            "max_cm": 9.38584278046308,
+            "max_demand": 0.9104856001886171,
+            "max_speed": 0.9411816435665514,
+            "max_slip_mm": 4.258511615966089
+          },
+          "current": {
+            "trials": 396,
+            "made": 396,
+            "clean": 394,
+            "valid": 396,
+            "stable": 396,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 252,
+            "near": 230,
+            "opposite": 0,
+            "rim": 2,
+            "board": 0,
+            "crossing_count": 396,
+            "p95_cm": 4.954510930954981,
+            "max_cm": 6.904494684830473,
+            "max_demand": 0.9104856001886171,
+            "max_speed": 0.9458138615459379,
+            "max_slip_mm": 4.305069788172449
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 8,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      },
+      {
+        "name": "标称参数",
+        "current_run": "guarded-wide",
+        "previous_run": "hold-wide",
+        "previous_shots_sha256": "68fba1e88d162d6cbdb1a0d1becc1a90b9c0b4b17987985f3ce18d40bcdbe60e",
+        "current_shots_sha256": "e5614fd827a4f64b6c14916017900e86ff948513fb4eba75695b82f3222e3aac",
+        "settings": {
+          "plant": "nominal",
+          "placement_scale": 1.0,
+          "seed": 71399531,
+          "trials": 198,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            2.0,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            0.0,
+            1.35
+          ],
+          "court": "arena",
+          "world_sha256": "2c047c6d0669acc8818b6fa539c9c7f5858a7998598535f7c05fd11c7800745f",
+          "settle": true,
+          "encoder_sigma_mrad": 0.1,
+          "encoder_bias_std_mrad": 0.025,
+          "camera_sigma_mm": 0.2,
+          "camera_rates_hz": [
+            30,
+            60
+          ],
+          "camera_latency_ticks": 6,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 594,
+            "made": 594,
+            "clean": 594,
+            "valid": 594,
+            "stable": 594,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 0,
+            "board": 0,
+            "crossing_count": 594,
+            "p95_cm": 3.4483814536728907,
+            "max_cm": 5.660074553349117,
+            "max_demand": 0.8884632295164131,
+            "max_speed": 0.907159011536526,
+            "max_slip_mm": 3.4715767890267397
+          },
+          "current": {
+            "trials": 594,
+            "made": 594,
+            "clean": 594,
+            "valid": 594,
+            "stable": 594,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 93,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 0,
+            "board": 0,
+            "crossing_count": 594,
+            "p95_cm": 3.313096291343013,
+            "max_cm": 5.660074553349117,
+            "max_demand": 0.9606474276741133,
+            "max_speed": 0.9286272714204915,
+            "max_slip_mm": 3.4715767890267397
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 0,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": [
+            12.08457668053396,
+            21.320940491416795
+          ]
+        }
+      },
+      {
+        "name": "精细放球",
+        "current_run": "guarded-fine",
+        "previous_run": "hold-fine",
+        "previous_shots_sha256": "4db67bbda0f0eec864406896bded8caa8faacf3995a77aedc819cd76ea5c3d4f",
+        "current_shots_sha256": "7fe9d242c1658554298d81a1388b86509403616ac88e433629087e50c8fd5ee8",
+        "settings": {
+          "plant": "nominal",
+          "placement_scale": 0.2,
+          "seed": 16439011,
+          "trials": 176,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            2.0,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            0.0,
+            1.35
+          ],
+          "court": "arena",
+          "world_sha256": "2c047c6d0669acc8818b6fa539c9c7f5858a7998598535f7c05fd11c7800745f",
+          "settle": true,
+          "encoder_sigma_mrad": 0.1,
+          "encoder_bias_std_mrad": 0.025,
+          "camera_sigma_mm": 0.2,
+          "camera_rates_hz": [
+            30,
+            60,
+            100
+          ],
+          "camera_latency_ticks": 6,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 704,
+            "made": 704,
+            "clean": 704,
+            "valid": 704,
+            "stable": 704,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 0,
+            "board": 0,
+            "crossing_count": 704,
+            "p95_cm": 3.4434307139084,
+            "max_cm": 4.631016743871692,
+            "max_demand": 0.8638781144605904,
+            "max_speed": 0.910004747006876,
+            "max_slip_mm": 2.731703016772156
+          },
+          "current": {
+            "trials": 704,
+            "made": 704,
+            "clean": 704,
+            "valid": 704,
+            "stable": 704,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 658,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 0,
+            "board": 0,
+            "crossing_count": 704,
+            "p95_cm": 2.707706260872337,
+            "max_cm": 4.119065824323997,
+            "max_demand": 0.928314191078934,
+            "max_speed": 0.9329759908143227,
+            "max_slip_mm": 2.65320086291366
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 0,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": [
+            12.06312304444694,
+            21.4659416927002
+          ]
+        }
+      },
+      {
+        "name": "球重与摩擦",
+        "current_run": "guarded-ball",
+        "previous_run": "hold-ball",
+        "previous_shots_sha256": "ebc707ec164f34fdbbabba4818b994aa66f4ebb2e4a0ab5ede2f62dd04d61408",
+        "current_shots_sha256": "ee43cb17e4248eb6dff2f71630e7b22d68b4c8f1324648d49ad741256ba2bbaf",
+        "settings": {
+          "plant": "ball",
+          "placement_scale": 1.0,
+          "seed": 72604153,
+          "trials": 132,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            2.0,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            0.0,
+            1.35
+          ],
+          "court": "arena",
+          "world_sha256": "b3d8d3c996dc41054c80fd6735d5b65b1b2c6ad817f627dd0520227054e785f9",
+          "settle": true,
+          "encoder_sigma_mrad": 0.1,
+          "encoder_bias_std_mrad": 0.025,
+          "camera_sigma_mm": 0.2,
+          "camera_rates_hz": [
+            60
+          ],
+          "camera_latency_ticks": 6,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 264,
+            "made": 264,
+            "clean": 260,
+            "valid": 264,
+            "stable": 264,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 4,
+            "board": 0,
+            "crossing_count": 264,
+            "p95_cm": 4.116362232202505,
+            "max_cm": 9.526224354916247,
+            "max_demand": 0.9182954144230724,
+            "max_speed": 0.9025738428227821,
+            "max_slip_mm": 3.422671580435626
+          },
+          "current": {
+            "trials": 264,
+            "made": 264,
+            "clean": 260,
+            "valid": 264,
+            "stable": 264,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 4,
+            "board": 0,
+            "crossing_count": 264,
+            "p95_cm": 4.116362232202505,
+            "max_cm": 9.526224354916247,
+            "max_demand": 0.9182954144230724,
+            "max_speed": 0.9025738428227821,
+            "max_slip_mm": 3.422671580435626
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 0,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      },
+      {
+        "name": "中间参数",
+        "current_run": "guarded-mixed",
+        "previous_run": "hold-mixed",
+        "previous_shots_sha256": "f5dff9eb847436d9e9561b1a1a73acb9f16a5c3241afba51a527023ddb697c0f",
+        "current_shots_sha256": "badf736d3a29555d2785ade759ee02859e7346c1a38646877a489ed9abe67a45",
+        "settings": {
+          "plant": "midpoint",
+          "placement_scale": 1.0,
+          "seed": 83375148,
+          "trials": 165,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            2.0,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            0.0,
+            1.35
+          ],
+          "court": "arena",
+          "world_sha256": "935c3c08f31c06d3f28d0e8f5ee648951aac1ba3378be32fd5aa5f2a6a80beb0",
+          "settle": true,
+          "encoder_sigma_mrad": 0.1,
+          "encoder_bias_std_mrad": 0.025,
+          "camera_sigma_mm": 0.2,
+          "camera_rates_hz": [
+            60
+          ],
+          "camera_latency_ticks": 6,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 330,
+            "made": 330,
+            "clean": 330,
+            "valid": 330,
+            "stable": 330,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 0,
+            "board": 0,
+            "crossing_count": 330,
+            "p95_cm": 3.4642268029524295,
+            "max_cm": 4.5830791013576,
+            "max_demand": 0.922197395024429,
+            "max_speed": 0.9162125512089045,
+            "max_slip_mm": 3.6345287596797298
+          },
+          "current": {
+            "trials": 330,
+            "made": 330,
+            "clean": 330,
+            "valid": 330,
+            "stable": 330,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 0,
+            "board": 0,
+            "crossing_count": 330,
+            "p95_cm": 3.4642268029524295,
+            "max_cm": 4.5830791013576,
+            "max_demand": 0.922197395024429,
+            "max_speed": 0.9162125512089045,
+            "max_slip_mm": 3.6345287596797298
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 0,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      },
+      {
+        "name": "驱动降额",
+        "current_run": "guarded-drive",
+        "previous_run": "hold-drive",
+        "previous_shots_sha256": "d65eb06ead67ef8d0ca0b4f289843e0217fea61e5a81818850524d7801980ab6",
+        "current_shots_sha256": "d69adcea4b4a6b01222399e3e67872f1a127a7ab8730707a677ba2fbf477bf4b",
+        "settings": {
+          "plant": "drives",
+          "placement_scale": 1.0,
+          "seed": 37499065,
+          "trials": 132,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            2.0,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            0.0,
+            1.35
+          ],
+          "court": "arena",
+          "world_sha256": "2c047c6d0669acc8818b6fa539c9c7f5858a7998598535f7c05fd11c7800745f",
+          "settle": true,
+          "encoder_sigma_mrad": 0.1,
+          "encoder_bias_std_mrad": 0.025,
+          "camera_sigma_mm": 0.2,
+          "camera_rates_hz": [
+            60
+          ],
+          "camera_latency_ticks": 6,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 264,
+            "made": 264,
+            "clean": 264,
+            "valid": 264,
+            "stable": 264,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 0,
+            "board": 0,
+            "crossing_count": 264,
+            "p95_cm": 3.846356869066653,
+            "max_cm": 5.21045711016778,
+            "max_demand": 0.9574691073789156,
+            "max_speed": 0.9193815469744305,
+            "max_slip_mm": 3.4341282616049766
+          },
+          "current": {
+            "trials": 264,
+            "made": 264,
+            "clean": 264,
+            "valid": 264,
+            "stable": 264,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 0,
+            "board": 0,
+            "crossing_count": 264,
+            "p95_cm": 3.846356869066653,
+            "max_cm": 5.21045711016778,
+            "max_demand": 0.9574691073789156,
+            "max_speed": 0.9193815469744305,
+            "max_slip_mm": 3.4341282616049766
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 0,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      },
+      {
+        "name": "低噪声与排队",
+        "current_run": "guarded-tight",
+        "previous_run": "hold-tight",
+        "previous_shots_sha256": "7e2fb2721c9b523ab5e2746258abe9742bf938752ce544d35263e9bfd0116403",
+        "current_shots_sha256": "1c86d1d346962072f27892a05ad15f6735ec49c8de8cb7b857cde2c531cb6df5",
+        "settings": {
+          "plant": "nominal",
+          "placement_scale": 0.12,
+          "seed": 50941839,
+          "trials": 132,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            2.0,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            0.0,
+            1.35
+          ],
+          "court": "arena",
+          "world_sha256": "2c047c6d0669acc8818b6fa539c9c7f5858a7998598535f7c05fd11c7800745f",
+          "settle": true,
+          "encoder_sigma_mrad": 0.06,
+          "encoder_bias_std_mrad": 0.015,
+          "camera_sigma_mm": 0.14,
+          "camera_rates_hz": [
+            30,
+            60
+          ],
+          "camera_latency_ticks": 20,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 396,
+            "made": 396,
+            "clean": 396,
+            "valid": 396,
+            "stable": 396,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 0,
+            "board": 0,
+            "crossing_count": 396,
+            "p95_cm": 3.036826364092993,
+            "max_cm": 3.9710034003462438,
+            "max_demand": 0.8632184669635885,
+            "max_speed": 0.9027157883601524,
+            "max_slip_mm": 2.7442357092330063
+          },
+          "current": {
+            "trials": 396,
+            "made": 396,
+            "clean": 396,
+            "valid": 396,
+            "stable": 396,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 378,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 0,
+            "board": 0,
+            "crossing_count": 396,
+            "p95_cm": 2.6665909774011314,
+            "max_cm": 3.3263383782955183,
+            "max_demand": 0.9066704125988856,
+            "max_speed": 0.9250531192259874,
+            "max_slip_mm": 2.7089816285655197
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 0,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": [
+            12.069288501515988,
+            21.53079278448893
+          ]
+        }
+      },
+      {
+        "name": "相机随机丢帧",
+        "current_run": "guarded-noise",
+        "previous_run": "hold-noise",
+        "previous_shots_sha256": "95a06fc1aba499b448d5e30d59c8e75ff293c6043e072a227d83d7eb6d5137f2",
+        "current_shots_sha256": "28183e0c6c6c1d54758ce9dcf168a6558057688324b88488ef9776167558cd6e",
+        "settings": {
+          "plant": "nominal",
+          "placement_scale": 1.0,
+          "seed": 354104981,
+          "trials": 165,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            2.0,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            0.0,
+            1.35
+          ],
+          "court": "arena",
+          "world_sha256": "2c047c6d0669acc8818b6fa539c9c7f5858a7998598535f7c05fd11c7800745f",
+          "settle": true,
+          "encoder_sigma_mrad": 0.1,
+          "encoder_bias_std_mrad": 0.025,
+          "camera_sigma_mm": 0.2,
+          "camera_rates_hz": [
+            30,
+            60
+          ],
+          "camera_latency_ticks": 20,
+          "camera_loss_probability": 0.35,
+          "camera_cut_tick": 99,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 495,
+            "made": 495,
+            "clean": 495,
+            "valid": 495,
+            "stable": 495,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 0,
+            "board": 0,
+            "crossing_count": 495,
+            "p95_cm": 3.6118380127739207,
+            "max_cm": 4.52149112574388,
+            "max_demand": 0.888772221916866,
+            "max_speed": 0.9051935787817148,
+            "max_slip_mm": 3.423281739520716
+          },
+          "current": {
+            "trials": 495,
+            "made": 495,
+            "clean": 495,
+            "valid": 495,
+            "stable": 495,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 60,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 0,
+            "board": 0,
+            "crossing_count": 495,
+            "p95_cm": 3.6118380127739207,
+            "max_cm": 4.52149112574388,
+            "max_demand": 0.9357716022856941,
+            "max_speed": 0.9151714931023273,
+            "max_slip_mm": 3.423281739520716
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 0,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": [
+            12.170499577247327,
+            21.45380064440928
+          ]
+        }
+      },
+      {
+        "name": "关节高噪声",
+        "current_run": "guarded-jitter",
+        "previous_run": "hold-jitter",
+        "previous_shots_sha256": "a01fbf58a414d6863eb1975190c1f2c4d5e82cca6c6df280d1bb26ef32812ff7",
+        "current_shots_sha256": "4ebe5638a144fa5cbd71c53fecfd2f5b60fa3963d4bd986a188741155a67449d",
+        "settings": {
+          "plant": "nominal",
+          "placement_scale": 1.0,
+          "seed": 80928773,
+          "trials": 165,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            2.0,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            0.0,
+            1.35
+          ],
+          "court": "arena",
+          "world_sha256": "2c047c6d0669acc8818b6fa539c9c7f5858a7998598535f7c05fd11c7800745f",
+          "settle": true,
+          "encoder_sigma_mrad": 0.8,
+          "encoder_bias_std_mrad": 0.2,
+          "camera_sigma_mm": 2.0,
+          "camera_rates_hz": [
+            60
+          ],
+          "camera_latency_ticks": 6,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 330,
+            "made": 330,
+            "clean": 321,
+            "valid": 328,
+            "stable": 328,
+            "saturated": 0,
+            "impact": 2,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 9,
+            "board": 0,
+            "crossing_count": 330,
+            "p95_cm": 5.09545300703241,
+            "max_cm": 10.617239664529444,
+            "max_demand": 0.8852211191819837,
+            "max_speed": 0.88540257447621,
+            "max_slip_mm": 3.138058658304148
+          },
+          "current": {
+            "trials": 330,
+            "made": 330,
+            "clean": 325,
+            "valid": 330,
+            "stable": 330,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 210,
+            "near": 8,
+            "opposite": 0,
+            "rim": 5,
+            "board": 0,
+            "crossing_count": 330,
+            "p95_cm": 4.7484120454647085,
+            "max_cm": 9.355546658149517,
+            "max_demand": 0.8852211191819837,
+            "max_speed": 0.8879548792868598,
+            "max_slip_mm": 3.1497535791207287
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 6,
+              "lost": 2
+            },
+            "valid": {
+              "gained": 2,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 2,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 2
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      },
+      {
+        "name": "降额与长延迟",
+        "current_run": "guarded-high",
+        "previous_run": "hold-high",
+        "previous_shots_sha256": "5e1f9182ade4324163c50d7c411b5bd9af16028dcd6df920a8637748f8fcc3e5",
+        "current_shots_sha256": "098d5bc3eb4b742e9e0775ae9c68d75e5d27111ca24e3ccb4159d41e99769963",
+        "settings": {
+          "plant": "derated",
+          "placement_scale": 1.0,
+          "seed": 416273,
+          "trials": 192,
+          "delay_ticks": 10,
+          "sweep_delay": false,
+          "distance_band_m": [
+            2.0,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            0.0,
+            1.35
+          ],
+          "court": "arena",
+          "world_sha256": "b3d8d3c996dc41054c80fd6735d5b65b1b2c6ad817f627dd0520227054e785f9",
+          "settle": true,
+          "encoder_sigma_mrad": 0.8,
+          "encoder_bias_std_mrad": 0.2,
+          "camera_sigma_mm": 2.0,
+          "camera_rates_hz": [
+            60
+          ],
+          "camera_latency_ticks": 6,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 384,
+            "made": 384,
+            "clean": 375,
+            "valid": 384,
+            "stable": 384,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 9,
+            "board": 0,
+            "crossing_count": 384,
+            "p95_cm": 5.698691853238242,
+            "max_cm": 11.978964587073413,
+            "max_demand": 0.9423604209895171,
+            "max_speed": 0.90128334159829,
+            "max_slip_mm": 4.128587062410545
+          },
+          "current": {
+            "trials": 384,
+            "made": 384,
+            "clean": 375,
+            "valid": 384,
+            "stable": 384,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 384,
+            "near": 18,
+            "opposite": 0,
+            "rim": 9,
+            "board": 0,
+            "crossing_count": 384,
+            "p95_cm": 5.488156158873715,
+            "max_cm": 10.780215287042969,
+            "max_demand": 0.9423604209895171,
+            "max_speed": 0.9058791940146362,
+            "max_slip_mm": 3.953713913408894
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 3,
+              "lost": 3
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      },
+      {
+        "name": "长距离多重扰动",
+        "current_run": "guarded-combo",
+        "previous_run": "hold-combo",
+        "previous_shots_sha256": "190e922a064644737c39c0c99bcebafab90532e6ce36c175ff9afb34949a0b22",
+        "current_shots_sha256": "b787e4aeddf5e80d60a8c9e82af260e178544e501d423be15873fd37fe6ec7b3",
+        "settings": {
+          "plant": "derated",
+          "placement_scale": 1.0,
+          "seed": 733891701,
+          "trials": 66,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            3.1,
+            3.2
+          ],
+          "yaw_sign": "both",
+          "yaw_band_deg": [
+            4.0,
+            5.0
+          ],
+          "court": "arena",
+          "world_sha256": "b3d8d3c996dc41054c80fd6735d5b65b1b2c6ad817f627dd0520227054e785f9",
+          "settle": true,
+          "encoder_sigma_mrad": 0.8,
+          "encoder_bias_std_mrad": 0.2,
+          "camera_sigma_mm": 2.0,
+          "camera_rates_hz": [
+            30,
+            60
+          ],
+          "camera_latency_ticks": 20,
+          "camera_loss_probability": 0.35,
+          "camera_cut_tick": 99,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 198,
+            "made": 197,
+            "clean": 183,
+            "valid": 198,
+            "stable": 198,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 15,
+            "board": 0,
+            "crossing_count": 198,
+            "p95_cm": 6.544301405975991,
+            "max_cm": 16.428865860334128,
+            "max_demand": 0.9427404014285187,
+            "max_speed": 0.9548100443765154,
+            "max_slip_mm": 4.411407419241815
+          },
+          "current": {
+            "trials": 198,
+            "made": 198,
+            "clean": 186,
+            "valid": 198,
+            "stable": 198,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 126,
+            "near": 0,
+            "opposite": 0,
+            "rim": 12,
+            "board": 0,
+            "crossing_count": 198,
+            "p95_cm": 5.438303663063758,
+            "max_cm": 12.065743931293357,
+            "max_demand": 0.9427404014285187,
+            "max_speed": 0.9614205858243376,
+            "max_slip_mm": 4.350444688994384
+          },
+          "changes": {
+            "made": {
+              "gained": 1,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 3,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      },
+      {
+        "name": "负向偏轴 A",
+        "current_run": "guarded-long-negative-83930519",
+        "previous_run": "hold-long-negative-83930519",
+        "previous_shots_sha256": "4c26e5951b0d3116b9d89540e28c05405f8f608f343f2f956bc4c29cd6bb7eb2",
+        "current_shots_sha256": "0be95a9de42d6d2ac5e0a8fdecf81a3901fe03abf0f810dd7b79c59f66341a50",
+        "settings": {
+          "plant": "derated",
+          "placement_scale": 1.0,
+          "seed": 83930519,
+          "trials": 220,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            3.1,
+            3.2
+          ],
+          "yaw_sign": "negative",
+          "yaw_band_deg": [
+            4.0,
+            5.0
+          ],
+          "court": "arena",
+          "world_sha256": "b3d8d3c996dc41054c80fd6735d5b65b1b2c6ad817f627dd0520227054e785f9",
+          "settle": true,
+          "encoder_sigma_mrad": 0.8,
+          "encoder_bias_std_mrad": 0.2,
+          "camera_sigma_mm": 2.0,
+          "camera_rates_hz": [
+            60
+          ],
+          "camera_latency_ticks": 6,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 440,
+            "made": 439,
+            "clean": 410,
+            "valid": 440,
+            "stable": 440,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 29,
+            "board": 0,
+            "crossing_count": 440,
+            "p95_cm": 6.9685079108313985,
+            "max_cm": 24.829851147400454,
+            "max_demand": 0.9466643088845258,
+            "max_speed": 0.9704758831276031,
+            "max_slip_mm": 4.700981662605525
+          },
+          "current": {
+            "trials": 440,
+            "made": 440,
+            "clean": 419,
+            "valid": 440,
+            "stable": 440,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 280,
+            "near": 0,
+            "opposite": 1,
+            "rim": 21,
+            "board": 0,
+            "crossing_count": 440,
+            "p95_cm": 6.300784527421864,
+            "max_cm": 13.138856553244402,
+            "max_demand": 0.9466643088845258,
+            "max_speed": 0.9741253004501542,
+            "max_slip_mm": 4.686167007654322
+          },
+          "changes": {
+            "made": {
+              "gained": 1,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 9,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      },
+      {
+        "name": "负向偏轴 B",
+        "current_run": "guarded-long-negative-621708379",
+        "previous_run": "hold-long-negative-621708379",
+        "previous_shots_sha256": "10c9a7242435b332b88c67efba7b62851f614d92e4e67a896983fdc69ddb3085",
+        "current_shots_sha256": "ed0440515ec12f2b8e8f2f1ff50d1b35ea4248dc43da4b9d5d44f89bea80a5f1",
+        "settings": {
+          "plant": "derated",
+          "placement_scale": 1.0,
+          "seed": 621708379,
+          "trials": 220,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            3.1,
+            3.2
+          ],
+          "yaw_sign": "negative",
+          "yaw_band_deg": [
+            4.0,
+            5.0
+          ],
+          "court": "arena",
+          "world_sha256": "b3d8d3c996dc41054c80fd6735d5b65b1b2c6ad817f627dd0520227054e785f9",
+          "settle": true,
+          "encoder_sigma_mrad": 0.8,
+          "encoder_bias_std_mrad": 0.2,
+          "camera_sigma_mm": 2.0,
+          "camera_rates_hz": [
+            60
+          ],
+          "camera_latency_ticks": 6,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 440,
+            "made": 440,
+            "clean": 418,
+            "valid": 440,
+            "stable": 440,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 22,
+            "board": 0,
+            "crossing_count": 440,
+            "p95_cm": 6.172727104529352,
+            "max_cm": 11.730660691013624,
+            "max_demand": 0.9586677526395434,
+            "max_speed": 0.9859365552795886,
+            "max_slip_mm": 4.277329126881978
+          },
+          "current": {
+            "trials": 440,
+            "made": 440,
+            "clean": 426,
+            "valid": 440,
+            "stable": 440,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 280,
+            "near": 0,
+            "opposite": 0,
+            "rim": 14,
+            "board": 0,
+            "crossing_count": 440,
+            "p95_cm": 5.601830453284662,
+            "max_cm": 11.533615576878288,
+            "max_demand": 0.9586677526395434,
+            "max_speed": 0.9859365552795886,
+            "max_slip_mm": 4.307744931066844
+          },
+          "changes": {
+            "made": {
+              "gained": 0,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 9,
+              "lost": 1
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      },
+      {
+        "name": "正向偏轴 A",
+        "current_run": "guarded-long-positive-22468155",
+        "previous_run": "hold-long-positive-22468155",
+        "previous_shots_sha256": "f78aed183cd30f65545690999afb7f73b806760f475ed38c655193af29f25d1b",
+        "current_shots_sha256": "03ca282984878430dca7685556dbe368b07929dc96431452d057bcc87780ef64",
+        "settings": {
+          "plant": "derated",
+          "placement_scale": 1.0,
+          "seed": 22468155,
+          "trials": 220,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            3.1,
+            3.2
+          ],
+          "yaw_sign": "positive",
+          "yaw_band_deg": [
+            4.0,
+            5.0
+          ],
+          "court": "arena",
+          "world_sha256": "b3d8d3c996dc41054c80fd6735d5b65b1b2c6ad817f627dd0520227054e785f9",
+          "settle": true,
+          "encoder_sigma_mrad": 0.8,
+          "encoder_bias_std_mrad": 0.2,
+          "camera_sigma_mm": 2.0,
+          "camera_rates_hz": [
+            60
+          ],
+          "camera_latency_ticks": 6,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 440,
+            "made": 439,
+            "clean": 425,
+            "valid": 440,
+            "stable": 440,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 15,
+            "board": 1,
+            "crossing_count": 440,
+            "p95_cm": 6.04743326788172,
+            "max_cm": 12.44313135848047,
+            "max_demand": 0.9461020303916201,
+            "max_speed": 0.9039155820908017,
+            "max_slip_mm": 3.926307501744599
+          },
+          "current": {
+            "trials": 440,
+            "made": 440,
+            "clean": 429,
+            "valid": 440,
+            "stable": 440,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 280,
+            "near": 0,
+            "opposite": 0,
+            "rim": 11,
+            "board": 0,
+            "crossing_count": 440,
+            "p95_cm": 5.444231573769473,
+            "max_cm": 12.44313135848047,
+            "max_demand": 0.9429460180532739,
+            "max_speed": 0.9046985579849445,
+            "max_slip_mm": 3.926307501744599
+          },
+          "changes": {
+            "made": {
+              "gained": 1,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 4,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      },
+      {
+        "name": "正向偏轴 B",
+        "current_run": "guarded-long-positive-493096727",
+        "previous_run": "hold-long-positive-493096727",
+        "previous_shots_sha256": "75d455e23331ba034f235e98912eb1744be26cca909c18030717215f4a3ebe42",
+        "current_shots_sha256": "4d22609c456bd6f0e03e89e24089f3c3d99a80b509441386df28b5bad27145b6",
+        "settings": {
+          "plant": "derated",
+          "placement_scale": 1.0,
+          "seed": 493096727,
+          "trials": 220,
+          "delay_ticks": null,
+          "sweep_delay": true,
+          "distance_band_m": [
+            3.1,
+            3.2
+          ],
+          "yaw_sign": "positive",
+          "yaw_band_deg": [
+            4.0,
+            5.0
+          ],
+          "court": "arena",
+          "world_sha256": "b3d8d3c996dc41054c80fd6735d5b65b1b2c6ad817f627dd0520227054e785f9",
+          "settle": true,
+          "encoder_sigma_mrad": 0.8,
+          "encoder_bias_std_mrad": 0.2,
+          "camera_sigma_mm": 2.0,
+          "camera_rates_hz": [
+            60
+          ],
+          "camera_latency_ticks": 6,
+          "camera_loss_probability": 0.0,
+          "camera_cut_tick": null,
+          "return_test": {
+            "latency_ticks": 3,
+            "jitter_mrad": 0.8,
+            "bias_std_mrad": 0.2,
+            "hold_ticks": 1350
+          }
+        },
+        "results": {
+          "previous": {
+            "trials": 440,
+            "made": 439,
+            "clean": 430,
+            "valid": 440,
+            "stable": 440,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 0,
+            "near": 0,
+            "opposite": 0,
+            "rim": 10,
+            "board": 0,
+            "crossing_count": 440,
+            "p95_cm": 5.778515016795645,
+            "max_cm": 9.639120062548761,
+            "max_demand": 0.9494413223874278,
+            "max_speed": 0.9042224426280988,
+            "max_slip_mm": 3.833690485046953
+          },
+          "current": {
+            "trials": 440,
+            "made": 440,
+            "clean": 433,
+            "valid": 440,
+            "stable": 440,
+            "saturated": 0,
+            "impact": 0,
+            "spin": 0,
+            "jitter": 280,
+            "near": 0,
+            "opposite": 0,
+            "rim": 7,
+            "board": 0,
+            "crossing_count": 440,
+            "p95_cm": 5.026065655472795,
+            "max_cm": 10.898072392711114,
+            "max_demand": 0.9612336086242576,
+            "max_speed": 0.9078528724935564,
+            "max_slip_mm": 3.810552587749959
+          },
+          "changes": {
+            "made": {
+              "gained": 1,
+              "lost": 0
+            },
+            "clean": {
+              "gained": 3,
+              "lost": 0
+            },
+            "valid": {
+              "gained": 0,
+              "lost": 0
+            },
+            "stable": {
+              "gained": 0,
+              "lost": 0
+            },
+            "impact": {
+              "gained": 0,
+              "lost": 0
+            },
+            "saturated": {
+              "gained": 0,
+              "lost": 0
+            }
+          },
+          "spin_active_medians_rad_s": null
+        }
+      }
+    ],
+    "sha256": "bddfc8c3843aff23de5808edb9f589c7bf2082aa410c7fdb5cf603b2d6b4121c"
+  },
+  "parity": {
+    "manifest_sha256": "551f59d528c7e1da91fdb466d9068e5df23aa39876f5ed6bdab1f671e92cc6cd",
+    "original_sha256": "850a1970e701d335c9811a54a32deb8296a22fce30eef7e1a626e78c5ba47af4",
+    "identical_requests": true,
+    "identical_metrics": true,
+    "seed": 953421,
+    "shots": 88,
+    "checked_ticks": 83600,
+    "checked_commands": 2424400,
+    "spin_active_shots": 5,
+    "jitter_active_shots": 17,
+    "independent_roll_shots": 6,
+    "range_corrections": 2,
+    "max_command_delta_rad": 5.311306949806749e-13
+  },
+  "near": {
+    "selected": 248,
+    "current": {
+      "made": 219,
+      "swish": 103,
+      "motion_valid": 245,
+      "stable_return": 245,
+      "post_shot_ball_impact": 3,
+      "saturated_joints": 0,
+      "crossed": 248,
+      "p95_radius_cm": 16.81379285689028,
+      "max_demand": 0.99426593746836,
+      "max_speed": 0.9722004547791491,
+      "clean": 103,
+      "reach": 0
+    },
+    "previous": {
+      "made": 182,
+      "swish": 65,
+      "motion_valid": 242,
+      "stable_return": 242,
+      "post_shot_ball_impact": 6,
+      "saturated_joints": 2,
+      "crossed": 248,
+      "p95_radius_cm": 20.53644418618526,
+      "max_demand": 1.4284771984306979,
+      "max_speed": 0.9667919097522659,
+      "clean": 65,
+      "reach": 0
+    },
+    "calibration_cases": true,
+    "cases_sha256": "2ac4560dd7faf253e5a72b1c52be5909a22e87ecc78892976f652728717ec595",
+    "manifest_sha256": "551f59d528c7e1da91fdb466d9068e5df23aa39876f5ed6bdab1f671e92cc6cd",
+    "previous_sha256": "d01167185523a3637e99a5a64ce3d103f08db2e84ebce9493dcbe47e6867aab1",
+    "sha256": "db078f80625accf5a082806d0c8228f060a48a449bbee08e585050bba671839c",
+    "late": {
+      "current": {
+        "count": 4,
+        "records": [
+          {
+            "pair": 80,
+            "index": 4275,
+            "seed": 82423686,
+            "late_tick": 1252
+          },
+          {
+            "pair": 103,
+            "index": 3134,
+            "seed": 82429807,
+            "late_tick": 997
+          },
+          {
+            "pair": 213,
+            "index": 3487,
+            "seed": 82448170,
+            "late_tick": 1259
+          },
+          {
+            "pair": 219,
+            "index": 3864,
+            "seed": 82448170,
+            "late_tick": 1331
+          }
+        ]
+      },
+      "previous": {
+        "count": 7,
+        "records": [
+          {
+            "pair": 71,
+            "index": 1535,
+            "seed": 82423686,
+            "late_tick": 1025
+          },
+          {
+            "pair": 91,
+            "index": 969,
+            "seed": 82429807,
+            "late_tick": 1080
+          },
+          {
+            "pair": 112,
+            "index": 4804,
+            "seed": 82429807,
+            "late_tick": 951
+          },
+          {
+            "pair": 129,
+            "index": 1536,
+            "seed": 82435928,
+            "late_tick": 1055
+          },
+          {
+            "pair": 143,
+            "index": 5639,
+            "seed": 82435928,
+            "late_tick": 1240
+          },
+          {
+            "pair": 152,
+            "index": 1574,
+            "seed": 82442049,
+            "late_tick": 1176
+          },
+          {
+            "pair": 198,
+            "index": 2066,
+            "seed": 82448170,
+            "late_tick": 997
+          }
+        ]
+      }
+    },
+    "changes": {
+      "count": 248,
+      "previous": 182,
+      "current": 219,
+      "gained": 37,
+      "lost": 0
+    }
+  },
+  "far": {
+    "selected": 97,
+    "current": {
+      "made": 86,
+      "swish": 38,
+      "motion_valid": 97,
+      "stable_return": 97,
+      "post_shot_ball_impact": 0,
+      "saturated_joints": 0,
+      "crossed": 97,
+      "p95_radius_cm": 13.483902513800412,
+      "max_demand": 0.9621724040020123,
+      "max_speed": 0.9806377508738172,
+      "clean": 38,
+      "reach": 70
+    },
+    "previous": {
+      "made": 73,
+      "swish": 20,
+      "motion_valid": 97,
+      "stable_return": 97,
+      "post_shot_ball_impact": 0,
+      "saturated_joints": 0,
+      "crossed": 97,
+      "p95_radius_cm": 19.510307892760125,
+      "max_demand": 0.9724398242498414,
+      "max_speed": 0.9834776192270351,
+      "clean": 20,
+      "reach": 97
+    },
+    "calibration_cases": false,
+    "cases_sha256": "8ea467887f800301731f159ea530c96ca46a3d9ebc371ed0491efdb3254d6401",
+    "manifest_sha256": "551f59d528c7e1da91fdb466d9068e5df23aa39876f5ed6bdab1f671e92cc6cd",
+    "previous_sha256": "a8676d172a30ec71f16b87e1915cc701b20e96984ff38f0223ef953d3ac3f67b",
+    "sha256": "664873110c1015224a071d363e988fa493b26d97d40500d1fe377353536a6033",
+    "late": {
+      "current": {
+        "count": 1,
+        "records": [
+          {
+            "pair": 91,
+            "index": 7075,
+            "seed": 632230957,
+            "late_tick": 1000
+          }
+        ]
+      },
+      "previous": {
+        "count": 0,
+        "records": []
+      }
+    },
+    "changes": {
+      "count": 97,
+      "previous": 73,
+      "current": 86,
+      "gained": 14,
+      "lost": 1
+    },
+    "partitions": {
+      "development": {
+        "count": 59,
+        "previous": 43,
+        "current": 53,
+        "gained": 10,
+        "lost": 0
+      },
+      "independent": {
+        "count": 38,
+        "previous": 30,
+        "current": 33,
+        "gained": 4,
+        "lost": 1
+      }
+    }
+  },
+  "reach_check": {
+    "manifest_sha256": "551f59d528c7e1da91fdb466d9068e5df23aa39876f5ed6bdab1f671e92cc6cd",
+    "selected": 11,
+    "disabled": {
+      "made": 9,
+      "swish": 4,
+      "motion_valid": 11,
+      "stable_return": 11,
+      "post_shot_ball_impact": 0
+    },
+    "enabled": {
+      "made": 11,
+      "swish": 4,
+      "motion_valid": 11,
+      "stable_return": 11,
+      "post_shot_ball_impact": 0
+    },
+    "selected_by": "negative bearing and sustained lateral error at tick 167"
+  },
+  "cpu": {
+    "pinned-runtime": {
+      "versions": {
+        "numpy": "2.5.2",
+        "mujoco": "3.11.0",
+        "onnxruntime": "1.24.4"
+      },
+      "python": "3.12.14",
+      "system": "x86_64",
+      "high_noise": false,
+      "motor_delay_ticks": 0,
+      "yaw_deg": 0.0,
+      "court": "arena",
+      "dt": 0.002,
+      "sha256": "fd0205113cef99f7e30a03a2736dec1b260f1bd31b511303812c60357f02d2fb",
+      "results": [
+        {
+          "profile": "dense",
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.011552999999999999,
+            "p95_ms": 0.018576,
+            "p99_ms": 0.030349290000000056,
+            "max_ms": 0.6781889999999999,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.163704,
+            "p95_ms": 0.2971335499999996,
+            "p99_ms": 0.9655226100000006,
+            "max_ms": 2.086817,
+            "above_2ms": 3
+          }
+        },
+        {
+          "profile": 30,
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.004128,
+            "p95_ms": 0.0053,
+            "p99_ms": 0.01993881000000016,
+            "max_ms": 0.739165,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.15664,
+            "p95_ms": 0.28489899999999974,
+            "p99_ms": 0.9361880700000071,
+            "max_ms": 2.048493,
+            "above_2ms": 6
+          }
+        },
+        {
+          "profile": 60,
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.004238,
+            "p95_ms": 0.006683449999999961,
+            "p99_ms": 0.021731999999999998,
+            "max_ms": 0.79903,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.157391,
+            "p95_ms": 0.2866244999999995,
+            "p99_ms": 0.96954651,
+            "max_ms": 2.3250129999999998,
+            "above_2ms": 11
+          }
+        },
+        {
+          "profile": "joints",
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.004229,
+            "p95_ms": 0.005621,
+            "p99_ms": 0.01384601,
+            "max_ms": 2.21934,
+            "above_2ms": 1
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.15708999999999998,
+            "p95_ms": 0.2865944999999995,
+            "p99_ms": 0.9533504100000009,
+            "max_ms": 2.436175,
+            "above_2ms": 5
+          }
+        }
+      ]
+    },
+    "pinned-latency": {
+      "versions": {
+        "numpy": "2.5.2",
+        "mujoco": "3.11.0",
+        "onnxruntime": "1.24.4"
+      },
+      "python": "3.12.14",
+      "system": "x86_64",
+      "high_noise": true,
+      "motor_delay_ticks": 10,
+      "yaw_deg": 4.5,
+      "court": "arena",
+      "dt": 0.002,
+      "sha256": "7b461e68f8e16e8305346861172bf4dd90ac022298b266006d127871b152fb6b",
+      "results": [
+        {
+          "profile": "dense",
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.013094999999999999,
+            "p95_ms": 0.02063,
+            "p99_ms": 0.17438731000000066,
+            "max_ms": 0.645065,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.166599,
+            "p95_ms": 0.33443754999999936,
+            "p99_ms": 0.8975835100000008,
+            "max_ms": 1.9431109999999998,
+            "above_2ms": 0
+          }
+        },
+        {
+          "profile": 30,
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.004778999999999999,
+            "p95_ms": 0.006923049999999995,
+            "p99_ms": 0.16845370000000012,
+            "max_ms": 0.729227,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.158153,
+            "p95_ms": 0.3246754999999997,
+            "p99_ms": 0.8901305200000031,
+            "max_ms": 2.258525,
+            "above_2ms": 2
+          }
+        },
+        {
+          "profile": 60,
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.004659,
+            "p95_ms": 0.006934449999999961,
+            "p99_ms": 0.1620621000000002,
+            "max_ms": 0.625709,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.156109,
+            "p95_ms": 0.3215645499999975,
+            "p99_ms": 0.8915375300000039,
+            "max_ms": 2.209481,
+            "above_2ms": 3
+          }
+        },
+        {
+          "profile": "joints",
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.004659,
+            "p95_ms": 0.006071049999999995,
+            "p99_ms": 0.1657184100000003,
+            "max_ms": 0.699249,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.156189,
+            "p95_ms": 0.3248774999999995,
+            "p99_ms": 0.8932226000000003,
+            "max_ms": 1.9351049999999999,
+            "above_2ms": 0
+          }
+        }
+      ]
+    },
+    "guarded-runtime": {
+      "versions": {
+        "numpy": "2.4.1",
+        "mujoco": "3.11.0",
+        "onnxruntime": "1.24.4"
+      },
+      "python": "3.12.0",
+      "system": "x86_64",
+      "high_noise": false,
+      "motor_delay_ticks": 0,
+      "yaw_deg": 0.0,
+      "court": "arena",
+      "dt": 0.002,
+      "sha256": "e56b331b3c2182cf3e83ad620a01867170c17b315d315d1f667019bc562f196d",
+      "results": [
+        {
+          "profile": "dense",
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.011833,
+            "p95_ms": 0.020058,
+            "p99_ms": 0.03907540000000008,
+            "max_ms": 1.198567,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.166589,
+            "p95_ms": 0.3086169999999994,
+            "p99_ms": 0.9971126400000043,
+            "max_ms": 2.2000759999999997,
+            "above_2ms": 5
+          }
+        },
+        {
+          "profile": 30,
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.004689,
+            "p95_ms": 0.00699444999999996,
+            "p99_ms": 0.027494100000000223,
+            "max_ms": 2.549835,
+            "above_2ms": 1
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.159836,
+            "p95_ms": 0.29428999999999944,
+            "p99_ms": 0.9899169800000203,
+            "max_ms": 2.774015,
+            "above_2ms": 8
+          }
+        },
+        {
+          "profile": 60,
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.0046489999999999995,
+            "p95_ms": 0.0066029999999999995,
+            "p99_ms": 0.02247310000000002,
+            "max_ms": 0.801636,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.158163,
+            "p95_ms": 0.28674045,
+            "p99_ms": 0.9544026300000029,
+            "max_ms": 2.1504,
+            "above_2ms": 7
+          }
+        },
+        {
+          "profile": "joints",
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.004559,
+            "p95_ms": 0.0073754499999999605,
+            "p99_ms": 0.016903290000000057,
+            "max_ms": 0.8416319999999999,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.15817299999999998,
+            "p95_ms": 0.291749,
+            "p99_ms": 0.9536291000000005,
+            "max_ms": 2.124039,
+            "above_2ms": 3
+          }
+        }
+      ]
+    },
+    "guarded-latency": {
+      "versions": {
+        "numpy": "2.4.1",
+        "mujoco": "3.11.0",
+        "onnxruntime": "1.24.4"
+      },
+      "python": "3.12.0",
+      "system": "x86_64",
+      "high_noise": true,
+      "motor_delay_ticks": 10,
+      "yaw_deg": 4.5,
+      "court": "arena",
+      "dt": 0.002,
+      "sha256": "e7d254cc4cfa095084a339987c5a3c25daab31a53838d6de2a8125101b533c4c",
+      "results": [
+        {
+          "profile": "dense",
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.012955,
+            "p95_ms": 0.020739049999999995,
+            "p99_ms": 0.17167651000000153,
+            "max_ms": 0.7494759999999999,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.16657,
+            "p95_ms": 0.3343444999999988,
+            "p99_ms": 0.8987827200000021,
+            "max_ms": 2.060337,
+            "above_2ms": 1
+          }
+        },
+        {
+          "profile": 30,
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.00531,
+            "p95_ms": 0.007234,
+            "p99_ms": 0.1624625000000003,
+            "max_ms": 0.659503,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.15770199999999998,
+            "p95_ms": 0.31898099999999996,
+            "p99_ms": 0.8725131100000003,
+            "max_ms": 2.241955,
+            "above_2ms": 2
+          }
+        },
+        {
+          "profile": 60,
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.005301,
+            "p95_ms": 0.008055,
+            "p99_ms": 0.20325531000000127,
+            "max_ms": 0.9125679999999999,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.158053,
+            "p95_ms": 0.3284744499999996,
+            "p99_ms": 0.8996378000000007,
+            "max_ms": 2.224452,
+            "above_2ms": 3
+          }
+        },
+        {
+          "profile": "joints",
+          "shots": 48,
+          "sense_and_control": {
+            "count": 45600,
+            "median_ms": 0.00501,
+            "p95_ms": 0.0064719999999999995,
+            "p99_ms": 0.15614921000000004,
+            "max_ms": 0.6622589999999999,
+            "above_2ms": 0
+          },
+          "control_and_physics": {
+            "count": 45600,
+            "median_ms": 0.156329,
+            "p95_ms": 0.3208154999999999,
+            "p99_ms": 0.8866925200000028,
+            "max_ms": 1.9288649999999998,
+            "above_2ms": 0
+          }
+        }
+      ]
+    }
+  },
+  "inspector_sha256": "daadf9d0246b6c44a9dd5e042dd2f5c363151e28152dc86a9855c051dec1f6d9",
+  "media": {
+    "sha256": "784794aab6b19b1625f5dae723adc2699f05034c3d7b74b1413f8d1e3ce78cb4",
+    "poster_sha256": "74659073db474efe81e8d7d239fd214fa36cfeefa780da0cfd880388d2a327a1",
+    "frames": 1205,
+    "fps": 50,
+    "chapters": [
+      {
+        "label": "右肘区投篮",
+        "scene": "open",
+        "spot": "R-Elbow",
+        "frame": 0,
+        "frames": 95,
+        "first_tick": 0,
+        "step": 10,
+        "sample": 380,
+        "comparison": null
+      },
+      {
+        "label": "托球与出手",
+        "scene": "release",
+        "spot": "R-Elbow",
+        "frame": 95,
+        "frames": 118,
+        "first_tick": 123,
+        "step": 1,
+        "sample": 182,
+        "comparison": "hold"
+      },
+      {
+        "label": "定腕与随挥",
+        "scene": "pose",
+        "spot": "R-Elbow",
+        "frame": 213,
+        "frames": 268,
+        "first_tick": 183,
+        "step": 1,
+        "sample": 308,
+        "comparison": "previous"
+      },
+      {
+        "label": "球面跟踪",
+        "scene": "spin",
+        "spot": "R-Elbow",
+        "frame": 481,
+        "frames": 198,
+        "first_tick": 183,
+        "step": 2,
+        "sample": 433,
+        "comparison": "hold"
+      },
+      {
+        "label": "穿过篮网",
+        "scene": "net",
+        "spot": "R-Elbow",
+        "frame": 679,
+        "frames": 89,
+        "first_tick": 565,
+        "step": 2,
+        "sample": 623,
+        "comparison": "hold"
+      },
+      {
+        "label": "脚跟落地",
+        "scene": "stance",
+        "spot": "Top-Key-L",
+        "frame": 768,
+        "frames": 164,
+        "first_tick": 175,
+        "step": 1,
+        "sample": 245,
+        "comparison": "hold"
+      },
+      {
+        "label": "双手回收",
+        "scene": "return",
+        "spot": "R-Elbow",
+        "frame": 932,
+        "frames": 178,
+        "first_tick": 190,
+        "step": 4,
+        "sample": 414,
+        "comparison": null
+      },
+      {
+        "label": "弧顶远投",
+        "scene": "deep",
+        "spot": "Top-Key-L",
+        "frame": 1110,
+        "frames": 95,
+        "first_tick": 0,
+        "step": 10,
+        "sample": 420,
+        "comparison": null
+      }
+    ],
+    "sources": {
+      "current": "d1d768a9dbdfc7135e3c2647c0314220349cfe889633ef2102eb32c24db1767e",
+      "previous": "787bdacd6310e66150bcdf004c888959a32c296de307e032e3217c96b8b949ca",
+      "hold": "5b944e76f163a51f420ce8737b5b24a939f8d6d7521316e87502927bba65e76a"
+    },
+    "compact_sha256": "8173dd265dbfbf60e24862b0788dc8d6fcd9d96b0fd5a7aa1d6cf1c82a757635"
+  },
+  "viewers": {
+    "gesture": {
+      "kind": "basketball-3d-playback",
+      "sha256": "dfafa44b591a56ddd02ec2012e2e1cc658bab53f52a18f3b6ec6389f158a2dea",
+      "bytes": 26046253,
+      "links": 30,
+      "triangles": 393270,
+      "court": "arena",
+      "time_step_s": 0.002,
+      "frames": 951,
+      "net_rounding_per_axis_m": 2.5e-05,
+      "tracks": [
+        {
+          "label": "后旋控制",
+          "sha256": "d1d768a9dbdfc7135e3c2647c0314220349cfe889633ef2102eb32c24db1767e",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 0.0
+        },
+        {
+          "label": "双手保持",
+          "sha256": "5b944e76f163a51f420ce8737b5b24a939f8d6d7521316e87502927bba65e76a",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 0.0
+        },
+        {
+          "label": "纯关节",
+          "sha256": "6b7a8e0c78e94453c4bf87b22b9947948c21aa32ca4c00133ccb1f8a5ce6f97e",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 0.0
+        },
+        {
+          "label": "原随挥",
+          "sha256": "787bdacd6310e66150bcdf004c888959a32c296de307e032e3217c96b8b949ca",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 0.0
+        }
+      ]
+    },
+    "guarded-combo-3d": {
+      "kind": "basketball-3d-playback",
+      "sha256": "30f288dffb9e9e3c5850f8b8451b42e03da03fe0ec82f25b9e7b843a797e033c",
+      "bytes": 7771289,
+      "links": 30,
+      "triangles": 393270,
+      "court": "arena",
+      "time_step_s": 0.002,
+      "frames": 2301,
+      "net_rounding_per_axis_m": 2.5e-05,
+      "tracks": [
+        {
+          "label": "新版 纯关节",
+          "sha256": "97090b9c57fb2e60c0df851687f004136c8610027ac3fc207e78eec3c1901e37",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920667564169207e-07
+        },
+        {
+          "label": "新版 30 Hz 相机",
+          "sha256": "b515ca5f854087967428bffc9447be93e2f695d0f4f9902027dcc6ad1c2a4607",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920476117310841e-07
+        },
+        {
+          "label": "双手保持 30 Hz 相机",
+          "sha256": "d86ebdc4fdece91a8a362377d8bb91708f38b6ebc2ef97896ef6257e2d95e774",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920400044829194e-07
+        }
+      ]
+    },
+    "guarded-bounce": {
+      "kind": "basketball-3d-playback",
+      "sha256": "c89ad51fc78519c8f27feda23c5e1d20101121147c63b82b73ac74acaf3c3404",
+      "bytes": 7922700,
+      "links": 30,
+      "triangles": 393270,
+      "court": "arena",
+      "time_step_s": 0.002,
+      "frames": 2301,
+      "net_rounding_per_axis_m": 2.5e-05,
+      "tracks": [
+        {
+          "label": "新版 纯关节",
+          "sha256": "3e8e91670bc74c41151aca1e1d82ca8931fb204bb8d81ae4f9cfb8b96e466074",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920841203050259e-07
+        },
+        {
+          "label": "新版 60 Hz 相机",
+          "sha256": "11ba2fd9744efcca77766510abeb197ac1fbfce5feac76d3db21ae211e3f8833",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920882148075407e-07
+        },
+        {
+          "label": "双手保持 纯关节",
+          "sha256": "3701373f8ee1df53f29ba493dd807ab87803c8688022a1880ed59c6e1f5607ba",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920855014224685e-07
+        }
+      ]
+    },
+    "guarded-mixed-3d": {
+      "kind": "basketball-3d-playback",
+      "sha256": "91ec57ed3d4dfae17c8d82c1c3928f3e60b3888c22498dbedbfdfb5fe27b7498",
+      "bytes": 9588045,
+      "links": 30,
+      "triangles": 393270,
+      "court": "arena",
+      "time_step_s": 0.002,
+      "frames": 2301,
+      "net_rounding_per_axis_m": 2.5e-05,
+      "tracks": [
+        {
+          "label": "新版 纯关节",
+          "sha256": "d2cfdf94c8ce00eecb88541aa50dec98889ff6535772218e0c5e123a84976300",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920915454766146e-07
+        },
+        {
+          "label": "新版 60 Hz 相机",
+          "sha256": "7840c60f69383cb18390605de22156ac1caaae118bb9e96dbd0bdad4069f96fa",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920915454766146e-07
+        },
+        {
+          "label": "双手保持 纯关节",
+          "sha256": "4a6d977e9fcc8ce25a325db5eb5f09037c28529d564e11034efd61f45dbb29c3",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.192085297141432e-07
+        }
+      ]
+    },
+    "guarded-long-3d": {
+      "kind": "basketball-3d-playback",
+      "sha256": "0974cee7c11bd237644dddb08160a5792b4a5650861b457cbe6e80a91a512352",
+      "bytes": 11357502,
+      "links": 30,
+      "triangles": 393270,
+      "court": "arena",
+      "time_step_s": 0.002,
+      "frames": 2301,
+      "net_rounding_per_axis_m": 2.5e-05,
+      "tracks": [
+        {
+          "label": "新版 纯关节",
+          "sha256": "bb9267737bc28fc0a03cace546eab2ca8d975d6815bd47148c6530a71455a63d",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920926734632076e-07
+        },
+        {
+          "label": "新版 60 Hz 相机",
+          "sha256": "f3754831d157cdda6ff2c6dddb0c0ce706283ddc92220779535fc8325031f6d9",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920843911994439e-07
+        },
+        {
+          "label": "双手保持 纯关节",
+          "sha256": "f12e536b22e5a4ce9a03ab303d27d749f6851f31ff86c36b67ac0b0c07683dd5",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920400044829194e-07
+        }
+      ]
+    },
+    "guarded-load-3d": {
+      "kind": "basketball-3d-playback",
+      "sha256": "7cd1ad84a483dce8d7ef70e0443b0913c56e44cf3b036c11244afd320b767f61",
+      "bytes": 7970318,
+      "links": 30,
+      "triangles": 393270,
+      "court": "arena",
+      "time_step_s": 0.002,
+      "frames": 2301,
+      "net_rounding_per_axis_m": 2.5e-05,
+      "tracks": [
+        {
+          "label": "新版 纯关节",
+          "sha256": "c41d1cec5dcdb728698a7576e09201cf21c6f97ce43e660a78147daa0d7f0e56",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920910303331311e-07
+        },
+        {
+          "label": "新版 60 Hz 相机",
+          "sha256": "de520d58e5f7e12319dfba52622fb190f728f55143ba50a047dd4fca4387c825",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.192053695753259e-07
+        },
+        {
+          "label": "调整前 60 Hz 相机",
+          "sha256": "a62b0479f5010634114e24123fd22e70878252b36a2dd8e06c2a2c83e142929e",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920501208351197e-07
+        }
+      ]
+    },
+    "guarded-far-3d": {
+      "kind": "basketball-3d-playback",
+      "sha256": "4e590b8f2e0929e214cc9822c32a044f01b72521800287196bab977a0956f451",
+      "bytes": 8414044,
+      "links": 30,
+      "triangles": 393270,
+      "court": "arena",
+      "time_step_s": 0.002,
+      "frames": 2301,
+      "net_rounding_per_axis_m": 2.5e-05,
+      "tracks": [
+        {
+          "label": "新版 纯关节",
+          "sha256": "a0eb3648cc1d8b76cb53eb11bdf06bf2b138367994f0bff45843ddd6352920f9",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920913234320096e-07
+        },
+        {
+          "label": "对照 纯关节",
+          "sha256": "22ffe8faa47bf469990fc4f48e9bbf9dfd364587f57a29c12232141d4d6bde10",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920852349689426e-07
+        }
+      ]
+    },
+    "guarded-near-3d": {
+      "kind": "basketball-3d-playback",
+      "sha256": "cf2f4c561b70f5c1206cec7c27b1a3606e38ac0634dbb5bd5d162ddb93c6990d",
+      "bytes": 8350745,
+      "links": 30,
+      "triangles": 393270,
+      "court": "arena",
+      "time_step_s": 0.002,
+      "frames": 2301,
+      "net_rounding_per_axis_m": 2.5e-05,
+      "tracks": [
+        {
+          "label": "新版 纯关节",
+          "sha256": "30d128556dfafa44a7927837b45ffac6ba6f11a9e16cbc25b94d15e0dd90fc6b",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920926334951787e-07
+        },
+        {
+          "label": "对照 纯关节",
+          "sha256": "7361f6b9d9949355cd9d77e630446e509f1140ea39726a5268d338200341ff7a",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 1.1920912168505993e-07
+        }
+      ]
+    },
+    "compact": {
+      "kind": "basketball-3d-playback",
+      "sha256": "13061a1465aaba2ead017c6f1baca91b16f2c59b801b9e769b0a0c0cfb031246",
+      "bytes": 9804041,
+      "links": 30,
+      "triangles": 393270,
+      "court": "arena",
+      "time_step_s": 0.002,
+      "frames": 951,
+      "net_rounding_per_axis_m": 2.5e-05,
+      "tracks": [
+        {
+          "label": "后旋控制",
+          "sha256": "d1d768a9dbdfc7135e3c2647c0314220349cfe889633ef2102eb32c24db1767e",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 0.0
+        },
+        {
+          "label": "双手保持",
+          "sha256": "5b944e76f163a51f420ce8737b5b24a939f8d6d7521316e87502927bba65e76a",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 0.0
+        },
+        {
+          "label": "纯关节",
+          "sha256": "6b7a8e0c78e94453c4bf87b22b9947948c21aa32ca4c00133ccb1f8a5ce6f97e",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 0.0
+        },
+        {
+          "label": "原随挥",
+          "sha256": "787bdacd6310e66150bcdf004c888959a32c296de307e032e3217c96b8b949ca",
+          "maxStateDelta": 0.0,
+          "maxNetDelta": 0.0
+        }
+      ]
+    }
+  }
+}

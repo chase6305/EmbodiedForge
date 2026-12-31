@@ -14,10 +14,10 @@ import torch
 from torch import nn
 from torch.distributions import Normal
 
-from ._core_run import publish_checkpoint, read_resume, write_json
+from ._core_run import publish_checkpoint, read_resume, training_packages, write_json
 from .core import Array, Config, Observation
 from .envs.base import BatchEnvironment
-from .envs.specs import validate_environment_spec
+from .envs.specs import validate_environment_spec, validate_policy_environment
 from .learning.advantages import generalized_advantage as generalized_advantage
 from .learning.checkpoints import validate_adam_checkpoint
 from .learning.parameters import bounded_log_std, mlp
@@ -326,16 +326,7 @@ def train_ppo(
                 physics_adapter=env.physics,
                 physics=env_config.physics,
                 core_vector_env=True,
-                packages=[
-                    "numpy",
-                    "torch",
-                    *{
-                        "numpy": [],
-                        "mujoco": ["mujoco"],
-                        "mjbatch": ["mujoco", "mjbatch"],
-                        "newton": ["newton", "warp-lang"],
-                    }[env_config.physics],
-                ],
+                packages=training_packages(env_config.physics),
             )
             observation = env.observe()
             with (root / "metrics.jsonl").open("x") as metrics:
@@ -393,30 +384,7 @@ class PolicyCheckpoint:
 
     def validate_environment(self, spec: dict) -> None:
         """Reject semantic/dimension changes; allow device count/backend changes."""
-        if "schema_version" in self.env_spec:
-            validate_environment_spec(self.env_spec)
-        if "schema_version" in spec:
-            validate_environment_spec(spec)
-        for key in (
-            "task",
-            "scene",
-            "control_dt",
-            "action_shape",
-            "action_range",
-            "action_units",
-            "proprio_shape",
-        ):
-            if key in self.env_spec and self.env_spec[key] != spec[key]:
-                raise ValueError(f"Checkpoint/environment mismatch for {key}")
-        if spec["proprio_shape"] != [self.policy.model_spec["proprio_dim"]] or spec[
-            "action_shape"
-        ] != [self.policy.model_spec["action_dim"]]:
-            raise ValueError("Checkpoint/environment dimension mismatch")
-        if spec["action_range"] != [
-            self.policy.model_spec["action_low"],
-            self.policy.model_spec["action_high"],
-        ]:
-            raise ValueError("Checkpoint/environment mismatch for policy action range")
+        validate_policy_environment(self.env_spec, self.policy.model_spec, spec)
 
 
 def _policy_checkpoint(checkpoint: dict, checksum: str) -> PolicyCheckpoint:

@@ -2,7 +2,7 @@
 
 from importlib import metadata
 
-from .backends import NEWTON_VERSION, execution_plan
+from .backends import GENESIS_VERSION, NEWTON_VERSION, execution_plan
 from .core import Config
 
 
@@ -11,18 +11,21 @@ def installation_report(config: Config) -> dict:
 
     This is a metadata preflight, not a solver, CUDA or binary ABI smoke test.
     Custom adapters have unknown dependencies and require their own validation.
-    Newton and mjbatch have exact SDK version contracts checked here.
+    Newton, Genesis, MJX and mjbatch have exact SDK version contracts checked here.
     """
     plan = execution_plan(config)
     dependencies = {
         "numpy": ("numpy",),
+        "torch": ("numpy", "torch"),
         "mujoco": ("numpy", "mujoco"),
         "mjbatch": ("numpy", "mujoco", "mjbatch"),
+        "mjx": ("numpy", "mujoco", "mujoco-mjx", "jax", "jaxlib"),
+        "genesis": ("numpy", "genesis-world", "quadrants", "torch"),
         "newton": ("numpy", "newton", "warp-lang"),
     }
     required = dependencies.get(config.physics, ("numpy",))
     packages = []
-    for name in (*required, "torch"):
+    for name in dict.fromkeys((*required, "torch")):
         try:
             installed = metadata.version(name)
         except metadata.PackageNotFoundError:
@@ -30,6 +33,12 @@ def installation_report(config: Config) -> dict:
         expected = NEWTON_VERSION if name == "newton" else None
         if config.physics == "mjbatch":
             expected = {"mjbatch": "0.1.0", "mujoco": "3.11.0"}.get(name)
+        if config.physics == "mjx" and name in ("mujoco-mjx", "mujoco"):
+            expected = "3.11.0"
+        if config.physics == "genesis":
+            expected = {"genesis-world": GENESIS_VERSION, "quadrants": "1.6.0"}.get(
+                name
+            )
         status = "present"
         if installed is None:
             status = "missing"

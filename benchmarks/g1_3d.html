@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>G1 投篮 · 三维回放 | EmbodiedForge</title>
+<style>
+:root{--bg:#09131e;--panel:#101f2e;--line:#26394c;--ink:#eef6fc;--hint:#9fb4c9;--left:#f8b963;--right:#68ecca;--accent:var(--right);--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+main{max-width:1770px;margin:auto;padding:0 clamp(14px,3.15vw,58px) 20px}
+button,select,input{font:inherit;accent-color:var(--accent)}
+button,select{cursor:pointer;border:1px solid var(--line);background:transparent;color:inherit;padding:7px 12px;border-radius:8px;white-space:nowrap}
+select{background:var(--panel);padding:6px 8px}
+button:hover,select:hover{background:#183246;border-color:#406580}
+button:focus-visible,select:focus-visible,input:focus-visible,#stage:focus-visible{outline:2px solid var(--right);outline-offset:2px}
+button[aria-pressed=true]{color:var(--accent);background:#173d40;border-color:#28706a}
+button:disabled{opacity:.4;cursor:default}
+.row,header,.mast,.tabs,.strip,.label,.measure,footer{display:flex;align-items:center;gap:10px}
+.split,header,.measure,footer{justify-content:space-between}
+header{min-height:82px;flex-wrap:wrap;padding:15px 0}
+.mast{gap:17px}
+.logo{color:var(--right);width:42px;height:42px;flex:none}
+h1,h2,p{margin:0}h1{font-size:21px;font-weight:650;letter-spacing:.03em}
+h2{font-size:15px;font-weight:600}
+.small,.meta,.label,.hint,footer{font-size:12px;color:var(--hint)}
+.mono,.meta,.value,time{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.meta{font-size:11px;text-transform:uppercase;letter-spacing:.10em}
+.tabs{gap:3px;padding:3px;border-radius:10px;background:var(--panel)}
+.tabs button{border-color:transparent;color:var(--hint);padding:6px 16px}
+.tabs button[aria-pressed=true]{color:var(--accent)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:15px}
+.player,aside{background:var(--panel);border-radius:16px;border:1px solid var(--line);min-width:0;overflow:hidden}
+.player{display:flex;flex-direction:column}
+.strip{padding:10px 13px;gap:7px;flex-wrap:wrap}
+.strip button{font-size:13px;padding:5px 12px}
+.strip .label{padding:0 7px 0 2px}
+.grow{flex:1}
+.stage{position:relative;min-height:410px;height:clamp(430px,58vh,850px);flex:1;background:#182d42;isolation:isolate;overflow:hidden}
+#stage,#marks{display:block;width:100%;height:100%;position:absolute;inset:0}
+#stage{cursor:grab;touch-action:none}
+#stage:active{cursor:grabbing}
+#marks,.hud,.status,.guide{pointer-events:none}
+.hud,.status,.guide{position:absolute;border-radius:8px;background:#071422cc;color:#dceaf7;backdrop-filter:blur(7px);padding:7px 12px}
+.hud{left:15px;top:15px}
+.hud b{font:600 14px var(--mono)}
+.hud span{padding-left:11px;color:var(--right);font-size:12px}
+#peerHud span{color:var(--left);padding:0}
+.pair .guide,.pair #hud{display:none}
+.cutting .hud,.cutting .status,.cutting .guide{display:none}
+.cutting #stage{cursor:default;touch-action:pan-y}
+.pair #which{padding:0}
+.pair:after{content:"";position:absolute;background:var(--bg);pointer-events:none}
+.across:after{left:calc(50% - 1px);top:0;width:2px;height:100%}
+.across #peerHud{left:calc(50% + 15px)}
+.stack:after{top:calc(50% - 1px);left:0;height:2px;width:100%}
+.stack #peerHud{top:calc(50% + 9px)}
+.stack .status{bottom:calc(50% + 8px);font-size:11px}
+.compare{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:10px}
+.compare select,.compare button{font-size:12px;padding:4px 8px}
+.compare #stamp{margin-left:auto}
+#pairLegend{font-size:12px;color:#bed0df}
+@media(max-width:650px){.compare #pairLegend{order:3;width:100%}.across #peerHud{left:calc(50% + 9px)}}
+.status{bottom:16px;left:15px;display:flex;align-items:center;gap:9px}
+.status i{height:6px;width:6px;border-radius:100%;background:var(--right)}
+.guide{right:15px;bottom:16px;font-size:12px;color:#cfdeed}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#0c1a2be0;z-index:4;text-align:center;padding:30px;color:#b9d1e7}
+[hidden]{display:none!important}
+.time{padding:6px 17px 15px}
+.range{position:relative;margin:8px 0 4px;height:30px}
+#seek{width:100%;height:30px;appearance:none;margin:0;cursor:pointer;background:transparent;position:relative;z-index:2}
+#seek::-webkit-slider-thumb{appearance:none;width:15px;height:15px;background:var(--right);border:2px solid #143340;border-radius:50%;box-shadow:0 0 0 1px var(--right)}
+#seek::-moz-range-thumb{background:var(--right);border:2px solid #143340;border-radius:50%}
+.rail{position:absolute;top:13px;left:7px;right:7px;height:4px;border-radius:3px;background:#30455a}
+#fill{background:var(--accent);height:100%;border-radius:4px}
+#ticks i{width:2px;height:12px;position:absolute;top:-4px;background:#d4e5f7ab}
+#play{display:flex;align-items:center;justify-content:center;border-radius:50%;width:39px;height:39px;color:var(--bg);background:var(--accent);border:0}
+.transport{gap:6px;flex-wrap:wrap}
+.transport button{padding:6px 9px}
+svg{display:block}
+.transport button svg{width:19px;height:19px;fill:currentColor}
+.transport time{font-size:14px;padding:0 7px}
+.transport label,.check{font-size:13px;color:#ccdae7;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
+.transport input,.check input{width:15px;height:15px;margin:0}
+.checks{gap:16px;flex-wrap:wrap}
+aside section{padding:15px 17px}
+aside section+section{border-top:1px solid var(--line)}
+.spot{display:flex;align-items:center;gap:5px;margin:8px 0}
+.spot select{flex:1;max-width:calc(100% - 76px);font:14px var(--mono);background:#0d1b29;height:36px}
+.spot button{padding:2px 10px;font-size:20px;line-height:30px}
+.accent,.right{color:var(--right)}.left{color:var(--left)}
+.tag{font-size:12px;padding:2px 8px;background:#124340;color:#84f4d7;border-radius:5px}
+.notmade{background:#4c3421;color:#ffd9a5}
+#trial{line-height:1.8;margin-top:4px}
+#trial a{color:var(--right);float:right}
+.readout{margin:10px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.readout>div{padding:8px 10px;border-radius:8px;background:#0b1927}
+.value{font-size:24px;line-height:1.4;font-weight:600}
+.unit{font-size:12px;color:var(--hint);padding-left:5px}
+.label{gap:6px}
+.pin{border-radius:50%;height:7px;width:7px;background:currentColor}
+.chart{width:100%;height:86px;display:block;margin:7px 0 0;touch-action:pan-y;cursor:crosshair}
+.switch{display:flex;gap:4px;flex-wrap:wrap}
+.row:has(>.switch){flex-wrap:wrap;gap:7px}
+.switch button{font-size:13px;padding:4px 7px;white-space:nowrap}
+.switch+span{text-align:right}
+#lead{min-width:78px;line-height:1.4}
+#spinDetails{border-top:1px solid var(--line);margin-top:8px;padding-top:2px}
+.measure{font-size:13px;color:#b9ccdf;margin-top:9px}
+.measure .mono{color:#f0f7ff;font-size:14px}
+.events{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.events button{text-align:left;font-size:13px;padding:6px 9px;display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+.events time{font-size:11px;color:#a8c1d8}
+details{padding:10px 0 0;color:#b3cbe1}
+details p{margin-top:6px;line-height:1.75}
+summary{cursor:pointer;color:#c9dfed;font-size:13px}
+footer{margin-top:13px;flex-wrap:wrap;gap:6px 16px}
+footer button{padding:1px 0;border:0;color:#bdd1e1}
+dialog{color:var(--ink);background:#101f2e;border:1px solid #43647e;border-radius:16px;width:min(730px,95vw)}
+dialog::backdrop{background:#0009}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c5daea;font:13px/1.65 var(--mono)}
+@media(min-width:961px){
+ .player{align-self:start;position:sticky;top:10px}
+ .stage{flex:auto;height:clamp(335px,calc(100svh - 304px),875px);min-height:0}
+}
+@media(min-width:1500px){.layout{grid-template-columns:minmax(0,1fr) 350px}aside section{padding:18px 22px}}
+@media(max-width:1130px){.guide,.strip .label{display:none}.strip button{padding:5px 9px}.strip{gap:5px}.layout{grid-template-columns:minmax(0,1fr) 300px}.checks{gap:10px}}
+@media(min-width:961px) and (max-width:1130px){.stage{height:clamp(318px,calc(100svh - 350px),760px)}}
+@media(max-width:960px){
+ .layout{display:flex;flex-direction:column;gap:12px}.stage{flex:auto;height:clamp(310px,54vh,590px);min-height:0}
+ aside{display:grid;grid-template-columns:1fr 1fr}aside section{padding:12px 15px}aside section+section{border:0}
+ aside section:nth-child(2){grid-column:2;grid-row:1/3;border-left:1px solid var(--line)}aside section:last-child{border-top:1px solid var(--line)}
+ header{min-height:0;padding:12px 0}.meta{font-size:10px}.tabs button{padding:5px 11px}
+}
+@media(max-width:650px){
+ #takes{flex:1 1 100%;min-width:0;flex-wrap:wrap}
+ #takes button{flex:1 1 72px;min-width:0;white-space:normal;line-height:1.4;overflow-wrap:anywhere;padding:6px}
+ main{padding:0 9px 12px}header{gap:9px}h1{font-size:17px}.logo{width:32px;height:32px}
+ .mast{gap:9px}.meta{font-size:9px}.tabs{flex:1}.tabs button{flex:1;padding:5px 9px;font-size:13px}
+ #cameras:has(#sectionView:not([hidden])){display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ #cameras:has(#sectionView:not([hidden])) button{padding:6px 0}
+ #sectionView{grid-column:span 2}
+ .strip{padding:8px;gap:5px;justify-content:center}.strip button{flex:1;padding:5px 7px;font-size:12px}.strip .grow{display:none}
+ .stage{height:clamp(282px,44svh,456px)}.time{padding:0 10px 10px}.hud,.status{left:9px;padding:5px 8px;font-size:11px}.hud{top:9px}.status{bottom:8px}
+ .hud b{font-size:12px}.hud span{font-size:11px}
+ .transport{gap:5px}.transport button{padding:6px}.transport time{font-size:12px;padding:0 3px}.transport label{font-size:12px}
+ .transport select{padding:6px 4px;font-size:12px}.transport .checks{margin-top:5px;width:100%;justify-content:space-between;padding:0 2px}
+ #play{width:34px;height:34px}aside{display:block}aside section+section{border-top:1px solid var(--line)}aside section:nth-child(2){border-left:0}
+ aside section{padding:13px 16px}.layout{gap:9px}.chart{height:75px}.events button{padding:7px 10px}.events time{font-size:12px}
+}
+@media(max-width:480px){.strip{display:grid;grid-template-columns:repeat(5,1fr)}.strip button{font-size:13px}}
+@media(max-width:360px){.switch button{padding:4px 5px}.switch{gap:2px}#lead{min-width:0}}
+#contactTable{display:grid;grid-template-columns:1fr 1fr;gap:4px 15px;margin:8px 0}
+#contactTable[hidden]{display:none}
+#contactTable div{position:relative;display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:12px;color:#afc7d6}
+#contactTable span{font:12px var(--mono)}
+#contactTable i{position:absolute;bottom:0;left:0;height:2px;background:currentColor;border-radius:2px}
+#contactTable div:nth-child(odd) i,#contactTable div:nth-child(odd) span{color:var(--left)}
+#contactTable div:nth-child(even) i,#contactTable div:nth-child(even) span{color:var(--right)}
+#tipProbe{padding:10px 17px 11px;border-top:1px solid var(--line);background:#0d1b29}
+#tipProbe select,#tipProbe button{font-size:12px;padding:4px 8px}
+#tipProbe button:disabled{opacity:.4;cursor:default}
+.tipTools{gap:6px;flex-wrap:wrap}
+.tipTools h2{font-size:13px;margin-right:4px}
+.tipMeters{display:grid;grid-template-columns:repeat(3,1fr);font-size:12px;gap:4px;margin:8px 0 2px}
+.tipMeters div:nth-child(2){color:#cec1ff}
+.tipMeters div:last-child{color:#92cffa}
+.tipMeters b{display:inline-block;font:600 13px var(--mono);white-space:nowrap;margin-left:4px}
+#tipChart{display:block;width:100%;height:80px;cursor:crosshair;touch-action:pan-y}
+#tipProbe .hint{font-size:11px;margin-top:2px}
+#tipSlip,#palmParts{gap:6px 18px;flex-wrap:wrap;font-size:12px;color:#b2c6d5;margin-top:3px}
+#tipSlip b,#palmParts b{font:600 12px var(--mono);color:var(--ink)}
+#tipSlip label{font-size:12px}
+#tipSlip #tipFast,#palmLimit{color:#ffc89c;padding:3px 7px}
+@media(min-width:961px){
+ .player:has(#tipProbe:not([hidden])) .stage{height:clamp(290px,calc(100svh - 508px),875px)}
+}
+@media(max-width:650px){
+ #tipProbe{padding:9px 10px}
+ #tipProbe select,#tipProbe button{padding:5px 4px}
+ .tipTools{gap:3px}
+ .tipTools h2{display:none}
+ .tipMeters b{display:block;font-size:12px;margin:2px 0}
+}
+</style>
+<main>
+<header>
+ <div class="mast">
+  <svg class="logo" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M5 31Q19 0 40 17M8 38Q20 15 39 18M14 42Q24 26 38 20"/><circle cx="36" cy="13" r="5" fill="#f8b963" stroke="#09131e"/></svg>
+  <div><div class="meta">EmbodiedForge &nbsp;/&nbsp; Motion Lab</div><h1>G1 投篮 · 三维回放</h1></div>
+ </div>
+ <nav class="tabs" id="takes" aria-label="对照动作"></nav>
+</header>
+<div class="layout">
+ <article class="player">
+  <nav class="strip" id="cameras" aria-label="相机预设">
+   <span class="label">视角</span>
+   <button data-view="follow">随挥</button><button data-view="front">正面</button>
+   <button data-view="left">左侧</button><button data-view="right">右侧</button>
+   <button data-view="profile">定型</button>
+   <button data-view="hands">双手</button><button data-view="section" id="sectionView" hidden title="沿所选指尖到球心的法线切开原始三角面和碰撞体">指尖剖面</button><button data-view="wide">全景</button>
+   <button data-view="net">篮圈</button><button data-view="ball">跟球</button><div class="grow"></div>
+   <button id="reset" title="还原当前预设的相机位置">复位</button>
+  </nav>
+  <div class="stage" id="surface">
+   <canvas id="stage" tabindex="0" aria-label="可旋转三维画面，拖拽旋转，滚轮缩放，方向键逐帧"></canvas>
+   <canvas id="marks" aria-hidden="true"></canvas>
+   <div class="hud"><b id="hud"></b><span id="which"></span></div>
+   <div class="hud" id="peerHud" hidden><span id="peer"></span></div>
+   <div class="status"><i></i><span id="phase"></span></div>
+   <div class="guide">拖动旋转　滚轮缩放　右键平移</div>
+   <div id="loading" role="status">正在读取本地仿真记录…</div>
+  </div>
+  <div class="time">
+   <div class="range">
+    <div class="rail"><div id="fill"></div><div id="ticks"></div></div>
+    <input type="range" value="0" min="0" step="1" id="seek" aria-label="仿真时间">
+   </div>
+   <div class="transport row">
+    <button id="start" title="回到起点 (Home)" aria-label="回到起点"><svg viewBox="0 0 24 24"><path d="M5 5h2v14H5zM19 5v14L8 12z"/></svg></button>
+    <button id="back" title="前一帧 (←)" aria-label="前一帧"><svg viewBox="0 0 24 24"><path d="M17 5v14L7 12z"/></svg></button>
+    <button id="play" title="播放或暂停 (空格)" aria-label="播放"><svg viewBox="0 0 24 24"><path id="playIcon" d="M6 4v16l14-8z"/></svg></button>
+    <button id="next" title="后一帧 (→)" aria-label="后一帧"><svg viewBox="0 0 24 24"><path d="M7 5v14l10-7z"/></svg></button>
+    <time><span id="clock">0.000</span><span class="hint"> / <span id="duration"></span> s</span></time>
+    <select id="rate" aria-label="播放速度"><option value=".1">0.1×</option><option value=".25">0.25×</option><option selected value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option></select>
+    <div class="grow"></div>
+    <div class="row checks">
+     <label><input id="loop" type="checkbox">循环</label>
+     <label><input id="trail" type="checkbox">球路</label>
+     <label><input id="tips" type="checkbox"><span id="tipLabel">指端标记</span></label>
+     <label id="glassSwitch" hidden title="仅改变篮球的显示透明度"><input id="glass" type="checkbox">半透明球</label>
+     <label id="shapeSwitch" hidden><input id="shapes" type="checkbox">碰撞体</label>
+    </div>
+   </div>
+   <div class="compare">
+    <label id="choose" class="row small">同步对照
+     <select id="compare"><option value="">关闭</option></select>
+    </label>
+    <span id="pairLegend" hidden>数值和曲线对应绿色主画面</span>
+    <button id="stamp" title="将当前动作、对照动作、时间和视角记入地址栏">定位到此帧 ↗</button>
+   </div>
+  </div>
+  <section id="tipProbe" hidden aria-label="逐指接触检查">
+   <div class="tipTools row">
+    <select id="probeMode" aria-label="测量部位"><option value="tip">指尖</option><option value="palm">掌面</option></select>
+    <select id="tipSide" aria-label="检查哪只手"><option value="0">左手</option><option value="1">右手</option></select>
+    <select id="tipPart" aria-label="检查哪根手指"></select>
+    <div class="grow"></div>
+    <button id="tipPeak" title="指尖法向力最大的一帧">力峰值</button>
+    <button id="tipWeak" title="指尖承力时，手模径向间距最大的一帧">最浅接触</button>
+    <button id="tipLast" title="指尖最后一次承力">末触</button>
+   </div>
+   <div class="tipMeters">
+    <div id="tipForceLabel"><span id="forceTitle">法向力</span> <b id="tipForce"></b></div>
+    <div><span id="surfaceTitle">手模</span> <b id="tipMesh"></b></div>
+    <div><span id="colliderTitle">指端碰撞体</span> <b id="tipBall"></b></div>
+   </div>
+   <canvas id="tipChart" aria-label="指尖法向力与径向间距曲线，点击或拖动逐帧定位"></canvas>
+   <div id="tipSlip" class="row" hidden>
+    <button id="tipFast" title="跳到指尖承力超过 0.1 N 时的最大切向滑速">滑速峰值</button>
+    <span>滑速 <b id="tipSpeed"></b></span>
+    <span>累计滑程 <b id="tipPath"></b></span>
+    <span title="切向力占摩擦上限的比例">摩擦占用 <b id="tipFriction"></b></span>
+    <label class="check"><input type="checkbox" id="tipVector">滑动方向</label>
+   </div>
+   <div id="palmParts" class="row" hidden>
+    <button id="palmLimit">最小腕距</button>
+    <span>腕壳 <b id="palmHousing"></b></span>
+    <span>小指 <b id="palmLittle"></b></span>
+    <span>拇指 <b id="palmThumb"></b></span>
+   </div>
+   <p class="hint" id="palmHint" hidden>白圈与线段标出可见掌面到球面的最近距离。上图为整手法向力之和，下图为掌面距离（−5 至 75 mm）。腕壳和两指显示碰撞体间距。</p>
+   <p class="hint" id="tipHint">白圈标出指尖。正值为间隙，负值为重叠。间距曲线限于 ±2 mm。球面相对指尖的滑动只统计承力超过 0.1 N 的时段。</p>
+  </section>
+ </article>
+ <aside>
+  <section>
+   <div class="row split"><h2>投篮点</h2><span class="tag" id="result"></span></div>
+   <div class="spot">
+    <button id="priorSpot" aria-label="上一个投篮点">‹</button>
+    <select id="spot" aria-label="选择投篮点"></select>
+    <button id="nextSpot" aria-label="下一个投篮点">›</button>
+   </div>
+   <div class="row small split"><span id="bearing"></span><span id="apex"></span></div>
+   <div id="trial" class="small" hidden></div>
+   <div id="sensor" class="small" hidden></div>
+  </section>
+  <section>
+   <div class="row split">
+    <div class="switch" role="group" aria-label="受力、手势和后旋曲线">
+     <button id="showHands" aria-pressed="true">双手</button>
+     <button id="showFeet" aria-pressed="false">双脚</button>
+     <button id="showWrist" aria-pressed="false">右腕</button>
+     <button id="showHold" aria-pressed="false">定型</button>
+     <button id="showSpin" aria-pressed="false">后旋</button>
+    </div><span class="small" id="lead"></span>
+   </div>
+   <div class="readout">
+    <div><div class="label"><i class="pin left"></i><span id="leftTitle">左手 · 辅助</span></div><span id="lf" class="value left"></span><span class="unit">N</span></div>
+    <div><div class="label"><i class="pin right"></i><span id="rightTitle">右手 · 投篮</span></div><span id="rf" class="value right"></span><span class="unit">N</span></div>
+   </div>
+   <div id="meshGaps" hidden>
+    <div class="measure"><span id="supportLabel">三指承力 &gt; 0.1 N</span><span><span class="mono left">左 <b id="lSupport"></b></span>　<span class="mono right">右 <b id="rSupport"></b></span></span></div>
+    <div class="measure"><span>左手与球面</span><span class="mono left" id="leftGap"></span></div>
+    <div class="measure"><span>右手与球面</span><span class="mono right" id="rightGap"></span></div>
+   </div>
+   <canvas id="forces" class="chart" aria-label="离手前后双手对球的法向力曲线，点击定位"></canvas>
+   <div id="contactTable" aria-label="左右手各区域法向力，单位牛顿" hidden></div>
+   <div id="holdDetails" hidden>
+    <div class="measure"><span>左手指轴仰角</span><span class="mono" id="guideAngle"></span></div>
+    <div class="measure"><span>右前臂仰角</span><span class="mono" id="armAngle"></span></div>
+    <div class="measure"><span>离球后同时保持</span><span class="mono" id="held"></span></div>
+   </div>
+   <div id="spinDetails" hidden>
+    <div class="measure"><span>离手后旋</span><span class="mono" id="spinRelease"></span></div>
+    <div class="measure"><span>离球起累计后旋</span><span class="mono" id="spinTurns"></span></div>
+    <div class="measure"><span>运动策略</span><span class="mono" id="spinGate"></span></div>
+   </div>
+   <div class="measure"><span>左腕 / 右腕高度</span><span class="mono" id="heights"></span></div>
+   <div class="measure"><span>右手指轴仰角</span><span class="mono" id="finger"></span></div>
+   <div class="measure"><span>右手接触中心仰角</span><span class="mono" id="elev"></span></div>
+   <div class="measure"><span>右腕弯曲角</span><span class="mono" id="bend"></span></div>
+   <div class="measure"><span>指轴转至水平以下</span><span class="mono" id="axisDip"></span></div>
+   <div class="measure"><span>接触中心低于腕部</span><span class="mono" id="dip"></span></div>
+   <div class="measure"><span>手臂与躯干间距</span><span class="mono" id="gap"></span></div>
+   <div class="measure"><span>球心高度</span><span class="mono" id="ballZ"></span></div>
+  </section>
+  <section>
+   <div class="row split"><h2>关键时刻</h2><span class="small">毫秒</span></div>
+   <div id="events" class="events"></div>
+   <details class="small"><summary>如何读这些数值</summary>
+    <p id="handHelp">动作来自站立定点投篮仿真。每帧相隔 2 毫秒。左右手是刚性手模，腕部连线指向固定在手模上的碰撞体中心。</p>
+    <p>「定型」曲线给出腕部比头顶高多少。零线取模型头部碰撞球顶端。底色标出离手后 700 毫秒内最长的连续定型时段，要求双腕都高于零线、左手指轴仰角至少 65°、右手指轴朝下至少 10°、右前臂仰角至少 45°。这是姿态对照用的判据。</p>
+    <p>同步对照按仿真时钟对齐，共用视角和缩放。绿色主画面对应数值和曲线，橙色对照画面独立求解接触力与球路。可在上方切换主画面。</p>
+    <p>双手曲线来自控制记录复算的接触力。离手表示上一个有法向力的区间结束，末帧没有下一段力记录。双脚曲线显示每只脚四个接触点的法向力之和，虚线标出各脚受力最低的时刻。</p>
+    <p>右腕曲线覆盖离球前 100 毫秒至离球后 250 毫秒，竖虚线为离球时刻。绿色表示刚性手指轴线（手模局部 +X），橙色表示腕部到中指碰撞体中心的连线。该中心偏离手指轴线，两者转到水平以下的时间不同。到 250 毫秒仍未转下记为「—」。</p>
+    <p>「后旋」用相邻两帧的姿态计算。橙色表示右手整体角速度的大小，绿色表示球绕投篮方向右侧水平轴的转速，正值为后旋。曲线从离球前 100 毫秒到离球后 250 毫秒。累计圈数是从离球到当前帧的后旋分量积分，触网或落地后仍会变化。</p>
+    <p>「跟球」保持镜头朝向，分别跟随每个画面里的球心。球缝按仿真姿态旋转，白点标出球面上的固定位置。后旋控制根据持球状态和预计负载决定是否启用。回退时沿用双手保持动作。</p>
+    <p>仰角相对地面量取，负数表示朝下，受整条手臂的姿态影响。弯曲角取指轴与前臂方向的夹角，绕前臂的旋转不计入。选择「右腕」可在主画面和对照中同时查看两条线。</p>
+    <p>间距取两侧上臂、前臂和手腕共六个碰撞体到躯干碰撞体的最小值。可见外壳的几何间距另行测量。</p>
+    <p id="netInfo"></p>
+   </details>
+  </section>
+ </aside>
+</div>
+<footer>
+ <span>MuJoCo · 500 Hz　仿真记录回放</span>
+ <span>空格播放或暂停　← → 每次 2 毫秒　Shift + ← → 每次 20 毫秒</span>
+ <button id="credits">记录来源与模型许可 ↗</button>
+</footer>
+<dialog id="info">
+ <div class="row split"><h2>记录来源与模型许可</h2><button id="close">关闭</button></div>
+ <pre id="notice"></pre>
+</dialog>
+</main>
+<script id="record" type="application/json">__RECORDING__</script>
+<script>
+"use strict";
+__SCENE__
+__SECTION__
+__PLAYER__
+</script>
+</html>
